@@ -32,7 +32,6 @@ export default function NetworkSettingsTab({ showToast }: NetworkSettingsTabProp
     slr_ide: 3000,
     inter_rater: 3001,
     slr_viewer: 3002,
-    worker_server: 7291,
   });
 
   const [localInterfaces, setLocalInterfaces] = useState<NetworkInterfaceInfo[]>([]);
@@ -62,7 +61,6 @@ export default function NetworkSettingsTab({ showToast }: NetworkSettingsTabProp
           slr_ide: cfg.modules.slr_ide.port || 3000,
           inter_rater: cfg.modules.inter_rater.port || 3001,
           slr_viewer: cfg.modules.slr_viewer.port || 3002,
-          worker_server: cfg.modules.worker_server.port || 7291,
         });
 
         setLocalInterfaces(data.localInterfaces || []);
@@ -104,7 +102,6 @@ export default function NetworkSettingsTab({ showToast }: NetworkSettingsTabProp
           slr_ide: { host: targetHost, port: Number(ports.slr_ide) },
           inter_rater: { host: targetHost, port: Number(ports.inter_rater) },
           slr_viewer: { host: targetHost, port: Number(ports.slr_viewer) },
-          worker_server: { host: targetHost, port: Number(ports.worker_server) },
         },
       };
 
@@ -318,18 +315,6 @@ export default function NetworkSettingsTab({ showToast }: NetworkSettingsTabProp
               className="w-full bg-secondary/50 border border-border rounded-md px-2.5 py-1.5 text-xs font-mono text-foreground focus:border-primary focus:outline-none"
             />
             <span className="text-[9px] text-muted-foreground block">Default: 3002</span>
-          </div>
-
-          {/* Worker Server */}
-          <div className="p-3 rounded-lg bg-card border border-border space-y-1.5">
-            <span className="text-[11px] font-semibold text-foreground block">Companion Retrieval Node</span>
-            <input
-              type="number"
-              value={ports.worker_server}
-              onChange={(e) => setPorts(prev => ({ ...prev, worker_server: Number(e.target.value) }))}
-              className="w-full bg-secondary/50 border border-border rounded-md px-2.5 py-1.5 text-xs font-mono text-foreground focus:border-primary focus:outline-none"
-            />
-            <span className="text-[9px] text-muted-foreground block">Default: 7291</span>
           </div>
         </div>
       </div>

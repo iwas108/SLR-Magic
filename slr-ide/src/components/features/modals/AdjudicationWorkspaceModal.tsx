@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { X, GitCommit, RefreshCw, FileText, Eye, Download, AlertCircle, ExternalLink, Play } from 'lucide-react';
 import { useNdjsonStream } from '@/hooks/useNdjsonStream';
 import { broadcastSync } from '@/lib/sync-utils';
@@ -6,6 +6,11 @@ import { calculatePoolCDecision } from '@/lib/inter-rater/adjudication-calculati
 import AdjudicationScorecardView from '@/components/features/inter-rater/AdjudicationScorecardView';
 import DataExtractionComparisonView from '@/components/features/inter-rater/DataExtractionComparisonView';
 import PdfPreview from './paper-details/PdfPreview';
+import {
+  buildHighlightSpansFromRecord,
+  buildSingleQuoteHighlight,
+  type PdfHighlightSpan,
+} from '@/lib/pdf/paper-highlight-adapter';
 
 interface AdjudicationWorkspaceModalProps {
   isOpen: boolean;
@@ -51,10 +56,40 @@ export default function AdjudicationWorkspaceModal({
   // Left Pane states (PDF vs details)
   const [activeLeftTab, setActiveLeftTab] = useState<'pdf' | 'details'>('details');
   const [localPaperDetails, setLocalPaperDetails] = useState<any>(null);
+  const [activeHighlight, setActiveHighlight] = useState<PdfHighlightSpan | null>(null);
+
+  useEffect(() => {
+    setActiveHighlight(null);
+  }, [discrepancy?.paper_id]);
+
+  // Strictly sourced from reviewer_decisions (zero AI fields, per AGENTS.md §3.5)
+  const reviewerHighlights = useMemo(() => {
+    if (!discrepancy) return [];
+    return [
+      ...buildHighlightSpansFromRecord({
+        qualityAssessment: discrepancy.r1_qa_scores,
+        extractedData: discrepancy.r1_extracted_data,
+        source: 'reviewer',
+        labelPrefix: 'Alpha',
+      }),
+      ...buildHighlightSpansFromRecord({
+        qualityAssessment: discrepancy.r2_qa_scores,
+        extractedData: discrepancy.r2_extracted_data,
+        source: 'reviewer',
+        labelPrefix: 'Beta',
+      }),
+    ];
+  }, [discrepancy]);
+
+  const handleLocateReviewerQuote = (quote: string, label: string, criterionCode?: string) => {
+    const span = buildSingleQuoteHighlight({ quote, label, criterionCode, source: 'reviewer' });
+    if (!span) return;
+    setActiveLeftTab('pdf');
+    setActiveHighlight(span);
+  };
 
   // Crawler/Match states
   const [crawlerIsRunning, setCrawlerIsRunning] = useState(false);
-  const [crawlerWaitingLogin, setCrawlerWaitingLogin] = useState(false);
   const [crawlerLogs, setCrawlerLogs] = useState<string[]>([]);
   const [crawlerProgress, setCrawlerProgress] = useState(0);
   const [crawlerStatusText, setCrawlerStatusText] = useState('');
@@ -144,7 +179,6 @@ export default function AdjudicationWorkspaceModal({
 
           // Reset crawler logs
           setCrawlerIsRunning(false);
-          setCrawlerWaitingLogin(false);
           setCrawlerLogs([]);
           setCrawlerProgress(0);
           setCrawlerStatusText('');
@@ -209,12 +243,6 @@ export default function AdjudicationWorkspaceModal({
       } else if (parsed.event === 'step_start' || parsed.event === 'step_complete') {
         if (parsed.message) setCrawlerStatusText(parsed.message);
         setCrawlerLogs(prev => [...prev, `[STEP]: ${parsed.message}`]);
-      } else if (parsed.event === 'waiting_login') {
-        setCrawlerWaitingLogin(true);
-        setCrawlerStatusText(parsed.message);
-      } else if (parsed.event === 'resume') {
-        setCrawlerWaitingLogin(false);
-        setCrawlerStatusText('Resuming...');
       } else if (parsed.event === 'complete') {
         setCrawlerProgress(100);
         setCrawlerStatusText('Success!');
@@ -231,13 +259,11 @@ export default function AdjudicationWorkspaceModal({
       broadcastSync('SYNC_PAPERS');
       broadcastSync('SYNC_PROJECTS');
       setCrawlerIsRunning(false);
-      setCrawlerWaitingLogin(false);
     },
     onError: (err) => {
       showToast(err.message || 'Error acquiring PDF', 'error');
       setCrawlerLogs(prev => [...prev, `Error: ${err.message}`]);
       setCrawlerIsRunning(false);
-      setCrawlerWaitingLogin(false);
     }
   });
 
@@ -248,7 +274,6 @@ export default function AdjudicationWorkspaceModal({
     setCrawlerLogs([]);
     setCrawlerProgress(0);
     setCrawlerStatusText('Starting acquisition...');
-    setCrawlerWaitingLogin(false);
 
     try {
       await connectNdjson('/api/pdf/single', {
@@ -264,22 +289,6 @@ export default function AdjudicationWorkspaceModal({
         setCrawlerLogs(prev => [...prev, 'Process aborted by user.']);
       }
       setCrawlerIsRunning(false);
-      setCrawlerWaitingLogin(false);
-    }
-  };
-
-  const handleResumeCrawler = async () => {
-    try {
-      const res = await fetch('/api/pdf/batch/resume', { method: 'POST' });
-      if (res.ok) {
-        showToast('Resuming crawler...', 'info');
-        setCrawlerWaitingLogin(false);
-      } else {
-        const data = await res.json().catch(() => ({}));
-        showToast(data.message || 'Failed to resume crawler', 'error');
-      }
-    } catch (err: any) {
-      showToast(err.message || 'Error resuming crawler', 'error');
     }
   };
 
@@ -570,7 +579,12 @@ export default function AdjudicationWorkspaceModal({
                 <div style={{ display: activeLeftTab === 'pdf' ? 'flex' : 'none', height: '100%' }} className="min-h-[300px] flex flex-col">
                   {localPaperDetails?.local_pdf_path ? (
                     <div className="flex-1 flex flex-col border border-border rounded-xl overflow-hidden bg-card shadow-sm h-full">
-                      <PdfPreview localPdfPath={localPaperDetails.local_pdf_path} />
+                      <PdfPreview
+                        localPdfPath={localPaperDetails.local_pdf_path}
+                        highlight={activeHighlight}
+                        highlights={reviewerHighlights}
+                        hideAiForBlindMode={true}
+                      />
                     </div>
                   ) : (
                     <div className="flex flex-col items-center justify-center p-8 border-2 border-dashed border-border rounded-2xl bg-card min-h-[300px] space-y-4 flex-1">
@@ -618,16 +632,6 @@ export default function AdjudicationWorkspaceModal({
                             >
                               Cancel Process
                             </button>
-                            {crawlerWaitingLogin && (
-                              <button
-                                type="button"
-                                onClick={handleResumeCrawler}
-                                className="flex-1 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg text-xs flex items-center justify-center gap-1.5 animate-pulse"
-                              >
-                                <Play className="w-3.5 h-3.5 fill-current animate-pulse" />
-                                Resume Retrieval
-                              </button>
-                            )}
                           </div>
                         </div>
                       )}
@@ -815,6 +819,7 @@ export default function AdjudicationWorkspaceModal({
                         qaRules={qaRules}
                         adjudicateQaScores={adjudicateQaScores}
                         setAdjudicateQaScores={setAdjudicateQaScores}
+                        onLocateQuote={localPaperDetails?.local_pdf_path ? handleLocateReviewerQuote : undefined}
                       />
                     ) : (
                       <DataExtractionComparisonView
@@ -822,6 +827,7 @@ export default function AdjudicationWorkspaceModal({
                         extractionRules={extractionRules}
                         adjudicateExtractedData={adjudicateExtractedData}
                         setAdjudicateExtractedData={setAdjudicateExtractedData}
+                        onLocateQuote={localPaperDetails?.local_pdf_path ? handleLocateReviewerQuote : undefined}
                       />
                     )}
                   </div>

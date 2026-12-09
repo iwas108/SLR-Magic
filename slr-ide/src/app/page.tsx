@@ -60,7 +60,6 @@ export default function DashboardPage() {
   const [deleteProjectConfirm, setDeleteProjectConfirm] = useState<{ isOpen: boolean; projectId: string; projectName: string } | null>(null);
   const [deleteProjectConfirmationText, setDeleteProjectConfirmationText] = useState('');
   const [savingProject, setSavingProject] = useState(false);
-  const [compressOnSync, setCompressOnSync] = useState(false);
 
   // Cohort Table Visualizer state
   const [isCohortVisualizerOpen, setIsCohortVisualizerOpen] = useState(false);
@@ -95,7 +94,6 @@ export default function DashboardPage() {
     loadPapers,
     loadProjects,
     showToast,
-    compressOnSync
   });
 
   // Instantiating hook: Calibration & Assignments
@@ -473,11 +471,10 @@ export default function DashboardPage() {
               activeSection={
                 activeTab === 'pipeline-llm-operations' ? 'llm' :
                 activeTab === 'pipeline-manual-screening' ? 'manual' :
-                activeTab === 'pipeline-remote-workers' ? 'workers' :
                 'acquisition'
               }
               onSectionChange={(section) => {
-                setActiveTab(`pipeline-${section === 'acquisition' ? 'data-acquisition' : section === 'llm' ? 'llm-operations' : section === 'manual' ? 'manual-screening' : 'remote-workers'}`);
+                setActiveTab(`pipeline-${section === 'acquisition' ? 'data-acquisition' : section === 'llm' ? 'llm-operations' : 'manual-screening'}`);
               }}
             />
           ) : (activeTab === 'post-validation-umbrellanizer' || activeTab === 'post-validation-rolling-batch') ? (

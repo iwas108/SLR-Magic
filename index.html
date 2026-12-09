@@ -103,7 +103,7 @@
                 </div>
                 <div>
                     <span class="text-xl font-bold tracking-tight font-mono text-slate-900 dark:text-white">SLR<span class="gradient-text">Magic</span></span>
-                    <span id="platform-version-badge" class="hidden sm:inline-block ml-2 px-2 py-0.5 text-xs font-medium rounded-full bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20 cursor-help" title="Compiled on: Sep 15, 2026, 11:33:25 PM">v0.1.77</span>
+                    <span id="platform-version-badge" class="hidden sm:inline-block ml-2 px-2 py-0.5 text-xs font-medium rounded-full bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20 cursor-help" title="Compiled on: Dec 9, 2026, 05:52:20 PM">v0.1.78</span>
                 </div>
             </div>
 
@@ -399,20 +399,20 @@
                 <div class="glass-panel p-6 rounded-2xl border border-amber-500/30">
                     <div class="flex items-center space-x-2 mb-3 text-amber-700 dark:text-amber-400 font-bold">
                         <i data-lucide="file-search" class="w-5 h-5"></i>
-                        <h3>Optional PDF Retrieval Assistant</h3>
+                        <h3>Optional PDF Retrieval Assistant (PDFish)</h3>
                     </div>
                     <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                        Not a general-purpose crawler or paywall-bypass tool. Prefer local cache matching, open-access repositories, publisher-approved TDM APIs, or interlibrary loan first. When enabled, it runs a single sequential browser session with manual institutional proxy login, configurable pacing delay with jitter, URL backtracking away from login/paywall/checkout pages, and pause behavior on &ldquo;too many downloads&rdquo; notices. Software controls alone cannot guarantee compliance across every jurisdiction or license: verify publisher Terms of Service, library license agreements, <code class="font-mono">robots.txt</code>, and copyright/TDM law first; use only authorized credentials; never attempt to circumvent paywalls, DRM, or CAPTCHA challenges; and stop immediately if rate-limited or challenged.
+                        Not a general-purpose crawler or paywall-bypass tool. Prefer local cache matching, open-access repositories, publisher-approved TDM APIs, or interlibrary loan first. When enabled, SLR-IDE pushes curated missing-DOI queues (or exports RFC 4180 CSVs) to a standalone PDFish server and imports verified PDFs with header and SHA-256 integrity checks. Verify publisher Terms of Service, library license agreements, <code class="font-mono">robots.txt</code>, and copyright/TDM law first; use only authorized credentials; never attempt to circumvent paywalls, DRM, or CAPTCHA challenges; and stop immediately if rate-limited or challenged.
                     </p>
                 </div>
 
                 <div class="glass-panel p-6 rounded-2xl border border-amber-500/30">
                     <div class="flex items-center space-x-2 mb-3 text-amber-700 dark:text-amber-400 font-bold">
                         <i data-lucide="server" class="w-5 h-5"></i>
-                        <h3>Companion Retrieval Nodes (LAN)</h3>
+                        <h3>Standalone Server &amp; Network Scope</h3>
                     </div>
                     <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                        Optional local-network delegation is intended for single-researcher access via an authorized workstation (for example, a computer connected to licensed campus library access). Avoid running multiple concurrent nodes against the same publisher domain or shared proxy, which can strain remote servers or trigger shared IP blocks. Keep network binding on localhost (<code class="font-mono">127.0.0.1</code>) unless LAN collaboration on a trusted network is actively required.
+                        Optional connection to a standalone PDFish server is intended for researcher-controlled retrieval on localhost or an authorized trusted network. Avoid dispatching concurrent automated requests against the same publisher domain or shared institutional proxy, which can strain remote servers or trigger shared IP blocks. Keep network binding on localhost (<code class="font-mono">127.0.0.1</code>) unless LAN collaboration on a trusted network is actively required.
                     </p>
                 </div>
 
@@ -591,7 +591,7 @@ npm run dev</pre>
             { src: './docs/ss/14-slr-ide-pipeline-execution-llm-operations-api-call-execution.jpg', title: 'LLM API Call Execution', cat: 'llm' },
             { src: './docs/ss/15-slr-ide-pipeline-execution-llm-operations-audit-trail.jpg', title: 'LLM Operations Audit Trail', cat: 'llm' },
             { src: './docs/ss/16-slr-ide-pipeline-execution-manual-screening-workspace.jpg', title: 'Manual Screening Workspace', cat: 'llm' },
-            { src: './docs/ss/17-slr-ide-pipeline-execution-Remote-Workers-PDFs-Scraper.jpg', title: 'Companion PDF Retrieval Nodes (Optional)', cat: 'ingestion' },
+            { src: './docs/ss/17-slr-ide-pipeline-execution-Remote-Workers-PDFs-Scraper.jpg', title: 'Legacy Retrieval Pipeline (Superseded by PDFish)', cat: 'ingestion' },
             { src: './docs/ss/18-slr-ide-post-validation-umbrellanizer-workspace.jpg', title: 'Umbrellanizer Workspace', cat: 'llm' },
             { src: './docs/ss/19-slr-ide-post-validation-rolling-batch-audit-workspace.jpg', title: 'Rolling Batch Audit Workspace', cat: 'calibration' },
             { src: './docs/ss/20-slr-ide-insight-and-export-accounting-dashboard.jpg', title: 'Accounting Spend Dashboard', cat: 'prisma' },

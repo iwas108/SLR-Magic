@@ -21,9 +21,18 @@ import {
   BookOpen,
   Calendar,
   Share2,
-  GitCommit
+  GitCommit,
+  LocateFixed,
+  PanelLeft
 } from 'lucide-react';
 import { ScreenedCorpusPaper, ScreeningHistoryRecord } from '@/types';
+import { useLocalPdfs } from '@/context/LocalPdfContext';
+import ViewerLocalPdfPane from '@/components/pdf-viewer/ViewerLocalPdfPane';
+import {
+  buildStageDominantPaperHighlights,
+  extractQuotedSpansFromRationale,
+  type PdfHighlightSpan,
+} from '@/lib/pdf/paper-highlight-adapter';
 
 export interface PaperInspectionModalProps {
   isOpen: boolean;
@@ -50,6 +59,33 @@ export default function PaperInspectionModal({
 }: PaperInspectionModalProps) {
   const [activeTab, setActiveTab] = useState<'screening' | 'abstract' | 'evaluation'>('screening');
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [showPdfPane, setShowPdfPane] = useState<boolean>(false);
+  const [activeHighlight, setActiveHighlight] = useState<PdfHighlightSpan | null>(null);
+  const { resolvePaperPdf } = useLocalPdfs();
+
+  useEffect(() => {
+    setActiveHighlight(null);
+  }, [paper?.Paper_ID]);
+
+  const matchedPdf = useMemo(() => {
+    return paper ? resolvePaperPdf(paper as unknown as Record<string, unknown>) : null;
+  }, [paper, resolvePaperPdf]);
+
+  const paperHighlights = useMemo(() => {
+    return paper ? buildStageDominantPaperHighlights(paper) : [];
+  }, [paper]);
+
+  const aiRationaleQuotes = useMemo(() => {
+    if (!paper?.ai_rationale) return [];
+    const ec = paper.ai_exclusion_code?.trim() || (paper.ai_stage ? `S${paper.ai_stage}` : 'AI');
+    return extractQuotedSpansFromRationale(paper.ai_rationale, ec, 'AI Rationale', 'ai');
+  }, [paper?.ai_rationale, paper?.ai_exclusion_code, paper?.ai_stage]);
+
+  const manualRationaleQuotes = useMemo(() => {
+    if (!paper?.manual_rationale) return [];
+    const ec = paper.manual_exclusion_code?.trim() || (paper.manual_stage ? `S${paper.manual_stage}` : 'Manual');
+    return extractQuotedSpansFromRationale(paper.manual_rationale, ec, 'Manual Rationale', 'manual');
+  }, [paper?.manual_rationale, paper?.manual_exclusion_code, paper?.manual_stage]);
 
   // Keyboard navigation listeners (Escape to close, Left/Right arrows to navigate)
   useEffect(() => {
@@ -149,7 +185,9 @@ export default function PaperInspectionModal({
   return (
     <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 md:p-6 animate-in fade-in duration-150">
       <div 
-        className="bg-card border border-border rounded-2xl w-full max-w-5xl h-[92vh] flex flex-col overflow-hidden shadow-2xl relative animate-in zoom-in-95 duration-200"
+        className={`bg-card border border-border rounded-2xl w-full h-[92vh] flex flex-col overflow-hidden shadow-2xl relative animate-in zoom-in-95 duration-200 transition-all ${
+          showPdfPane ? 'max-w-[96vw]' : 'max-w-5xl'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header Bar */}
@@ -297,22 +335,62 @@ export default function PaperInspectionModal({
             })}
           </div>
 
-          {/* Quick Copy BibTeX Citation Button */}
-          <button
-            onClick={() => {
-              const bib = `@article{${paper.Paper_ID},\n  title={${paper.Title || ''}},\n  author={${paper.Authors || ''}},\n  year={${paper.Year || ''}},\n  doi={${paper.DOI || ''}}\n}`;
-              handleCopy(bib, 'bibtex');
-            }}
-            className="px-2.5 py-1 text-[11px] font-semibold text-muted-foreground hover:text-foreground bg-secondary/60 hover:bg-secondary rounded-md border border-border transition-colors inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
-            title="Copy formatted BibTeX citation"
-          >
-            {copiedField === 'bibtex' ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
-            <span>{copiedField === 'bibtex' ? 'Copied BibTeX' : 'Copy BibTeX'}</span>
-          </button>
+          <div className="flex items-center gap-2">
+            {/* Local PDF Toggle Button */}
+            <button
+              type="button"
+              onClick={() => setShowPdfPane((prev) => !prev)}
+              className={`px-2.5 py-1 text-[11px] font-bold rounded-md border transition-colors inline-flex items-center gap-1.5 cursor-pointer shadow-xs ${
+                showPdfPane
+                  ? 'bg-primary text-primary-foreground border-primary'
+                  : 'bg-secondary/60 hover:bg-secondary text-foreground border-border'
+              }`}
+              title="Toggle offline local PDF proof-highlighting pane"
+            >
+              <PanelLeft className="w-3.5 h-3.5" />
+              <span>Local PDF</span>
+              {matchedPdf && (
+                <span
+                  className={`px-1.5 py-0.2 rounded-full text-[9px] font-black uppercase ${
+                    showPdfPane
+                      ? 'bg-white/20 text-white'
+                      : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                  }`}
+                >
+                  Loaded
+                </span>
+              )}
+            </button>
+
+            {/* Quick Copy BibTeX Citation Button */}
+            <button
+              onClick={() => {
+                const bib = `@article{${paper.Paper_ID},\n  title={${paper.Title || ''}},\n  author={${paper.Authors || ''}},\n  year={${paper.Year || ''}},\n  doi={${paper.DOI || ''}}\n}`;
+                handleCopy(bib, 'bibtex');
+              }}
+              className="px-2.5 py-1 text-[11px] font-semibold text-muted-foreground hover:text-foreground bg-secondary/60 hover:bg-secondary rounded-md border border-border transition-colors inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+              title="Copy formatted BibTeX citation"
+            >
+              {copiedField === 'bibtex' ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
+              <span>{copiedField === 'bibtex' ? 'Copied BibTeX' : 'Copy BibTeX'}</span>
+            </button>
+          </div>
         </div>
 
-        {/* Modal Scrollable Body */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+        {/* Modal Body: Optional Split Screen (Left: Local PDF, Right: Audit Tabs) */}
+        <div className="flex-1 flex flex-col md:flex-row overflow-hidden min-h-0">
+          {showPdfPane && (
+            <div className="w-full md:w-1/2 h-full min-h-0 border-b md:border-b-0 md:border-r border-border flex flex-col overflow-hidden">
+              <ViewerLocalPdfPane
+                paper={paper as unknown as Record<string, unknown>}
+                highlight={activeHighlight}
+                highlights={paperHighlights}
+              />
+            </div>
+          )}
+
+          {/* Modal Scrollable Body */}
+          <div className={`${showPdfPane ? 'w-full md:w-1/2' : 'w-full'} flex-1 overflow-y-auto p-6 space-y-6`}>
           {/* TAB 1: SCREENING & DECISION AUDIT */}
           {activeTab === 'screening' && (
             <div className="space-y-6">
@@ -486,6 +564,30 @@ export default function PaperInspectionModal({
                     </button>
                   )}
                 </div>
+
+                {aiRationaleQuotes.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                    {aiRationaleQuotes.map((span, idx) => {
+                      const qText = span.quote ?? '';
+                      const snippet = qText.length > 72 ? `${qText.slice(0, 72)}…` : qText;
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => {
+                            setActiveHighlight(span);
+                            setShowPdfPane(true);
+                          }}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-primary/10 hover:bg-primary/15 border border-primary/25 text-primary text-[11px] font-bold transition-colors cursor-pointer"
+                          title={`Locate quote in local PDF: "${qText}"`}
+                        >
+                          <LocateFixed className="w-3 h-3 shrink-0" />
+                          <span className="truncate max-w-[320px]">Locate: "{snippet}"</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
               {/* 4. Human Reviewer Decision & Override Card (if recorded) */}
@@ -522,6 +624,30 @@ export default function PaperInspectionModal({
                       <span className="italic text-muted-foreground/70">No manual rationale provided by the reviewer.</span>
                     )}
                   </div>
+
+                  {manualRationaleQuotes.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                      {manualRationaleQuotes.map((span, idx) => {
+                        const qText = span.quote ?? '';
+                        const snippet = qText.length > 72 ? `${qText.slice(0, 72)}…` : qText;
+                        return (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => {
+                              setActiveHighlight(span);
+                              setShowPdfPane(true);
+                            }}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-900 dark:text-amber-200 text-[11px] font-bold transition-colors cursor-pointer"
+                            title={`Locate quote in local PDF: "${qText}"`}
+                          >
+                            <LocateFixed className="w-3 h-3 shrink-0" />
+                            <span className="truncate max-w-[320px]">Locate: "{snippet}"</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -760,6 +886,7 @@ export default function PaperInspectionModal({
               )}
             </div>
           )}
+          </div>
         </div>
 
         {/* Modal Footer Bar with Quick Previous / Next Navigation */}

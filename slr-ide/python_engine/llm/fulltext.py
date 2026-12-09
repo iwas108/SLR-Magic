@@ -32,7 +32,9 @@ def screen_fulltext(
     top_k: int = None,
     schema_mapping: dict = None,
     request_delay: float = 1.0,
-    thinking_level: str = "none"
+    thinking_level: str = "none",
+    project_id: str = None,
+    paper_id: str = None
 ) -> dict:
     """Executes a full-text screening/QA query, uploading the PDF to Gemini Files API
     and ensuring cleanup afterwards.
@@ -43,11 +45,19 @@ def screen_fulltext(
             "error_message": f"PDF file not found at path: {pdf_path}"
         }
 
+    from llm.pdf_limits import resolve_pdf_for_llm_send
+    allowed, resolved_pdf_path, limit_err = resolve_pdf_for_llm_send(project_id, paper_id, pdf_path)
+    if not allowed:
+        return {
+            "success": False,
+            "error_message": limit_err or f"PDF blocked by configured limits: {pdf_path}"
+        }
+
     file_ref = None
     try:
         # 1. Upload the PDF file via the new google-genai Files API
-        logger.info(f"Uploading PDF to Gemini Files API: {pdf_path}")
-        file_ref = client.client.files.upload(file=pdf_path)
+        logger.info(f"Uploading PDF to Gemini Files API: {resolved_pdf_path}")
+        file_ref = client.client.files.upload(file=resolved_pdf_path)
         
         # Poll and block until file is ACTIVE
         from llm.client import wait_for_file_active

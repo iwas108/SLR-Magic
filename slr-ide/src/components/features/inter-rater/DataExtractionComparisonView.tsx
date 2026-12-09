@@ -1,17 +1,20 @@
 import React from 'react';
+import { LocateFixed } from 'lucide-react';
 
 interface DataExtractionComparisonViewProps {
   selectedDiscrepancy: any;
   extractionRules: any[];
   adjudicateExtractedData: Record<string, { value: string, evidence: string }>;
   setAdjudicateExtractedData: React.Dispatch<React.SetStateAction<Record<string, { value: string, evidence: string }>>>;
+  onLocateQuote?: (quote: string, label: string, criterionCode?: string) => void;
 }
 
 export default function DataExtractionComparisonView({
   selectedDiscrepancy,
   extractionRules,
   adjudicateExtractedData,
-  setAdjudicateExtractedData
+  setAdjudicateExtractedData,
+  onLocateQuote
 }: DataExtractionComparisonViewProps) {
   if (!selectedDiscrepancy || !extractionRules || extractionRules.length === 0) return null;
 
@@ -80,12 +83,38 @@ export default function DataExtractionComparisonView({
 
             <div className="grid grid-cols-2 gap-2 text-[10px] bg-secondary/35 p-2 rounded-lg text-muted-foreground">
               <div>
-                <span className="font-bold text-blue-500">Alpha: </span>
+                <div className="flex items-center justify-between gap-1">
+                  <span className="font-bold text-blue-500">Alpha: </span>
+                  {onLocateQuote && obj1.evidence && obj1.evidence.trim().length >= 12 && (
+                    <button
+                      type="button"
+                      onClick={() => onLocateQuote(obj1.evidence, `Alpha · ${key}`, key)}
+                      className="inline-flex items-center gap-0.5 text-[9px] font-bold text-primary hover:underline cursor-pointer"
+                      title="Locate quote in PDF"
+                    >
+                      <LocateFixed className="w-2.5 h-2.5" />
+                      <span>Locate</span>
+                    </button>
+                  )}
+                </div>
                 <span className="font-bold text-foreground block truncate" title={obj1.value}>{obj1.value || '—'}</span>
                 <p className="italic mt-0.5 truncate" title={obj1.evidence}>"{obj1.evidence || 'No evidence'}"</p>
               </div>
               <div>
-                <span className="font-bold text-emerald-500">Beta: </span>
+                <div className="flex items-center justify-between gap-1">
+                  <span className="font-bold text-emerald-500">Beta: </span>
+                  {onLocateQuote && obj2.evidence && obj2.evidence.trim().length >= 12 && (
+                    <button
+                      type="button"
+                      onClick={() => onLocateQuote(obj2.evidence, `Beta · ${key}`, key)}
+                      className="inline-flex items-center gap-0.5 text-[9px] font-bold text-primary hover:underline cursor-pointer"
+                      title="Locate quote in PDF"
+                    >
+                      <LocateFixed className="w-2.5 h-2.5" />
+                      <span>Locate</span>
+                    </button>
+                  )}
+                </div>
                 <span className="font-bold text-foreground block truncate" title={obj2.value}>{obj2.value || '—'}</span>
                 <p className="italic mt-0.5 truncate" title={obj2.evidence}>"{obj2.evidence || 'No evidence'}"</p>
               </div>

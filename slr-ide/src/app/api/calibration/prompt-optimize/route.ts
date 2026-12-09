@@ -2,13 +2,14 @@ import { NextResponse } from 'next/server';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import db, { getVaultKey } from '@/lib/db';
+import db, { getVaultKey, PROJECT_ROOT } from '@/lib/db';
 import { getSessionMasterPassword, hasSessionMasterPassword, clearSessionMasterPassword, sanitizeApiKey } from '@/lib/session';
 import { decryptKey } from '@/lib/vault';
 import { validatePromptSchema, PromptType, DEFAULT_STAGE_SCHEMAS, applySchemaDescriptionRefinement } from '@/lib/services/prompt-validator';
 import { hydrateTemplate } from '@/lib/services/prompt-hydrator';
 import { pipelineLock } from '@/lib/services/pipeline-lock';
 import { resolveGeminiThinkingConfig } from '@/lib/gemini-thinking-specs';
+import { resolvePdfForLlmSend } from '@/lib/services/oversized-pdf-service';
 
 export const dynamic = 'force-dynamic';
 
@@ -218,14 +219,19 @@ export async function POST(req: Request) {
           let attachedText = `[Paper ID: ${paper.Paper_ID} | Title: ${paper.Title}]\n`;
           let pdfFound = false;
           if (paper.Local_PDF_Path) {
-            const resolvedPath = path.isAbsolute(paper.Local_PDF_Path) ? paper.Local_PDF_Path : path.resolve(process.cwd(), paper.Local_PDF_Path);
+            const resolvedPath = path.isAbsolute(paper.Local_PDF_Path) ? paper.Local_PDF_Path : path.resolve(PROJECT_ROOT, paper.Local_PDF_Path);
             if (fs.existsSync(resolvedPath)) {
               pdfFound = true;
-              try {
-                // Read text snippet or buffer notice
-                attachedText += `\n[LOCAL PDF FILE ATTACHED: ${path.basename(resolvedPath)}]\nAuthors: ${paper.Authors || 'N/A'} | Year: ${paper.Year || 'N/A'} | DOI: ${paper.DOI || 'N/A'}\nAbstract: ${paper.Abstract}\n`;
-              } catch (e) {
-                attachedText += `\n[PDF Read Warning]: Fallback to Abstract & Ingestion Metadata.\nAuthors: ${paper.Authors || 'N/A'} | Year: ${paper.Year || 'N/A'} | DOI: ${paper.DOI || 'N/A'}\nAbstract: ${paper.Abstract}\n`;
+              const pdfResolution = await resolvePdfForLlmSend({
+                projectId,
+                paperId: paper.Paper_ID,
+                originalPath: resolvedPath,
+              });
+              if (pdfResolution.ok) {
+                const derivNote = pdfResolution.usedDerivative ? ' (using confirmed oversized-PDF derivative)' : '';
+                attachedText += `\n[LOCAL PDF FILE ATTACHED: ${path.basename(pdfResolution.filePath)}${derivNote}]\nAuthors: ${paper.Authors || 'N/A'} | Year: ${paper.Year || 'N/A'} | DOI: ${paper.DOI || 'N/A'}\nAbstract: ${paper.Abstract}\n`;
+              } else {
+                attachedText += `\n[PDF LIMIT NOTICE: ${pdfResolution.message}]\nAuthors: ${paper.Authors || 'N/A'} | Year: ${paper.Year || 'N/A'} | DOI: ${paper.DOI || 'N/A'}\nAbstract: ${paper.Abstract}\n`;
               }
             }
           }
@@ -426,21 +432,38 @@ export async function POST(req: Request) {
     const requestedPdfs = Array.isArray(structuredOpt.needs_full_text) ? structuredOpt.needs_full_text : [];
     const hasPdfRequests = action === 'diagnose' && requestedPdfs.length > 0;
 
-    // Check availability on disk for requested PDFs
-    const enrichedRequestedPdfs = requestedPdfs.map((reqPdf: any) => {
-      const paper = db.prepare('SELECT Local_PDF_Path, Title FROM papers WHERE Paper_ID = ? AND CAST(Project_ID AS TEXT) = CAST(? AS TEXT)').get(reqPdf.paper_id, projectId) as any;
-      let onDisk = false;
-      if (paper && paper.Local_PDF_Path) {
-        const resolvedPath = path.isAbsolute(paper.Local_PDF_Path) ? paper.Local_PDF_Path : path.resolve(process.cwd(), paper.Local_PDF_Path);
-        onDisk = fs.existsSync(resolvedPath);
-      }
-      return {
-        ...reqPdf,
-        paper_title: paper?.Title || reqPdf.paper_title || 'Unknown Title',
-        on_disk: onDisk,
-        estimated_token_cost: onDisk ? '~25,000 tokens ($0.007)' : 'Metadata fallback'
-      };
-    });
+    // Check availability and size/page/derivative limits on disk for requested PDFs
+    const enrichedRequestedPdfs = await Promise.all(
+      requestedPdfs.map(async (reqPdf: any) => {
+        const paper = db.prepare('SELECT Local_PDF_Path, Title FROM papers WHERE Paper_ID = ? AND CAST(Project_ID AS TEXT) = CAST(? AS TEXT)').get(reqPdf.paper_id, projectId) as any;
+        let onDisk = false;
+        let oversizedNeedsPrep = false;
+        let pdfLimitNote: string | undefined;
+        if (paper && paper.Local_PDF_Path) {
+          const resolvedPath = path.isAbsolute(paper.Local_PDF_Path) ? paper.Local_PDF_Path : path.resolve(PROJECT_ROOT, paper.Local_PDF_Path);
+          onDisk = fs.existsSync(resolvedPath);
+          if (onDisk) {
+            const pdfCheck = await resolvePdfForLlmSend({
+              projectId,
+              paperId: String(reqPdf.paper_id ?? ''),
+              originalPath: resolvedPath,
+            });
+            if (!pdfCheck.ok) {
+              oversizedNeedsPrep = true;
+              pdfLimitNote = pdfCheck.message;
+            }
+          }
+        }
+        return {
+          ...reqPdf,
+          paper_title: paper?.Title || reqPdf.paper_title || 'Unknown Title',
+          on_disk: onDisk,
+          oversized_needs_prep: oversizedNeedsPrep,
+          pdf_limit_note: pdfLimitNote,
+          estimated_token_cost: onDisk ? '~25,000 tokens ($0.007)' : 'Metadata fallback'
+        };
+      })
+    );
 
     return NextResponse.json({
       success: true,

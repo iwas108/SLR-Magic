@@ -2,6 +2,27 @@
 
 All notable changes, refactoring milestones, and feature additions to `slr-viewer/` are documented in this log.
 
+## [#035] [2026-12-09] - Offline User-Loaded Local PDF Proof Highlighting
+
+### Offline PDF Proof Highlighting & Zero-Persistence Local Linking
+- **Legacy Offline PDF.js Worker Runtime (`package.json`, `src/vite-env.d.ts`, `src/index.css`, `src/components/features/pdf-viewer/pdfjs-runtime.ts`)**:
+  - Added `pdfjs-dist` (`^6.5.438`) to `slr-viewer` and copied `.textLayer` CSS from `slr-ide` into `src/index.css`.
+  - Implemented `pdfjs-runtime.ts` attaching `globalThis.pdfjsWorker` from `pdfjs-dist/legacy/build/pdf.worker.min.mjs` before importing `pdfjs-dist/legacy/build/pdf.mjs` for full offline and `file:///` single-file compatibility.
+- **Mirrored PDF Engine & Preserved Runtime (`scripts/mirror-to-viewer.mjs`)**:
+  - Extended `copyDir` with exclusion support and mirrored `slr-ide/src/lib/pdf` (excluding `__tests__`), `slr-ide/src/hooks/pdf-viewer`, and `slr-ide/src/components/features/pdf-viewer` (excluding `pdfjs-runtime.ts`).
+  - Updated canonical `CohortPaperDetailsModal.tsx` with `hasExternalPdfViewer` so `viewer` mode defaults to Abstract unless a local PDF is loaded and surfaces a `Local PDF` tab and `Load PDF to locate` / `Locate in PDF` buttons.
+- **In-Memory Local PDF Matching & Inspection Wiring (`local-pdf-matcher.ts`, `LocalPdfContext.tsx`, `LocalPdfFolderButton.tsx`, `ViewerLocalPdfPane.tsx`, `FinalCohortPanel.tsx`, `PaperInspectionModal.tsx`)**:
+  - Added pure matching utility (`manual` override -> `Local_PDF_Path` basename -> exact/delimited `Paper_ID` without prefix collisions -> normalized `DOI`) plus `%PDF-` magic-byte header validation.
+  - Added `LocalPdfProvider` in `App.tsx` (strictly browser-memory scoped and auto-cleared across study switches), `[Link PDF Folder]` in `Header.tsx`, and proof-highlighting panes in `FinalCohortPanel.tsx` -> `CohortPaperDetailsModal` and `PaperInspectionModal.tsx` (split `Local PDF` pane + clickable AI/manual rationale quote chips).
+  - Hardened shared PDF viewer retry/error reporting, wrapped `qa_scores`/`extracted_data` highlight unwrapping, canvas render serialization, and `hideAiForBlindMode` empty-state guard; bumped `.github/workflows/release-standalone.yml` to Node 22.
+- **Verification**:
+  - `npm --prefix slr-viewer run typecheck`: Passed (0 errors).
+  - `npx vite build --outDir "<scratch>/viewer-dist" --emptyOutDir` (run from `slr-viewer/`): Passed (2727 modules, emitted JS/CSS + PDF.js chunks in 1.56s; tracked `slr-viewer/dist/` and `version` left untouched).
+  - Node 24 assertions on `src/lib/local-pdf-matcher.ts` and `pdfjs-dist/legacy` inline worker smoke test: Both passed.
+  - `npm --prefix slr-ide run typecheck` and `npm --prefix slr-ide run test`: Passed (3 files, 19/19 tests).
+
+---
+
 ## [#034] [2026-09-17] - Zero-Dependency Standalone Single-File Distribution & Dynamic Importer UX
 
 ### Standalone Distribution Architecture & Reusability

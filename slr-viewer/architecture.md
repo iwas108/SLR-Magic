@@ -60,7 +60,8 @@ schemaValidator.ts (Strict Schema Validation >= 1.1.0)
 | **Local Storage** | Dexie.js 4.4.3 (IndexedDB Wrapper) with strict TypeScript schema validation |
 | **Visualizations** | Apache ECharts 6.1.0 (Modular Canvas / SVG engine, 18 chart types) |
 | **CSV Parsing & Export** | PapaParse 5.5.3 |
-| **Protocols & Services** | Centralized `trace-normalizer.ts`, `taxonomy-resolver.ts`, `cohort-metrics.ts` |
+| **Offline PDF Rendering & Proof Highlighting** | `pdfjs-dist` 6.5.438 (legacy build + inline `pdf.worker.min.mjs` for offline/`file:///` compatibility) |
+| **Protocols & Services** | Centralized `trace-normalizer.ts`, `taxonomy-resolver.ts`, `cohort-metrics.ts`, mirrored `lib/pdf/`, `LocalPdfContext` |
 
 ---
 
@@ -92,6 +93,11 @@ schemaValidator.ts (Strict Schema Validation >= 1.1.0)
   - Allows reviewing all 20 sampled papers per batch with reviewer scorecards, extraction comparisons, and batch commit ledgers.
 - **Deep Inspection Modal (`AdjudicationInspectionModal.tsx`)**:
   - Dual-pane layout: Left pane for bibliographic metadata, abstract, DOI, and commit stamp; Right pane for blinded evaluations, QA scorecards with evidence quotes, and miner entities.
+
+### F. Offline User-Loaded Local PDF Proof Highlighting
+- **Zero-Persistence Privacy (`LocalPdfContext.tsx`, `local-pdf-matcher.ts`)**: Users can link a local PDF folder or drop/select per-paper PDFs strictly in browser tab memory (never saved to IndexedDB or `.slr-viewer`). Files are cleared automatically when switching studies and matched by manual override, recorded basename, delimited `Paper_ID`, or normalized DOI.
+- **Offline Worker Runtime (`slr-viewer/src/components/features/pdf-viewer/pdfjs-runtime.ts`)**: Attaches `globalThis.pdfjsWorker` via dynamic import of `pdfjs-dist/legacy/build/pdf.worker.min.mjs` before loading `pdfjs-dist/legacy/build/pdf.mjs`, allowing PDF.js `Uint8Array` rendering and quote verification inside both Vite dev/prod builds and `file:///` single-file HTML bundles without network worker fetches.
+- **Integrated Inspection Views**: `CohortPaperDetailsModal` (via `FinalCohortPanel.tsx`) and `PaperInspectionModal` support toggling a local PDF pane and clicking verbatim/rationale quote chips to jump to and highlight supporting passages in the loaded PDF.
 
 ---
 

@@ -4,17 +4,16 @@ import { Play, Minus, X, AlertTriangle, RefreshCw, Loader2 } from 'lucide-react'
 interface PipelineProgressPanelProps {
   operationModal: {
     isOpen: boolean;
-    type: 'scan' | 'scrape' | 'sync' | null;
+    type: 'scan' | 'verify' | 'sync' | null;
     title: string;
     progress: number;
     statusText: string;
     logs: string[];
     currentItem?: string;
     isExecuting?: boolean;
-    isWaitingLogin?: boolean;
   };
   setOperationModal: (val: any) => void;
-  currentStep: 'scan' | 'duplicate_scan' | 'verify' | 'scrape' | 'compress' | 'sync' | 'map_publisher' | null;
+  currentStep: 'scan' | 'duplicate_scan' | 'verify' | 'sync' | 'map_publisher' | null;
   setCurrentStep: (step: any) => void;
   pipelineStats: {
     matched: number;
@@ -34,7 +33,6 @@ interface PipelineProgressPanelProps {
   logEndRef: React.RefObject<HTMLDivElement | null>;
   formatBytes: (bytes: number, decimals?: number) => string;
   getTimeEstimates: () => { avgTime: string; timeLeft: string };
-  handleResumeOperation: () => void;
   handleCancelOperation: () => void;
   cloudName?: string;
   isMinimizable?: boolean;
@@ -51,7 +49,6 @@ export default function PipelineProgressPanel({
   logEndRef,
   formatBytes,
   getTimeEstimates,
-  handleResumeOperation,
   handleCancelOperation,
   cloudName = 'Cloud',
   isMinimizable = false,
@@ -68,9 +65,6 @@ export default function PipelineProgressPanel({
   } else if (currentStep === 'duplicate_scan') {
     statsFound = pipelineStats.matched;
     statsNotFound = 0;
-  } else if (currentStep === 'scrape') {
-    statsFound = pipelineStats.downloaded;
-    statsNotFound = pipelineStats.failed;
   } else if (currentStep === 'map_publisher') {
     statsFound = pipelineStats.current - pipelineStats.failed;
     statsNotFound = pipelineStats.failed;
@@ -136,30 +130,6 @@ export default function PipelineProgressPanel({
         {/* Statistics Row */}
         {currentStep && (
           (() => {
-            if (currentStep === 'compress') {
-              const ratio = pipelineStats.originalSpaceBytes > 0 
-                ? (pipelineStats.savedSpaceBytes / pipelineStats.originalSpaceBytes) * 100 
-                : 0;
-              return (
-                <div className="grid grid-cols-3 gap-3 shrink-0 text-[10px] select-none">
-                  <div className="bg-emerald-500/5 border border-emerald-500/10 rounded-lg p-2 flex flex-col items-center justify-center">
-                    <span className="font-bold text-emerald-400 uppercase tracking-wide">Processed / Total</span>
-                    <span className="text-sm font-black text-emerald-400 mt-0.5">{statsCurrent} / {statsTotal || '—'}</span>
-                  </div>
-                  <div className="bg-primary/5 border border-primary/20 rounded-lg p-2 flex flex-col items-center justify-center">
-                    <span className="font-bold text-primary uppercase tracking-wide">Space Saved</span>
-                    <span className="text-sm font-black text-primary mt-0.5">{formatBytes(pipelineStats.savedSpaceBytes)}</span>
-                  </div>
-                  <div className="bg-secondary border border-border rounded-lg p-2 flex flex-col items-center justify-center">
-                    <span className="font-bold text-muted-foreground uppercase tracking-wide">Original Total Size</span>
-                    <span className="text-sm font-black text-foreground mt-0.5">
-                      {formatBytes(pipelineStats.originalSpaceBytes)} {ratio > 0 ? `(-${ratio.toFixed(1)}%)` : ''}
-                    </span>
-                  </div>
-                </div>
-              );
-            }
-
             if (currentStep === 'sync') {
               const isLinking = pipelineStats.total > 0;
               const syncStatus = isLinking ? "Generating Links..." : "Syncing Files (Rclone)...";
@@ -267,15 +237,6 @@ export default function PipelineProgressPanel({
 
       {/* Footer Actions */}
       <div className="p-4 border-t border-border flex items-center justify-end bg-secondary/25 shrink-0 gap-3">
-        {operationModal.isExecuting && operationModal.isWaitingLogin && (
-          <button
-            onClick={handleResumeOperation}
-            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white hover:text-white text-xs font-semibold rounded-lg shadow-md hover:shadow-lg transition-colors flex items-center gap-1.5 animate-pulse"
-          >
-            <Play className="w-3.5 h-3.5 fill-current" />
-            Resume Download
-          </button>
-        )}
         {operationModal.isExecuting && (
           <button
             onClick={handleCancelOperation}

@@ -72,6 +72,20 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
       }
     }
 
+    // Delete project derived oversized-PDF folder if present (pdf_library/derived/<projectId>/)
+    const safeProjectId = String(projectId).trim();
+    if (safeProjectId && !safeProjectId.includes('/') && !safeProjectId.includes('\\') && !safeProjectId.includes('..')) {
+      const derivedRoot = path.resolve(PROJECT_ROOT, 'pdf_library', 'derived');
+      const projectDerivedDir = path.resolve(derivedRoot, safeProjectId);
+      if (projectDerivedDir.startsWith(derivedRoot + path.sep) && fs.existsSync(projectDerivedDir)) {
+        try {
+          fs.rmSync(projectDerivedDir, { recursive: true, force: true });
+        } catch (err) {
+          console.error(`Failed to delete derived folder ${projectDerivedDir}:`, err);
+        }
+      }
+    }
+
     // 3. Run deletion across all project-scoped tables inside an atomic transaction
     const deleteTransaction = db.transaction(() => {
       db.prepare('DELETE FROM reviewer_decisions WHERE (project_id = ? OR CAST(project_id AS TEXT) = CAST(? AS TEXT))').run(projectId, projectId);
@@ -94,6 +108,8 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
       db.prepare('DELETE FROM mockup_cache WHERE (project_id = ? OR CAST(project_id AS TEXT) = CAST(? AS TEXT))').run(projectId, projectId);
       db.prepare('DELETE FROM semantic_search_cache WHERE (project_id = ? OR CAST(project_id AS TEXT) = CAST(? AS TEXT))').run(projectId, projectId);
       db.prepare('DELETE FROM saved_charts WHERE (project_id = ? OR CAST(project_id AS TEXT) = CAST(? AS TEXT))').run(projectId, projectId);
+      db.prepare('DELETE FROM pdf_file_derivatives WHERE (project_id = ? OR CAST(project_id AS TEXT) = CAST(? AS TEXT))').run(projectId, projectId);
+      db.prepare('DELETE FROM configs WHERE key = ?').run(`PDFISH_BATCH_ID_${projectId}`);
       
       // Delete papers
       db.prepare('DELETE FROM papers WHERE (Project_ID = ? OR CAST(Project_ID AS TEXT) = CAST(? AS TEXT))').run(projectId, projectId);

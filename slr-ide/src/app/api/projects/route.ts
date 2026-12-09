@@ -1,6 +1,23 @@
 import { NextResponse } from 'next/server';
 import db, { getConfig } from '@/lib/db';
 
+function parseOptionalPdfLimit(
+  raw: unknown,
+  min: number,
+  max: number,
+  label: string,
+  floorInt: boolean = false
+): { ok: true; value: number | null } | { ok: false; error: string } {
+  if (raw === null || raw === undefined || String(raw).trim() === '') {
+    return { ok: true, value: null };
+  }
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < min || n > max) {
+    return { ok: false, error: `${label} must be between ${min} and ${max}` };
+  }
+  return { ok: true, value: floorInt ? Math.floor(n) : n };
+}
+
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
@@ -519,7 +536,9 @@ export async function POST(request: Request) {
       manual_search_string,
       search_queries,
       llm_config,
-      rolling_batch_size
+      rolling_batch_size,
+      pdf_max_size_mb,
+      pdf_max_pages
     } = body;
 
     if (!name || !name.trim()) {
@@ -558,6 +577,15 @@ export async function POST(request: Request) {
     const llmConfigStr = llm_config ? (typeof llm_config === 'string' ? llm_config : JSON.stringify(llm_config)) : '{}';
     const taxRate = project_tax !== undefined ? parseFloat(project_tax) : 0.0;
     const rollingBatchSize = rolling_batch_size !== undefined ? parseInt(rolling_batch_size, 10) : 20;
+
+    const sizeLimit = parseOptionalPdfLimit(pdf_max_size_mb, 1, 500, 'pdf_max_size_mb', false);
+    if (!sizeLimit.ok) {
+      return NextResponse.json({ error: sizeLimit.error }, { status: 400 });
+    }
+    const pagesLimit = parseOptionalPdfLimit(pdf_max_pages, 1, 5000, 'pdf_max_pages', true);
+    if (!pagesLimit.ok) {
+      return NextResponse.json({ error: pagesLimit.error }, { status: 400 });
+    }
     let scopusSearchString = scopus_search_string ? String(scopus_search_string).trim() : '';
     let manualSearchString = manual_search_string ? String(manual_search_string).trim() : '';
     let searchQueriesStr = '[]';
@@ -596,8 +624,8 @@ export async function POST(request: Request) {
 
     db.prepare(`
       INSERT INTO projects (
-        id, name, folder_name, manifesto, objective, questions, qa_definition, exclusion_criteria, pool_a_size, pool_b_size, pool_c_size, gdrive_dest_path, goldmine_dest_path, cloud_provider, rclone_remote_name, pool_tags, ec_rules, reasoning_template, pool_b_ec_rules, pool_b_reasoning_template, pool_c_qa_rules, pool_c_extraction_rules, project_budget_limit, project_tax, scopus_search_string, manual_search_string, search_queries, llm_config, rolling_batch_size, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        id, name, folder_name, manifesto, objective, questions, qa_definition, exclusion_criteria, pool_a_size, pool_b_size, pool_c_size, gdrive_dest_path, goldmine_dest_path, cloud_provider, rclone_remote_name, pool_tags, ec_rules, reasoning_template, pool_b_ec_rules, pool_b_reasoning_template, pool_c_qa_rules, pool_c_extraction_rules, project_budget_limit, project_tax, scopus_search_string, manual_search_string, search_queries, llm_config, rolling_batch_size, pdf_max_size_mb, pdf_max_pages, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       id,
       name.trim(),
@@ -628,6 +656,8 @@ export async function POST(request: Request) {
       searchQueriesStr,
       llmConfigStr,
       rollingBatchSize,
+      sizeLimit.value,
+      pagesLimit.value,
       new Date().toISOString()
     );
 
@@ -668,7 +698,9 @@ export async function PUT(request: Request) {
       manual_search_string,
       search_queries,
       llm_config,
-      rolling_batch_size
+      rolling_batch_size,
+      pdf_max_size_mb,
+      pdf_max_pages
     } = body;
 
     if (!id) {
@@ -697,6 +729,15 @@ export async function PUT(request: Request) {
     const llmConfigStr = llm_config ? (typeof llm_config === 'string' ? llm_config : JSON.stringify(llm_config)) : '{}';
     const taxRate = project_tax !== undefined ? parseFloat(project_tax) : 0.0;
     const rollingBatchSize = rolling_batch_size !== undefined ? parseInt(rolling_batch_size, 10) : 20;
+
+    const sizeLimit = parseOptionalPdfLimit(pdf_max_size_mb, 1, 500, 'pdf_max_size_mb', false);
+    if (!sizeLimit.ok) {
+      return NextResponse.json({ error: sizeLimit.error }, { status: 400 });
+    }
+    const pagesLimit = parseOptionalPdfLimit(pdf_max_pages, 1, 5000, 'pdf_max_pages', true);
+    if (!pagesLimit.ok) {
+      return NextResponse.json({ error: pagesLimit.error }, { status: 400 });
+    }
     let scopusSearchString = scopus_search_string ? String(scopus_search_string).trim() : '';
     let manualSearchString = manual_search_string ? String(manual_search_string).trim() : '';
     let searchQueriesStr = '[]';
@@ -761,8 +802,10 @@ export async function PUT(request: Request) {
           manual_search_string = ?,
           search_queries = ?,
           llm_config = ?,
-          rolling_batch_size = ?
-      WHERE id = ?
+          rolling_batch_size = ?,
+          pdf_max_size_mb = ?,
+          pdf_max_pages = ?
+      WHERE (id = ? OR CAST(id AS TEXT) = CAST(? AS TEXT))
     `).run(
       name.trim(),
       manifesto ? String(manifesto).trim() : '',
@@ -791,6 +834,9 @@ export async function PUT(request: Request) {
       searchQueriesStr,
       llmConfigStr,
       rollingBatchSize,
+      sizeLimit.value,
+      pagesLimit.value,
+      id,
       id
     );
 

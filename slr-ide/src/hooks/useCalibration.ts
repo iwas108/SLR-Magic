@@ -134,7 +134,6 @@ export function useCalibration({
   const [assignIsRunning, setAssignIsRunning] = useState(false);
   const [assignStatusText, setAssignStatusText] = useState('Idle');
   const [assignProgress, setAssignProgress] = useState(0);
-  const [assignWaitingLogin, setAssignWaitingLogin] = useState(false);
   const [assignSearchTime, setAssignSearchTime] = useState<number | null>(null);
   const currentRunningPaperIdRef = useRef<string | null>(null);
 
@@ -146,16 +145,11 @@ export function useCalibration({
         setAssignStatusText(parsed.message);
         if (parsed.step === 'scan') {
           setAssignProgress(15);
-        } else if (parsed.step === 'scrape') {
+        } else if (parsed.step === 'pdfish') {
           setAssignProgress(45);
         }
       } else if (parsed.event === 'step_complete') {
         setAssignStatusText(parsed.message);
-      } else if (parsed.event === 'waiting_login') {
-        setAssignWaitingLogin(true);
-        setAssignStatusText(parsed.message);
-      } else if (parsed.event === 'resume') {
-        setAssignWaitingLogin(false);
       } else if (parsed.event === 'paper_success') {
         setAssignProgress(90);
         showToast('Paper PDF acquired successfully!', 'success');
@@ -584,7 +578,6 @@ export function useCalibration({
     setAssignLogs([]);
     setAssignProgress(0);
     setAssignStatusText('Starting single paper acquisition...');
-    setAssignWaitingLogin(false);
 
     try {
       await connectNdjson('/api/pdf/single', {
@@ -842,7 +835,6 @@ export function useCalibration({
     assignIsRunning, setAssignIsRunning,
     assignStatusText, setAssignStatusText,
     assignProgress, setAssignProgress,
-    assignWaitingLogin, setAssignWaitingLogin,
     
     singlePipelineAbortControllerRef: abortControllerRef,
     loadCalPapers,

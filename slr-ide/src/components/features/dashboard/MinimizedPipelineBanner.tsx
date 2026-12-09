@@ -14,7 +14,6 @@ interface MinimizedPipelineBannerProps {
     setCurrentStep: React.Dispatch<React.SetStateAction<any>>;
     getTimeEstimates: () => { avgTime: string; timeLeft: string };
     indexingState: any;
-    handleResumeOperation: () => void;
     handleCancelOperation: () => void;
   };
   activeTab: string;
@@ -36,7 +35,6 @@ export default function MinimizedPipelineBanner({
     setCurrentStep,
     getTimeEstimates,
     indexingState,
-    handleResumeOperation,
     handleCancelOperation
   } = pipelineHook;
 
@@ -54,12 +52,6 @@ export default function MinimizedPipelineBanner({
     statsNotFound = Math.max(0, (pipelineStats?.current || 0) - (pipelineStats?.matched || 0));
   } else if (currentStep === 'duplicate_scan') {
     statsFound = pipelineStats?.matched || 0;
-    statsNotFound = 0;
-  } else if (currentStep === 'scrape') {
-    statsFound = pipelineStats?.downloaded || 0;
-    statsNotFound = pipelineStats?.failed || 0;
-  } else if (currentStep === 'compress') {
-    statsFound = pipelineStats?.current || 0;
     statsNotFound = 0;
   } else if (currentStep === 'map_publisher') {
     statsFound = (pipelineStats?.current || 0) - (pipelineStats?.failed || 0);
@@ -115,30 +107,6 @@ export default function MinimizedPipelineBanner({
 
       {currentStep && (
         (() => {
-          if (currentStep === 'compress') {
-            const ratio = (pipelineStats?.originalSpaceBytes || 0) > 0 
-              ? ((pipelineStats?.savedSpaceBytes || 0) / pipelineStats.originalSpaceBytes) * 100 
-              : 0;
-            return (
-              <div className="grid grid-cols-3 gap-2 text-[9px] text-center select-none pt-1 border-t border-border/50">
-                <div className="flex flex-col">
-                  <span className="font-semibold text-emerald-400">Processed</span>
-                  <span className="font-black text-emerald-400 text-xs mt-0.5">{statsCurrent}/{statsTotal || '—'}</span>
-                </div>
-                <div className="flex flex-col">
-                  <span className="font-semibold text-primary">Saved</span>
-                  <span className="font-black text-primary text-xs mt-0.5">{formatBytes(pipelineStats?.savedSpaceBytes || 0)}</span>
-                </div>
-                <div className="flex flex-col">
-                  <span className="font-semibold text-muted-foreground">Original</span>
-                  <span className="font-black text-foreground text-xs mt-0.5">
-                    {formatBytes(pipelineStats?.originalSpaceBytes || 0)} {ratio > 0 ? `(-${ratio.toFixed(1)}%)` : ''}
-                  </span>
-                </div>
-              </div>
-            );
-          }
-
           if (currentStep === 'sync') {
             const isLinking = (pipelineStats?.total || 0) > 0;
             const syncStatus = isLinking ? "Linking" : "Syncing";
@@ -202,14 +170,6 @@ export default function MinimizedPipelineBanner({
         </div>
       )}
 
-      {operationModal.isExecuting && operationModal.isWaitingLogin && (
-        <button
-          onClick={handleResumeOperation}
-          className="w-full py-1 text-center bg-emerald-600 hover:bg-emerald-500 text-white text-[9px] font-bold uppercase rounded-lg transition-colors mt-1 animate-pulse"
-        >
-          Resume Download
-        </button>
-      )}
       {operationModal.isExecuting && (
         <button
           onClick={handleCancelOperation}

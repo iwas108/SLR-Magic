@@ -11,7 +11,7 @@
 
 ## 🚀 Overview
 
-**SLR IDE** is the core local web application and workflow coordinator of the SLR Magic workspace. Operating local-first via Next.js (App Router) + SQLite (`slr.db`), it manages metadata ingestion, local PDF cache matching, optional supervised PDF retrieval, semantic vector indexing, 4-stage Gemini LLM screening, prompt calibration, and FAIR metadata/variable export.
+**SLR IDE** is the core local web application and workflow coordinator of the SLR Magic workspace. Operating local-first via Next.js (App Router) + SQLite (`slr.db`), it manages metadata ingestion, local PDF cache matching, interactive PDF proof highlighting, optional standalone **PDFish** integration, non-destructive oversized-PDF preparation, semantic vector indexing, 4-stage Gemini LLM screening, prompt calibration, and FAIR metadata/variable export.
 
 | Ingestion Hub | 4-Stage Gemini Operations |
 | :---: | :---: |
@@ -27,13 +27,14 @@
 - **Header Mapping & Auto-Detection:** Interactive header resolution preview matching imported columns to normalized database schemas.
 - **Multi-Level Deduplication:** Guards against duplicate papers using exact DOI matching, title similarity threshold checks, and numeric `Paper_ID` conflict resolution.
 
-### 2. PDF Cache Matching & Optional Retrieval Assistant
+### 2. PDF Cache Matching, Proof Highlighting & Standalone PDFish Integration
 - **Smart Cache Matcher (`python_engine/entrypoints/match_cache.py`):** Automatically links existing local PDF files using MD5 hashes, DOI tags, title similarity, and Page 1 OCR text matching.
-- **Optional PDF Retrieval Assistant (`python_engine/entrypoints/scrape_pdfs.py`):** Interactive, sequential Chrome browser helper supporting manual sign-in to authorized institutional proxies with configurable delays and jitter. See [`../RESPONSIBLE_USE.md`](../RESPONSIBLE_USE.md) before use (including technical caveats and compliance requirements).
-- **Cloud Sync (`rclone-sync.ts`):** Subprocess wrapper executing `rclone` to sync PDF repositories with personal/institutional cloud storage. Do **not** generate or publish public shareable links (`rclone link`) for copyrighted publisher PDFs without rights-holder permission.
+- **Interactive PDF Proof Highlighting (`src/lib/pdf/`, `src/components/features/pdf-viewer/`):** Offline `pdfjs-dist` canvas viewer with multi-tier verbatim, fuzzy, LaTeX, compact, ellipsis, and table quote matching across adjudication, screening, paper details, and cohort inspection (with strict blind-mode AI suppression where required).
+- **Standalone PDFish Server Integration (`/api/pdfish/*`):** Optional REST client for pushing missing-PDF DOI queues (or exporting RFC 4180 CSVs) to an independently operated **PDFish** server and importing `%PDF-` + SHA-256 verified files back into `pdf_library/raw/`. See [`../RESPONSIBLE_USE.md`](../RESPONSIBLE_USE.md) before use.
+- **Verbatim Cloud Staging & Configurable Oversized-PDF Prep (`repo-stager.ts`, `oversized-pdf-service.ts`, `OversizedPdfPrepModal.tsx`):** Blanket Ghostscript compression has been removed to protect PDF integrity. Original PDFs are copied verbatim before `rclone` cloud sync, while files exceeding configurable global (`50 MB` / `1000 pages` default) or per-project LLM limits require an explicitly approved, structurally validated non-destructive derivative (`pdf-lib` + `sharp`). Do **not** generate or publish public shareable links (`rclone link`) for copyrighted publisher PDFs without rights-holder permission.
 
 > [!CAUTION]
-> **Responsible Use:** Prefer local cache matching, open-access repositories, and publisher-sanctioned TDM APIs first. Use the optional PDF Retrieval Assistant strictly with authorized access, respect publisher Terms of Service and `robots.txt`, keep delays conservative, and never attempt to bypass paywalls, DRM, or CAPTCHA challenges. Full details: [`../RESPONSIBLE_USE.md`](../RESPONSIBLE_USE.md).
+> **Responsible Use:** Prefer local cache matching, open-access repositories, and publisher-sanctioned TDM APIs first. Use the standalone **PDFish** server strictly with authorized access, respect publisher Terms of Service and `robots.txt`, keep delays conservative, and never attempt to bypass paywalls, DRM, or CAPTCHA challenges. Full details: [`../RESPONSIBLE_USE.md`](../RESPONSIBLE_USE.md).
 
 ### 3. 4-Stage Sequential Gemini LLM Screening
 - Powered by the official **Google Gemini Interactions API** (`google-genai`) with stateful turn chaining.
@@ -59,18 +60,17 @@
 ```
 slr-ide/
 ├── db/                     # SQLite database files & schema documentation
-├── python_engine/          # Python subprocess engine (retrieval assistant, vector daemon, LLM queue)
+├── python_engine/          # Python subprocess engine (cache matcher, verifier, vector daemon, LLM queue)
 │   ├── core/               # DB, security & IPC modules
-│   ├── crawler/            # Interactive Selenium browser retrieval helpers (see RESPONSIBLE_USE.md)
-│   ├── llm/                # Gemini API interaction queue handlers
+│   ├── llm/                # Gemini API interaction queue handlers & PDF limit guard (`pdf_limits.py`)
 │   └── vector/             # Turbovec index manager & vector_worker.py RPC
 ├── src/
 │   ├── app/                # Next.js App Router (pages & API routes)
 │   ├── components/         # Modular functional React UI components
-│   │   ├── features/       # Feature panels (Ingestion, Pipeline, Cohort, LLM)
+│   │   ├── features/       # Feature panels (Ingestion, Pipeline, PDF Viewer, PDFish, Cohort, LLM)
 │   │   └── ui/             # Reusable UI primitives
 │   ├── hooks/              # Custom React state hooks
-│   ├── lib/                # SQLite client, vault & backend services
+│   ├── lib/                # SQLite client, vault, PDF highlighting (`pdf/`), `pdfish/`, `pdf-optimization/`, & services
 │   └── types/              # TypeScript interface declarations
 ├── architecture.md         # Detailed module blueprint
 ├── files.md                # Complete file & function index

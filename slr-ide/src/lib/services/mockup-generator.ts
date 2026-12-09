@@ -6,6 +6,7 @@ import { hydrateTemplate } from '@/lib/services/prompt-hydrator';
 import { PromptType, DEFAULT_STAGE_SCHEMAS } from '@/lib/services/prompt-validator';
 import { compressSlrServer } from '@/lib/slr-compression';
 import { resolveGeminiThinkingConfig } from '@/lib/gemini-thinking-specs';
+import { resolvePdfForLlmSend } from '@/lib/services/oversized-pdf-service';
 import {
   matchQaRuleKey,
   matchExtractionKey,
@@ -375,7 +376,9 @@ async function callGeminiApi(
   responseSchema: any,
   modelConfig: any,
   geminiApiKey: string,
-  localPdfPath?: string | null
+  localPdfPath?: string | null,
+  projectId?: string | null,
+  paperId?: string | null
 ): Promise<any> {
   const modelId = modelConfig.model_id || 'gemini-2.5-flash';
   const cleanModelName = modelId.replace(/^models\//, '');
@@ -430,28 +433,30 @@ async function callGeminiApi(
 
   const parts: any[] = [];
 
-  // Check if PDF should be attached inline for full-text stages (< 20MB inline limit)
+  // Check if PDF should be attached inline for full-text stages (enforcing configured limits & <= 19.5MB inline cap)
   if (localPdfPath) {
     const fullPath = path.isAbsolute(localPdfPath) ? localPdfPath : path.join(PROJECT_ROOT, localPdfPath);
-    if (fs.existsSync(fullPath)) {
-      try {
-        const stat = fs.statSync(fullPath);
-        // 19.5 MB limit to stay safely below Google GenAI 20MB limit
-        if (stat.size <= 19.5 * 1024 * 1024) {
-          const pdfBuffer = fs.readFileSync(fullPath);
-          const base64Pdf = pdfBuffer.toString('base64');
-          parts.push({
-            inlineData: {
-              mimeType: 'application/pdf',
-              data: base64Pdf
-            }
-          });
-        } else {
-          console.warn(`PDF file ${fullPath} is too large (${(stat.size / 1024 / 1024).toFixed(1)}MB) for inline attachment. Relying on metadata prompt.`);
-        }
-      } catch (pdfErr) {
-        console.warn(`Could not read PDF from ${fullPath}, falling back to text prompt:`, pdfErr);
+    try {
+      const pdfResolution = await resolvePdfForLlmSend({
+        projectId,
+        paperId,
+        originalPath: fullPath,
+        transportCapBytes: Math.floor(19.5 * 1024 * 1024),
+      });
+      if (pdfResolution.ok) {
+        const pdfBuffer = fs.readFileSync(pdfResolution.filePath);
+        const base64Pdf = pdfBuffer.toString('base64');
+        parts.push({
+          inlineData: {
+            mimeType: 'application/pdf',
+            data: base64Pdf
+          }
+        });
+      } else {
+        console.warn(`PDF attachment skipped for ${paperId || fullPath}: ${pdfResolution.message}. Relying on metadata prompt.`);
       }
+    } catch (pdfErr) {
+      console.warn(`Could not read PDF from ${fullPath}, falling back to text prompt:`, pdfErr);
     }
   }
 
@@ -625,7 +630,9 @@ export async function evaluateMockupPaperScreening(
     responseSchema,
     modelConfig,
     geminiApiKey,
-    localPdfPath
+    localPdfPath,
+    project.id,
+    paper.Paper_ID
   );
 
   const discount = Number(modelConfig.discount || 0);
@@ -790,7 +797,9 @@ export async function evaluateMockupPaperPoolC(
     sciSchema,
     sciConfig,
     geminiApiKey,
-    paper.Local_PDF_Path
+    paper.Local_PDF_Path,
+    project.id,
+    paper.Paper_ID
   );
 
   let sciCost = 0;
@@ -904,7 +913,9 @@ export async function evaluateMockupPaperPoolC(
     minerSchema,
     minerConfig,
     geminiApiKey,
-    paper.Local_PDF_Path
+    paper.Local_PDF_Path,
+    project.id,
+    paper.Paper_ID
   );
 
   let minerCost = 0;

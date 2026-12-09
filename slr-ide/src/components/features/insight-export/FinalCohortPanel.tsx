@@ -13,6 +13,8 @@ import {
 import VisualizerModal from '../modals/VisualizerModal';
 import LlmContextBuilderModal from '../modals/LlmContextBuilderModal';
 import CohortPaperDetailsModal from './CohortPaperDetailsModal';
+import PdfPreview from '../modals/paper-details/PdfPreview';
+import { buildStageDominantPaperHighlights } from '@/lib/pdf/paper-highlight-adapter';
 
 // Clean table cell helper without popovers (comprehensive fullscreen modal handles inspection)
 const ClickableCell = ({ 
@@ -1456,6 +1458,16 @@ export default function FinalCohortPanel({
         onNavigate={handleNavigatePaper}
         umbrellanizerMap={umbrellanizerMap}
         mode="ide"
+        renderPdfViewer={({ localPdfPath, highlight, highlights }) => {
+          const fallbackHighlights = selectedPaper ? buildStageDominantPaperHighlights(selectedPaper) : [];
+          return (
+            <PdfPreview
+              localPdfPath={localPdfPath}
+              highlight={highlight}
+              highlights={highlights.length > 0 ? highlights : fallbackHighlights}
+            />
+          );
+        }}
       />
     </div>
   );

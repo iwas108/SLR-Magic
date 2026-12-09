@@ -122,6 +122,8 @@ export interface Project {
   goldmine_dest_path?: string;
   cloud_provider?: 'gdrive' | 'onedrive';
   rclone_remote_name?: string;
+  pdf_max_size_mb?: number | null;
+  pdf_max_pages?: number | null;
   pool_tags?: string | {
     pool_a: { code: string; label: string }[];
     pool_b: { code: string; label: string }[];

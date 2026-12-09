@@ -123,7 +123,6 @@ export function useManualScreening(
   const [manualPdfIsRunning, setManualPdfIsRunning] = useState(false);
   const [manualPdfStatusText, setManualPdfStatusText] = useState('');
   const [manualPdfProgress, setManualPdfProgress] = useState(0);
-  const [manualPdfWaitingLogin, setManualPdfWaitingLogin] = useState(false);
   const currentRunningPaperIdRef = useRef<string | null>(null);
 
   const { connect: connectNdjson, cancelStream: cancelSinglePaperPipeline, abortControllerRef: singlePipelineAbortControllerRef } = useNdjsonStream({
@@ -134,16 +133,11 @@ export function useManualScreening(
         setManualPdfStatusText(parsed.message);
         if (parsed.step === 'scan') {
           setManualPdfProgress(15);
-        } else if (parsed.step === 'scrape') {
+        } else if (parsed.step === 'pdfish') {
           setManualPdfProgress(45);
         }
       } else if (parsed.event === 'step_complete') {
         setManualPdfStatusText(parsed.message);
-      } else if (parsed.event === 'waiting_login') {
-        setManualPdfWaitingLogin(true);
-        setManualPdfStatusText(parsed.message);
-      } else if (parsed.event === 'resume') {
-        setManualPdfWaitingLogin(false);
       } else if (parsed.event === 'paper_success') {
         setManualPdfProgress(90);
         showToast('Paper PDF acquired successfully!', 'success');
@@ -178,12 +172,10 @@ export function useManualScreening(
         broadcastSync('SYNC_PROJECTS');
       }
       setManualPdfIsRunning(false);
-      setManualPdfWaitingLogin(false);
     },
     onError: (err) => {
       showToast(`Pipeline execution failed: ${err.message}`, 'error');
       setManualPdfIsRunning(false);
-      setManualPdfWaitingLogin(false);
     }
   });
 
@@ -198,7 +190,6 @@ export function useManualScreening(
     setManualPdfLogs([]);
     setManualPdfProgress(0);
     setManualPdfStatusText('Starting single paper acquisition...');
-    setManualPdfWaitingLogin(false);
 
     try {
       await connectNdjson('/api/pdf/single', {
@@ -713,7 +704,6 @@ export function useManualScreening(
     manualPdfIsRunning,
     manualPdfStatusText,
     manualPdfProgress,
-    manualPdfWaitingLogin,
     runSinglePaperPipeline,
     cancelSinglePaperPipeline,
     singlePipelineAbortControllerRef,

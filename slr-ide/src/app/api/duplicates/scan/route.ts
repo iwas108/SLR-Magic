@@ -7,7 +7,6 @@ import { NextResponse } from 'next/server';
 
 interface GlobalBatchState {
   isExecuting: boolean;
-  isWaitingLogin: boolean;
   steps: string[];
   currentStep: string | null;
   stepStartTime: number | null;
@@ -34,7 +33,6 @@ const globalState = (global as any);
 if (!globalState.batchState) {
   globalState.batchState = {
     isExecuting: false,
-    isWaitingLogin: false,
     steps: [],
     currentStep: null,
     stepStartTime: null,
@@ -95,7 +93,6 @@ function createSubscribedStream() {
       const restoreMsg = {
         event: 'restore',
         isExecuting: batchState.isExecuting,
-        isWaitingLogin: batchState.isWaitingLogin,
         steps: batchState.steps,
         currentStep: batchState.currentStep,
         stepStartTime: batchState.stepStartTime,
@@ -301,7 +298,6 @@ export async function GET(req: Request) {
 
   return NextResponse.json({
     isExecuting: batchState.isExecuting,
-    isWaitingLogin: batchState.isWaitingLogin,
     steps: batchState.steps,
     currentStep: batchState.currentStep,
     stepStartTime: batchState.stepStartTime,

@@ -73,22 +73,12 @@ This document serves as a comprehensive index of every file within the `slr-ide`
 | `vector/index_manager.py` | Vector Indexing | Manages IdMapIndex creations, additions, updates, removals, and similarity searches. |
 | `vector/id_map.py` | Database Interop | Bidirectional SQLite-backed mapper resolving string IDs to deterministic 63-bit integer keys. |
 
-### Crawler & Scraper Modules
-| File Path | Architectural Layer | Function & Purpose |
-| :--- | :--- | :--- |
-| `crawler/browser.py` | Web Retrieval | Instantiates interactive Chrome WebDriver instances using `undetected-chromedriver` for optional supervised PDF retrieval with institutional proxy and profile configurations. |
-| `crawler/config.py` | Configuration | Defines crawler-specific settings such as request delays, jitter windows, User-Agent rotation, and institutional proxy structures. |
-| `crawler/dom_parser.py` | Web Scraping | Parses HTML DOM trees to locate academic full-text PDF download links, identify paywalls, and extract paper metadata. |
-| `crawler/navigator.py` | Web Scraping | Automates complex browser navigation flows, handling cookie consent banners, institutional login redirects, and dynamic page loading. |
-
 ### CLI Entrypoints
 | File Path | Architectural Layer | Function & Purpose |
 | :--- | :--- | :--- |
-| `entrypoints/compress_pdfs.py` | CLI Subprocess | Executes bulk batch PDF compression across project directories using Ghostscript or fallback mechanisms to optimize storage. |
 | `entrypoints/detect_duplicates.py` | CLI Subprocess | Implements fuzzy heuristic matching (token set ratios, Scopus Author ID overlap) to detect candidate duplicate paper pairs for human review. |
 | `entrypoints/map_publisher.py` | CLI Subprocess | Normalizes raw publisher string fields from ingested literature datasets into standardized academic publisher entities. |
 | `entrypoints/match_cache.py` | CLI Subprocess | Executes smart cached PDF matching against local libraries using Paper ID, DOI, Title similarity, MD5 hashes, and Tesseract OCR. Matched files are moved to raw/ eternal library. |
-| `entrypoints/scrape_pdfs.py` | CLI Subprocess | Initiates automated bulk PDF acquisition from academic publisher websites for papers marked with `MISSING` local PDF status. |
 | `entrypoints/verify_pdfs.py` | CLI Subprocess | Audits MATCHED, DOWNLOADED, and SYNCED PDF files on disk using size, header, poison string, page count, and fuzzy title matching. |
 | `entrypoints/build_vectors.py` | CLI Subprocess | CLI driver responsible for building and updating vector indices incrementally. |
 | `entrypoints/semantic_search.py` | CLI Subprocess | CLI driver performing semantic searches across the paper corpus and PDF cache. |
@@ -111,14 +101,12 @@ This document serves as a comprehensive index of every file within the `slr-ide`
 | `llm/audit.py` | Audit Management | Logs all API interactions, costs, and inputs/outputs to llm_audit_log table. |
 | `llm/schema_registry.py` | Schema Registry | Normalizes JSON schemas into uppercase formats accepted by Gemini. |
 | `llm/vault.py` | Cryptography | Implements AES-256-GCM + PBKDF2 API key vault encryption/decryption. |
-| `python_engine/worker_server.py` | Python Engine | Standalone Flask-based worker script that performs distributed scraping. |
 | `python_engine/llm/umbrellanizer.py` | Python Engine | Custom CLI task executor for running the Umbrellanizer taxonomy LLM call. |
 
 ### PDF Processing & Validation
 | File Path | Architectural Layer | Function & Purpose |
 | :--- | :--- | :--- |
 | `pdf/analyzer.py` | PDF Processing | Parses PDF binary structure, inspects internal metadata, and verifies file integrity before allowing ingestion. |
-| `pdf/compressor.py` | PDF Processing | Wraps Ghostscript execution commands to perform safe, high-quality compression on large academic PDF documents. |
 | `pdf/validator.py` | PDF Processing | Validates scientific document validity, enforcing minimum file size (>5KB) and rejecting conference schedules, TOCs, or paywall stubs. |
 
 ---
@@ -153,7 +141,7 @@ This document serves as a comprehensive index of every file within the `slr-ide`
 | `lib/services/process-manager.ts` | Backend Service | Singleton manager for active child process instances, arguments, PIDs, and clean tree termination (`taskkill` / `SIGKILL`). |
 | `lib/services/stream-manager.ts` | Backend Service | Encapsulates Server-Sent Events (SSE) stream lifecycles, HTTP keep-alive headers, and periodic heartbeat pings. |
 | `lib/services/batch-state-tracker.ts`| Backend Service | Thread-safe memory state manager for batch progress counters, with SQLite `configs` persistence checkpoints for batch resume. |
-| `lib/services/batch-pipeline-executor.ts`| Backend Service | Orchestration service for sequential PDF acquisition batches, Ghostscript compression, and cloud synchronizations. |
+| `lib/services/batch-pipeline-executor.ts`| Backend Service | Orchestration service for sequential PDF acquisition batches, verbatim repository staging (`repo-stager.ts`), and cloud synchronizations. |
 | `lib/services/backup-service.ts` | Backend Service | Background auto-backup scheduler copying database folder db/* to Rclone remotes by interval or changes. |
 | `lib/services/semantic-search-cache.ts` | Backend Service | Lightweight SQLite caching system for turbovec semantic searches, fetching up-to-date metadata dynamically on hits. |
 | `lib/services/vector-daemon-manager.ts` | Backend Service | Singleton service orchestrating the lifecycle, crash recovery, and request routing of the persistent Python vector worker daemon. |
@@ -161,7 +149,6 @@ This document serves as a comprehensive index of every file within the `slr-ide`
 | `lib/services/python-path.ts` | Backend Service | Centralized cross-platform Python executable path and virtual environment detector for Windows, Linux, and macOS. |
 | `lib/services/pipeline/rclone-sync.ts` | Backend Service | Helper service constructing cloud sync commands, re-connecting OAuth configs, and updating paper local PDF paths to synced repo path upon link generation. |
 | `lib/services/archive-service.ts` | Core Services | Core archiving and restore engine providing `exportProjectArchive`, `createProjectPdfZipBuffer`, `purgeProjectZeroTrace`, and `importProjectArchive`. |
-| `lib/services/remote-worker-manager.ts` | Core Services | Singleton service orchestrating worker pools, heartbeats, and reclaims. |
 | `lib/services/mockup-generator.ts` | Backend Service | Dedicated service for evaluating calibration papers with Gemini REST API following 100% LLM parameters configuration, extracting essential prompt configuration metadata (`getMockupPromptConfigs`), generating import-compatible blinded `.slr` payloads, handling timeout/errors, and tracking PRISMA-isolated LLM audit interactions. |
 | `lib/services/prisma-svg-generator.ts` | Backend / Domain Service | Dedicated vector SVG generator service for the PRISMA 2020 flowchart, producing clean standards-compliant XML with exact dynamic text wrapping, rounded boxes, and theme styling. |
 | `lib/services/pdf-export-service.ts` | Backend / Domain Service | Vector PDF export service utilizing jsPDF and svg2pdf.js for high-fidelity, infinite-resolution, selectable-text PDF document generation. |
@@ -176,12 +163,11 @@ This document serves as a comprehensive index of every file within the `slr-ide`
 | `hooks/useProjectForm.ts` | Custom Hook | Handles form state, input validation, and submission logic for creating and updating literature review projects. |
 | `hooks/useProjects.ts` | Custom Hook | Manages project listing retrieval, active project switching, and cloud provider (Google Drive / OneDrive) configuration state. |
 | `hooks/usePipeline.ts` | Custom Hook | Manages sequential PDF acquisition/OCR batch pipeline state, Server-Sent Events logging, and cancel controllers. |
-| `hooks/useCalibration.ts` | Custom Hook | Manages consensus screening pre-calibration pools, Kappa metrics calculation, and single-paper crawler executions. |
+| `hooks/useCalibration.ts` | Custom Hook | Manages consensus screening pre-calibration pools, Kappa metrics calculation, and single-paper PDF cache/PDFish retrieval executions. |
 | `hooks/useManualScreening.ts` | Custom Hook | State and business logic manager for the manual screening pipeline workspace, handling keyword/semantic filtering, single paper PDF acquisition stream handling, and CRUD updates. |
 | `hooks/usePromptStaging.ts` | Custom Hook | State management hook orchestrating the 5-card prompt quest-line, consolidation audits, sandbox benchmark test runs, payload preview confirmation, and multi-turn Human-in-the-Loop prompt optimizations with mutable ref guards. |
 | `hooks/useRollingBatch.ts` | Custom Hook | State manager handling rolling batch operations, status polling, and reviewer imports. |
 | `hooks/useUmbrellanizer.ts` | Custom Hook | Custom React hook state manager handling papers, results, polling jobs and taxonomy executions. |
-| `hooks/useRemoteWorkers.ts` | React Hooks | Custom hook to interface with the remote worker API. |
 | `hooks/useMockupReview.ts` | Custom Hook | State management hook for multi-pool mockup review generation, handling reviewer ID generation, SSE live progress streaming, active prompt configuration metadata caching, manual paper selection, selective rerun execution, partial execution targeting failed reviews only, caching, redownload, and cache invalidation. |
 | `hooks/useRollingBatchMockup.ts` | Custom Hook | State management hook for Rolling Batch Mockup Review Generator (Sequential QC), handling reviewer ID generation, SSE live progress streaming, Scientist/Miner prompt config caching, paper selection checklist, targeted partial execution, and multi-tab synchronization. |
 
@@ -198,9 +184,9 @@ This document serves as a comprehensive index of every file within the `slr-ide`
 | `components/features/modals/PromptOptimizationDiffModal.tsx` | Modal Component | Diagnostic and prompt optimization modal featuring the Human-in-the-Loop PDF request approval drawer, editable side-by-side diff viewer, and Copy-on-Write template updates. |
 | `components/features/modals/LlmPayloadConfirmationModal.tsx` | Modal Component | Transparent Human-in-the-Loop LLM payload confirmation modal displaying exact hydrated prompts, system instructions, generation configs, dataset partitions, and token/cost estimations before execution. |
 | `components/Sidebar.tsx` | View Component | Renders the collapsible primary navigation sidebar, theme toggle selectors, and global settings trigger. |
-| `components/SettingsModal.tsx` | View Component | Modal interface for configuring global application settings, Rclone paths, Tesseract OCR toggles, and scraper proxy URLs. |
+| `components/SettingsModal.tsx` | View Component | Modal interface for configuring global application settings, Rclone paths, PDFish server connection, LLM PDF limits, Tesseract OCR toggles, and manual DOI proxy prefixes. |
 | `components/features/settings/RcloneSettingsTab.tsx` | View Component | Cloud destination configuration panel and remote test buttons. |
-| `components/features/settings/ScraperSettingsTab.tsx` | View Component | PDF retrieval assistant settings, delay/jitter controls, institutional proxy prefix, responsible-use notice, and Tesseract OCR / compression options. |
+| `components/features/settings/ScraperSettingsTab.tsx` | View Component | Standalone PDFish server settings, responsible-use notice, manual DOI institutional proxy prefix, fuzzy/size verification thresholds, Tesseract OCR, and global LLM PDF size/page limits. |
 | `components/InterRaterDashboard.tsx` | View Component | Comprehensive dashboard for adjudicating blinded inter-rater reviews, comparing QA scores, and evaluating data extractions. |
 | `components/features/DashboardView.tsx` | View Component | Executive project overview view displaying summary statistics, local PDF acquisition charts, and recent project activity logs. |
 | `components/features/DuplicateReviewModal.tsx`| View Component | Human-in-the-loop modal interface for side-by-side comparison, scoring analysis, and adjudication of candidate duplicate pairs. |
@@ -221,11 +207,11 @@ This document serves as a comprehensive index of every file within the `slr-ide`
 | `components/features/insight-export/CloudGoldMinePanel.tsx` | UI Component | Restructures and uploads SYNCED cohort PDFs to cloud storage with NotebookLM theme organization, QA threshold filtering, dynamic preview, missing remote warning banner, and live progress streaming. |
 | `components/features/manual-screening/ManualScreeningStatsHeader.tsx` | UI Component | Top bar summary calculations showing active manual stages and result metrics with fullscreen controls. |
 | `components/features/manual-screening/ManualScreeningList.tsx` | UI Component | Left-hand panel matching list with keyword/semantic search, complete Paper Database filter popover, and sorting drop-downs. |
-| `components/features/manual-screening/ManualScreeningDetailView.tsx` | Presentation Component | Right-hand dashboard displaying metadata, top-level tabbed full-text PDF viewer, single-paper cache matcher and scraper with streaming console widget, and manual stage decision editors (QA and variables extraction). |
+| `components/features/manual-screening/ManualScreeningDetailView.tsx` | Presentation Component | Right-hand dashboard displaying metadata, top-level tabbed full-text PDF viewer with proof highlighting, single-paper cache matcher and PDFish lookup with streaming console widget, and manual stage decision editors (QA and variables extraction). |
 | `components/features/manual-screening/ManualScreeningView.tsx` | View Component | Main manual screening dashboard container providing fullscreen swap modes. |
 | `components/features/ProjectManager.tsx` | View Component | Management interface for creating new literature review projects, defining research questions, and updating project metadata. |
 | `components/features/PromptLibraryView.tsx` | View Component | Comprehensive data table interface for versioning, organizing, searching, cloning, and inline previewing reusable system prompt templates, structured JSON extraction schemas, and 1-click stage default prompt assignments. |
-| `components/features/modals/ViewEditPaperModal.tsx` | Modal Component| Standalone modal composing view and edit layouts for paper metadata, decisions, single-paper cache matcher & web scraper with streaming terminal console, and live PDF preview. |
+| `components/features/modals/ViewEditPaperModal.tsx` | Modal Component| Standalone modal composing view and edit layouts for paper metadata, decisions, single-paper cache matcher & PDFish retrieval with streaming terminal console, and live PDF preview with proof highlighting. |
 | `components/features/modals/paper-details/PaperMetadataView.tsx` | Presentation Component| Read-only details presentation tab inside the paper modal with status and decision displays. |
 | `components/features/modals/paper-details/PaperMetadataEdit.tsx` | Presentation Component| Edit details form layout inside the paper modal with status and stage fields. |
 | `components/features/modals/paper-details/ParentPaperSelector.tsx` | UI Component | Autocomplete search selector for tracking chained parent paper references. |
@@ -299,14 +285,12 @@ This document serves as a comprehensive index of every file within the `slr-ide`
 | `components/features/modals/TaxonomyDiffModal.tsx` | Modal Component | Standalone modal component for reviewing and accepting proposed modifications to induced research question taxonomies. |
 | `components/features/modals/RollingBatchModal.tsx` | Modal Component | Standalone modal component for managing multi-batch rolling consensus reviews with inter-batch agreement auditing. |
 | `components/features/modals/ProjectArchiveModal.tsx` | Modal Component | Standalone modal component for managing project archiving, offboarding, and restoring `.slr` portable review packages. |
-| `components/features/modals/RemoteWorkerModal.tsx` | Modal Component | Standalone modal component for monitoring remote worker node heartbeats, task queues, and resource utilization. |
 | `components/features/modals/BatchImportModal.tsx` | Modal Component | Standalone modal component for importing batch literature search results from multiple academic database exports. |
 | `components/features/modals/ExtractionSchemaModal.tsx` | Modal Component | Standalone modal component for editing and validating structured JSON extraction schemas with real-time JSONSchema linting. |
 | `components/features/modals/PromptTemplateModal.tsx` | Modal Component | Standalone modal component for creating and editing system prompt templates with live Jinja2/bracket variable highlighting. |
 | `components/features/modals/StageDefaultPromptsModal.tsx` | Modal Component | Standalone modal component for assigning default prompt templates and extraction schemas across all 4 screening stages. |
 | `components/features/modals/AuditLogModal.tsx` | Modal Component | Standalone modal component for searching, filtering, and exporting LLM interaction audit logs and API spend metrics. |
 | `components/features/modals/VaultModal.tsx` | Modal Component | Standalone modal component for managing encrypted API keys and master password unlock states in the SQLite credential vault. |
-| `components/features/modals/PdfQueueModal.tsx` | Modal Component | Standalone modal component for monitoring the background PDF download queue, retry attempts, and crawler status. |
 | `components/features/modals/SemanticSearchModal.tsx` | Modal Component | Standalone modal component for executing vector similarity searches and semantic near-miss discovery across paper corpora. |
 | `components/features/modals/CitationGraphModal.tsx` | Modal Component | Standalone modal component for visualizing backward and forward citation networks and co-citation clusters. |
 | `components/features/modals/AuthorNetworkModal.tsx` | Modal Component | Standalone modal component for exploring co-authorship networks, institutional affiliations, and author productivity metrics. |
@@ -316,7 +300,6 @@ This document serves as a comprehensive index of every file within the `slr-ide`
 | `components/features/modals/ConflictResolutionModal.tsx` | Modal Component | Standalone modal component for side-by-side adjudication of inter-rater screening conflicts and consensus decision recording. |
 | `components/features/modals/ExportPrismaModal.tsx` | Modal Component | Standalone modal component for exporting high-resolution PRISMA 2020 flow diagrams in SVG, PNG, PDF, and interactive HTML formats. |
 | `components/features/modals/CostEstimationModal.tsx` | Modal Component | Standalone modal component for pre-calculating estimated LLM API costs across model providers based on paper counts and token sizes. |
-| `components/features/modals/SystemDiagnosticsModal.tsx` | Modal Component | Standalone modal component for running automated system diagnostics on SQLite DB, Ghostscript, Python engine, and disk storage. |
 | `components/features/modals/HelpDocumentationModal.tsx` | Modal Component | Standalone modal component rendering searchable in-app documentation, user guides, and keyboard shortcut cheat sheets. |
 | `components/features/modals/KeyboardShortcutsModal.tsx` | Modal Component | Standalone modal displaying a categorized quick reference guide for all global and view-specific keyboard shortcuts. |
 | `components/features/modals/AboutModal.tsx` | Modal Component | Standalone modal displaying application version metadata, build timestamps, license details, and developer credits. |
@@ -326,9 +309,6 @@ This document serves as a comprehensive index of every file within the `slr-ide`
 | `components/features/modals/FullscreenAssignModal.tsx` | Modal Component| Standalone fullscreen modal composing pool stats header, paper list, and selection assign details view. |
 | `components/features/modals/fullscreen-assign/PoolStatsHeader.tsx` | UI Component | Header statistics and tag breakdown popovers for Pools A, B, and C. |
 | `components/features/modals/fullscreen-assign/PaperSelectionList.tsx` | UI Component | Left-hand paper search, pool filtering, and page checklist container. |
-| `components/features/remote-workers/WorkerCard.tsx` | Frontend Component | Displays remote worker node status and telemetry. |
-| `components/features/remote-workers/RemoteWorkersView.tsx` | Frontend Component | Interactive table/dashboard for managing connected remote workers. |
-| `components/features/remote-workers/RemoteWorkerSettingsPanel.tsx` | Frontend Component | Panel for tuning global remote worker execution settings. |
 | `components/features/post-validation/PostValidationView.tsx` | View Component | Switcher panel hosting the Umbrellanizer and Rolling Batch engines. |
 | `components/features/post-validation/UmbrellanizerView.tsx` | View Component | Main taxonomy normalization view, rendering paper tables and triggering wizards. |
 | `components/features/post-validation/QuickOverviewModal.tsx` | UI Component | Modal displaying deduplicated category distributions (Taxonomy Trends Quick Overview) with NOT_STATED support, JSON download, and Print PDF report button. |
@@ -410,14 +390,12 @@ This document serves as a comprehensive index of every file within the `slr-ide`
 | `api/papers/[id]/screening/route.ts` | REST Endpoint | Handles GET requests to retrieve verified, non-duplicate PRISMA LLM screening stage records for a specific paper. |
 | `api/papers/purge-check/route.ts` | REST Endpoint | Handles POST requests to match current project database papers against an incoming CSV list and return candidate papers for deletion. |
 | `api/papers/purge/route.ts` | REST Endpoint | Handles POST requests to execute bulk deletion of selected papers, their corresponding duplicate papers, and project-scoped PDF files. |
-| `api/pdf/batch/route.ts` | REST Endpoint | Handles POST/GET requests to spawn the unified sequential PDF batch pipeline (Scan, Scrape, Compress, Sync) and stream live NDJSON logs. |
+| `api/pdf/batch/route.ts` | REST Endpoint | Handles POST/GET requests to spawn the unified sequential PDF batch pipeline (Scan, Verify, Sync) and stream live NDJSON logs. |
 | `api/pdf/batch/cancel/route.ts` | REST Endpoint | Handles POST requests to terminate active PDF batch child process trees (`taskkill` / `SIGKILL`) and set cancellation flags. |
-| `api/pdf/batch/resume/route.ts` | REST Endpoint | Handles POST requests to resume an interrupted or paused PDF batch execution pipeline from its last recorded checkpoint. |
 | `api/pdf/delete/route.ts` | REST Endpoint | Handles DELETE requests to physically delete PDF files from all cache/repo locations and reset paper local PDF status. |
-| `api/pdf/download/route.ts` | REST Endpoint | Handles POST requests to trigger a direct background download of a single paper's PDF via `scrape_pdfs.py`. |
 | `api/pdf/scan/route.ts` | REST Endpoint | Handles POST requests to execute a smart cache match scan (`match_cache.py`) for a single paper against local repositories. |
 | `api/pdf/serve/route.ts` | REST Endpoint | Securely reads and streams local binary PDFs to the iframe previewer with on-demand self-healing PDF recovery. |
-| `api/pdf/single/route.ts` | REST Endpoint | Handles POST requests to execute a complete single-paper PDF acquisition workflow (Scan -> Scrape -> Compress -> Sync). |
+| `api/pdf/single/route.ts` | REST Endpoint | Handles POST requests to execute a single-paper PDF acquisition workflow (`match_cache` + standalone PDFish lookup/import). |
 | `api/projects/route.ts` | REST Endpoint | Handles GET and POST requests to list all active literature review projects or create new project database records. |
 | `api/projects/[id]/route.ts` | REST Endpoint | Handles GET, PUT, DELETE requests to retrieve, update, or permanently wipe a specific project configuration and its associated data. |
 | `api/projects/activate/route.ts` | REST Endpoint | Handles POST requests to update the `ACTIVE_PROJECT_ID` value in the SQLite `configs` table, switching the active workspace context. |
@@ -427,10 +405,6 @@ This document serves as a comprehensive index of every file within the `slr-ide`
 | `api/vectors/status/route.ts` | REST Endpoint | Handles GET requests to check vector database index status parameters and count fields. |
 | `api/vectors/build/route.ts` | REST Endpoint | Handles POST requests to spawn the incremental vector index build subprocess and stream progress. |
 | `api/vectors/traps/route.ts` | REST Endpoint | Handles POST requests to trigger the semantic near-miss traps finder. |
-| `api/remote-worker/claim/route.ts` | Backend API | Endpoint for remote workers to claim batches of missing papers. |
-| `api/remote-worker/result/route.ts` | Backend API | Endpoint for remote workers to submit downloaded PDFs and status. |
-| `api/remote-worker/download-script/route.ts` | Backend API | Endpoint to serve the standalone Python worker script. |
-| `api/remote-worker/settings/route.ts` | Backend API | Endpoint to manage remote worker configuration settings. |
 | `api/umbrellanizer/route.ts` | REST Endpoint | Handles GET (querying results), POST (launching taxonomy induction jobs), and DELETE (dropping taxonomy mappings on specific keys with project isolation). |
 | `api/umbrellanizer/papers/route.ts` | REST Endpoint | Handles GET requests to retrieve Miner-passed papers with stage-aware resolved data. |
 | `api/umbrellanizer/export/route.ts` | REST Endpoint | Handles GET requests to export raw-to-umbrella category mappings and justifications in CSV or JSON format with multi-project isolation and occurrence metrics. |
@@ -506,3 +480,62 @@ This document serves as a comprehensive index of every file within the `slr-ide`
 | `src/components/features/modals/EcosystemModal.tsx` | Modal Component | Centralized interactive ecosystem architecture modal displaying all SLR Magic sub-modules, ports, capabilities, cross-module workflow steps, standardized file formats, and network copy links. |
 | `../scripts/build-standalone-dist.mjs` | Monorepo Build Automation Script | Centralized cross-platform standalone distribution builder: stages versioned single-file HTML bundles, performs font tree-shaking, checks Go toolchain, compiles native binaries, and generates cryptographic SHA256SUMS.txt for Zenodo/OSF publishing. |
 | `../launcher/main.go` | Native Micro-Server Launcher | Statically-linked cross-platform Go micro-server launcher embedding SPA assets, dynamic loopback port binding (127.0.0.1:0), CLI argument/drag-and-drop snapshot loading, 60s background heartbeat auto-termination, and navigator.sendBeacon shutdown handling. |
+| `vitest.config.ts` | Test Configuration | Configures Vitest unit testing for `slr-ide` with `@/` path alias resolution. |
+| `src/app/api/pdfjs/worker/route.ts` | REST Endpoint | Serves local `pdfjs-dist/build/pdf.worker.mjs` for offline-capable PDF.js rendering without CDN dependencies. |
+| `src/lib/pdf/quote-types.ts` | Pure Domain Types | Defines quote verification types (`QuoteMatchType`, `QuoteCriterionCode`, `QuoteCheckResult`) with zero Next.js dependencies. |
+| `src/lib/pdf/quote-text-normalizer.ts` | Pure Domain Helper | Normalizes Unicode ligatures, hyphens, quotes, and word tokens for resilient quote matching. |
+| `src/lib/pdf/quote-latex-normalizer.ts` | Pure Domain Helper | Strips LaTeX formatting and delimiters prior to quote verification. |
+| `src/lib/pdf/quote-lcs.ts` | Pure Domain Helper | Computes word-level Longest Common Subsequence (LCS) similarity for fuzzy quote matching. |
+| `src/lib/pdf/ellipsis-quote-matcher.ts` | Pure Domain Helper | Splits and matches ellipsis-separated (`...`) quote segments within bounding page/token gaps. |
+| `src/lib/pdf/quote-compact-matcher.ts` | Pure Domain Helper | Performs whitespace/punctuation-insensitive compact and gap-tolerant quote matching with character offset mapping. |
+| `src/lib/pdf/quote-table-matcher.ts` | Pure Domain Helper | Heuristic table-region detector and token-overlap matcher for quotes originating in PDF tables. |
+| `src/lib/pdf/quote-verifier.ts` | Pure Domain Service | Multi-tier verbatim/fuzzy/LaTeX/compact/ellipsis quote verification engine returning page and character offsets. |
+| `src/lib/pdf/pdf-geometry-join.ts` | Pure Geometry Helper | Reconstructs page text and per-item character offsets from PDF.js `TextContent` items. |
+| `src/lib/pdf/pdf-viewport-rects.ts` | Pure Geometry Helper | Resolves quote character ranges (including multi-segment ellipsis spans) and projects PDF text matrices into rotated viewport rectangles. |
+| `src/lib/pdf/quote-colors.ts` | Theme / Style Tokens | Maps exclusion (`EC-*`), quality appraisal (`QA*`), and coding/extraction (`RQ*`, `CODING`) codes to highlight colors. |
+| `src/lib/pdf/paper-highlight-adapter.ts` | Pure Domain Adapter | Adapts `SLR-Magic` screening rationales, QA `exact_quote`, and extraction `evidence` payloads into `PdfHighlightSpan[]` via `trace-normalizer`. |
+| `src/lib/pdf/__tests__/pdf-highlighting.test.ts` | Unit Test Suite | Verifies quote matching, ellipsis/LaTeX normalization, viewport geometry projection, and `SLR-Magic` payload adaptation. |
+| `src/hooks/pdf-viewer/usePdfLoader.ts` | Custom Hook | Loads `pdfjs-dist` documents from local URLs or `Uint8Array` buffers with lifecycle cleanup. |
+| `src/hooks/pdf-viewer/usePdfPageRenderer.ts` | Custom Hook | Renders HiDPI PDF.js canvas pages, official `TextLayer` spans, and viewport highlight rectangles. |
+| `src/hooks/pdf-viewer/usePdfDocumentSearch.ts` | Custom Hook | Performs multi-page PDF text search with `Ctrl+F` next/previous navigation and match caching. |
+| `src/hooks/pdf-viewer/useSyncedPdfNavigation.ts` | Custom Hook | Synchronizes controlled page changes and scroll ratios in the PDF canvas viewer. |
+| `src/components/features/pdf-viewer/pdfjs-runtime.ts` | Client Runtime Helper | Dynamically loads `pdfjs-dist` and configures the local `/api/pdfjs/worker` source. |
+| `src/components/features/pdf-viewer/pdf-viewer-types.ts` | Component Types | Defines `PdfCanvasViewerProps` and blind-mode highlight filtering contracts. |
+| `src/components/features/pdf-viewer/pdf-viewer-geometry.ts` | Client Geometry Helper | Builds live DOM selection `Range` objects, merges collinear line rectangles, and scans up to 100 pages for quote relocation. |
+| `src/components/features/pdf-viewer/PdfViewerToolbar.tsx` | UI Subcomponent | Renders page navigation, quote cycler (`Quote X of N`), zoom controls, `Ctrl+F` search bar, and native fallback toggle. |
+| `src/components/features/pdf-viewer/PdfHighlightOverlay.tsx` | UI Subcomponent | Renders active highlight banners, copy-quote actions, fallback notices, and translucent page highlight rectangles. |
+| `src/components/features/pdf-viewer/PdfCanvasViewer.tsx` | UI Component | Interactive `pdfjs-dist` canvas viewer with proof highlighting, blind-mode filtering, text selection, and native iframe fallback. |
+| `src/lib/pdfish/pdfish-csv.ts` | Pure Domain Helper | Builds RFC 4180 CRLF queue CSVs for PDFish, normalizes DOIs/first authors, and validates folder IDs. |
+| `src/lib/pdfish/pdfish-grouping.ts` | Pure Domain Helper | Validates PDFish base URLs, formats status/record chips, and classifies PDFish query results into import buckets. |
+| `src/lib/services/pdfish-client.ts` | Backend Service | HTTP client for standalone PDFish REST endpoints with chunked queries, `%PDF-` magic header check, and SHA-256 verification. |
+| `src/lib/services/pdfish-service.ts` | Backend Service | Project-isolated PDFish workflow service for queue CSV export/push, candidate querying, and atomic PDF import into `pdf_library/raw/`. |
+| `src/app/api/pdfish/config/route.ts` | REST Endpoint | Handles GET and POST requests for global and per-project PDFish settings. |
+| `src/app/api/pdfish/test/route.ts` | REST Endpoint | Tests HTTP connectivity to the configured standalone PDFish server. |
+| `src/app/api/pdfish/export-csv/route.ts` | REST Endpoint | Streams RFC 4180 PDFish retrieval queue CSV for missing project PDFs. |
+| `src/app/api/pdfish/push-queue/route.ts` | REST Endpoint | Pushes missing-PDF DOI queue to PDFish `/api/external/queue/import` and stores returned `batchId`. |
+| `src/app/api/pdfish/query/route.ts` | REST Endpoint | Queries PDFish for project-scoped papers and classifies import readiness. |
+| `src/app/api/pdfish/import/route.ts` | REST Endpoint | Streams NDJSON progress while downloading and verifying selected PDFs from PDFish. |
+| `src/hooks/usePdfish.ts` | Custom Hook | Manages PDFish config, connection test, queue push, candidate query, streaming import, and BroadcastChannel sync. |
+| `src/components/features/pdfish/PdfishConnectionBar.tsx` | UI Subcomponent | Displays PDFish connection chip, folder ID input, test connection button, and Open PDFish link. |
+| `src/components/features/pdfish/PdfishCandidateList.tsx` | UI Subcomponent | Renders tabbed candidate lists (`Ready to Import`, `Already Local`, `Unavailable`) with multi-select controls. |
+| `src/components/features/pdfish/PdfishImportDrawer.tsx` | Modal / Drawer Component | Modal drawer for reviewing PDFish matches, streaming import progress, and handling cancellation. |
+| `src/components/features/pdfish/PdfishSyncPanel.tsx` | UI Component | Embedded Data Acquisition panel for pushing queues, downloading CSVs, and importing verified PDFs from PDFish. |
+| `src/lib/pdfish/__tests__/pdfish.test.ts` | Unit Test Suite | Verifies PDFish URL/folder validation, CSV queue formatting, classification, chunked queries, `%PDF-` header, and SHA-256 checks. |
+| `src/lib/services/pipeline/repo-stager.ts` | Backend Service | Pure Node.js non-destructive repository stager validating `%PDF-` magic headers and copying original PDFs verbatim into `pdf_library/repo/` before cloud sync. |
+| `src/lib/pdf-optimization/pdf-optimization.ts` | Pure Domain Helper | Defines configurable PDF size/page limit resolvers, optimization target sizing, downsample ladder rungs, image classification, and wrong-file/page-cap checks. |
+| `src/lib/pdf-optimization/pdf-structure-inspector.ts` | Domain Service | Extracts page counts, embedded font/descriptor signatures, and decoded content-stream SHA-256 hashes via `pdf-lib`. |
+| `src/lib/pdf-optimization/pdf-resource-walker.ts` | Domain Helper | Walks page/Form XObject image resources and identifies protected font/content stream refs. |
+| `src/lib/pdf-optimization/pdf-image-sampler.ts` | Domain Helper | Samples decoded raster pixels via `sharp` to classify `SKIP`, `LINE_ART`, `TEXT_OR_TABLE_RASTER`, or `PHOTO` objects. |
+| `src/lib/pdf-optimization/pdf-image-optimizer.ts` | Domain Service | Executes lossless deflate/object-stream passes and selective image-only JPEG downsampling rungs without altering text or fonts. |
+| `src/lib/pdf-optimization/pdf-geometry-join.mjs` | Node Worker Helper | Reconstructs per-page raw text lines from PDF.js `TextContent` items for derivative equivalence checks. |
+| `src/lib/pdf-optimization/extract-worker.mjs` | Node Subprocess Worker | Isolated Node worker extracting per-page raw text via `pdfjs-dist/legacy/build/pdf.mjs` without bundler interference. |
+| `src/lib/pdf-optimization/pdf-text-extractor.ts` | Backend Helper | Spawns `extract-worker.mjs` with timeout and buffer bounds to extract per-page text for derivative validation. |
+| `src/lib/pdf-optimization/pdf-derivative-validator.ts` | Backend Service | Verifies all 4 structural equality gates (page count, fonts, decoded content streams, per-page text) and target byte ceiling on derived PDFs. |
+| `src/lib/pdf-optimization/pdf-lossless-and-image-optimizer.ts` | Backend Service | Orchestrates lossless pass followed by validated downsample ladder rungs into temporary isolated files. |
+| `src/lib/services/oversized-pdf-service.ts` | Backend Service | Project-isolated service managing `pdf_file_derivatives`, effective global/project PDF limits, derivative preparation, review decisions, and `resolvePdfForLlmSend`. |
+| `python_engine/llm/pdf_limits.py` | Python Engine | Read-only SQLite/PDF guard enforcing global/project PDF limits, `%PDF-` headers, and approved derivative resolution prior to Gemini Files API uploads. |
+| `src/app/api/pdf/oversized/route.ts` | REST Endpoint | Lists project PDFs exceeding configured limits or tracked in `pdf_file_derivatives` along with effective limits and pending counts. |
+| `src/app/api/pdf/oversized/prepare/route.ts` | REST Endpoint | Generates and validates a non-destructive derivative PDF in `pdf_library/derived/<projectId>/` for human approval. |
+| `src/app/api/pdf/oversized/[derivativeId]/decision/route.ts` | REST Endpoint | Handles `CONFIRM` or `REJECT` reviewer decisions for pending oversized-PDF derivatives. |
+| `src/components/features/modals/OversizedPdfPrepModal.tsx` | Modal Component | Interactive modal for reviewing oversized PDFs, structural equality gates, and side-by-side Original vs. Derivative previews. |
+| `src/lib/pdf-optimization/__tests__/pdf-optimization.test.ts` | Unit Test Suite | Verifies limit precedence, wrong-file evaluation, image classification, `%PDF-` header validation, and structural derivative validation gates. |

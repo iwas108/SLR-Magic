@@ -6,20 +6,17 @@ interface UsePipelineProps {
   loadPapers: () => void;
   loadProjects: () => void;
   showToast: (msg: string, type: 'success' | 'error' | 'warning' | 'info') => void;
-  compressOnSync: boolean;
 }
 
 export function usePipeline({
   loadPapers,
   loadProjects,
   showToast,
-  compressOnSync
 }: UsePipelineProps) {
   const [batchSteps, setBatchSteps] = useState<Record<string, boolean>>({
     duplicate_scan: false,
     scan: false,
     verify: false,
-    scrape: false,
     map_publisher: false,
     sync: false,
     force_update: false
@@ -27,14 +24,13 @@ export function usePipeline({
 
   const [operationModal, setOperationModal] = useState<{
     isOpen: boolean;
-    type: 'scan' | 'verify' | 'scrape' | 'sync' | null;
+    type: 'scan' | 'verify' | 'sync' | null;
     title: string;
     progress: number;
     statusText: string;
     logs: string[];
     currentItem?: string;
     isExecuting?: boolean;
-    isWaitingLogin?: boolean;
   }>({
     isOpen: false,
     type: null,
@@ -43,11 +39,10 @@ export function usePipeline({
     statusText: '',
     logs: [],
     isExecuting: false,
-    isWaitingLogin: false
   });
 
   const [isModalMinimized, setIsModalMinimized] = useState(false);
-  const [currentStep, setCurrentStep] = useState<'scan' | 'duplicate_scan' | 'verify' | 'scrape' | 'compress' | 'sync' | 'map_publisher' | null>(null);
+  const [currentStep, setCurrentStep] = useState<'scan' | 'duplicate_scan' | 'verify' | 'sync' | 'map_publisher' | null>(null);
   const [pipelineStats, setPipelineStats] = useState({
     matched: 0,
     downloaded: 0,
@@ -145,14 +140,12 @@ export function usePipeline({
       setOperationModal(prev => ({
         ...prev,
         statusText: data.message,
-        isWaitingLogin: false,
         logs: [...prev.logs, `>>> ${data.message}`].slice(-500)
       }));
     } else if (data.event === 'step_complete') {
       setIndexingState(null);
       setOperationModal(prev => ({
         ...prev,
-        isWaitingLogin: false,
         logs: [...prev.logs, `<<< ${data.message}`].slice(-500)
       }));
     } else if (data.event === 'complete' && !data.step) {
@@ -161,7 +154,6 @@ export function usePipeline({
         ...prev,
         progress: 100,
         statusText: data.message,
-        isWaitingLogin: false,
         logs: [...prev.logs, `[SUCCESS]: ${data.message}`].slice(-500),
         isExecuting: false
       }));
@@ -169,21 +161,8 @@ export function usePipeline({
       setIndexingState(null);
       setOperationModal(prev => ({
         ...prev,
-        isWaitingLogin: false,
         logs: [...prev.logs, `[ERROR]: ${data.message}`].slice(-500),
         isExecuting: false
-      }));
-    } else if (data.event === 'waiting_login') {
-      setOperationModal(prev => ({
-        ...prev,
-        isWaitingLogin: true,
-        statusText: data.message,
-        logs: [...prev.logs, `[ACTION REQUIRED]: ${data.message}`].slice(-500)
-      }));
-    } else if (data.event === 'resume') {
-      setOperationModal(prev => ({
-        ...prev,
-        isWaitingLogin: false
       }));
     } else if (data.event === 'indexing') {
       setIndexingState({
@@ -211,14 +190,13 @@ export function usePipeline({
       if (data.event === 'restore') {
         setOperationModal({
           isOpen: true,
-          type: 'scrape',
+          type: 'scan',
           title: 'Batch PDF Pipeline Execution',
           progress: data.progress,
           statusText: data.statusText,
           logs: data.logs ? data.logs.slice(-500) : [],
           currentItem: data.currentItem,
           isExecuting: data.isExecuting,
-          isWaitingLogin: data.isWaitingLogin
         });
         setCurrentStep(data.currentStep);
         setStepStartTime(data.stepStartTime);
@@ -229,7 +207,6 @@ export function usePipeline({
             duplicate_scan: data.steps.includes('duplicate_scan'),
             scan: data.steps.includes('scan'),
             verify: data.steps.includes('verify'),
-            scrape: data.steps.includes('scrape'),
             map_publisher: data.steps.includes('map_publisher'),
             sync: data.steps.includes('sync'),
             force_update: !!data.forceUpdate
@@ -327,7 +304,7 @@ export function usePipeline({
 
     setOperationModal({
       isOpen: true,
-      type: 'scrape',
+      type: 'scan',
       title: 'Batch PDF Pipeline Execution',
       progress: 0,
       statusText: 'Initializing pipeline...',
@@ -374,7 +351,6 @@ export function usePipeline({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ 
             steps: otherSteps, 
-            compress: compressOnSync,
             force_update: batchSteps.force_update 
           })
         });
@@ -392,7 +368,7 @@ export function usePipeline({
       }
       loadPapers();
     }
-  }, [batchSteps, compressOnSync, loadPapers, operationModal.isExecuting, connectNdjson, showToast]);
+  }, [batchSteps, loadPapers, operationModal.isExecuting, connectNdjson, showToast]);
 
   const handleCancelOperation = useCallback(async () => {
     if (abortControllerRef.current) {
@@ -425,23 +401,6 @@ export function usePipeline({
       }));
     }
   }, [loadPapers]);
-
-  const handleResumeOperation = useCallback(async () => {
-    setOperationModal(prev => ({ ...prev, isWaitingLogin: false }));
-    try {
-      const res = await fetch('/api/pdf/batch/resume', { method: 'POST' });
-      const data = await res.json();
-      if (data.success) {
-        showToast('Pipeline resume requested.', 'info');
-      } else {
-        showToast(data.message, 'warning');
-        setOperationModal(prev => ({ ...prev, isWaitingLogin: true }));
-      }
-    } catch (e: any) {
-      showToast(`Resume error: ${e.message}`, 'error');
-      setOperationModal(prev => ({ ...prev, isWaitingLogin: true }));
-    }
-  }, [showToast]);
 
   const getTimeEstimates = useCallback(() => {
     if (!stepStartTime || pipelineStats.current === 0 || pipelineStats.total === 0) {
@@ -513,7 +472,6 @@ export function usePipeline({
     checkBatchStatus,
     runBatchExecution,
     handleCancelOperation,
-    handleResumeOperation,
     getTimeEstimates
   };
 }

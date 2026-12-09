@@ -8,7 +8,7 @@ This document serves as a comprehensive index of every file within the `slr-view
 
 | File Path | Architectural Layer | Function & Purpose |
 | :--- | :--- | :--- |
-| `package.json` | Dependency / Build Scripts | Module manifest, npm dependencies (React 19, Lucide, Dexie, Tailwind CSS, jsPDF, svg2pdf.js), scripts (`predev`, `prebuild` mirror hooks, `typecheck`, `build`). |
+| `package.json` | Dependency / Build Scripts | Module manifest, npm dependencies (React 19, Lucide, Dexie, Tailwind CSS, jsPDF, svg2pdf.js, pdfjs-dist), scripts (`predev`, `prebuild` mirror hooks, `typecheck`, `build`). |
 | `package-lock.json` | Dependency Lockfile | Lockfile guaranteeing reproducible dependency installations across environments. |
 | `tsconfig.json` | Build Configuration | TypeScript compiler options enforcing strict type-checking and `@/*` path alias resolution. |
 | `tsconfig.tsbuildinfo` | Build Cache | Incremental TypeScript compiler cache accelerating compilation times. |
@@ -29,7 +29,8 @@ This document serves as a comprehensive index of every file within the `slr-view
 | `src/App.tsx` | Shell / Layout | Primary application layout shell with top navigation bar, active session routing, dynamic study switching, and onboarding dropzone. |
 | `src/StorageService.ts` | Persistence / Hybrid Engine | Hybrid storage adapter providing lazy Dexie.js initialization with in-memory fallback (`InMemorySessionStore`) when IndexedDB is blocked under `file:///` protocols. |
 | `src/context/ViewerContext.tsx` | State Provider | React context provider managing active session, loaded datasets, UI view switches, toasts, URL parameter auto-loading (`?url=...`, `?autoload=initial-snapshot`), and launcher heartbeat ping. |
-| `src/components/common/Header.tsx` | Navigation / Controls | Dedicated top navigation bar header featuring active study metadata, `[Switch Study]` switcher, `[Import Snapshot]` trigger, search bar, and action buttons. |
+| `src/context/LocalPdfContext.tsx` | State Provider | Session-scoped, strictly in-memory browser context indexing user-selected local PDF folders and single-paper PDF overrides (clears automatically when switching studies). |
+| `src/components/common/Header.tsx` | Navigation / Controls | Dedicated top navigation bar header featuring active study metadata, `[Switch Study]` switcher, `[Import Snapshot]` trigger, `[Link PDF Folder]` button (cohort & screening ledger), search bar, and action buttons. |
 | `src/components/import/SnapshotDropzone.tsx` | Ingestion / Onboarding | Full-screen drag-and-drop landing onboarding dropzone when no review session is loaded, with immediate file validation, error modal triggers, and recent studies picker. |
 | `src/vite-env.d.ts` | Type Declarations | Ambient TypeScript definitions for Vite client environment. |
 
@@ -58,6 +59,9 @@ This document serves as a comprehensive index of every file within the `slr-view
 | `src/lib/inter-rater/adjudication-calculations.ts` | Reliability Engine | Pure TypeScript calculation engine for Cohen's Kappa, Linear Weighted Kappa, Precision, Miner Schema Exactness, and Pool C QA review summaries. |
 | `src/lib/csv-export.ts` | Export Utility | RFC 4180-compliant tabular CSV export utility with UTF-8 BOM (`\uFEFF`) and study prevalence deduplication. |
 | `src/lib/services/ecosystem-data.ts` | Domain Service / Data Definition | Master metadata dictionary for all SLR Magic ecosystem modules, technical stacks, capabilities, review lifecycle steps, file specifications (.slr, .slr-viewer, .csv, .bib), and dynamic URL port resolver. |
+| `src/lib/local-pdf-matcher.ts` | Utility / Matcher | Pure browser-safe utility validating `%PDF-` magic bytes and matching local `File` handles to papers by manual attachment, recorded filename basename, delimited `Paper_ID`, or normalized DOI. |
+| `src/lib/pdf/` | PDF Highlighting Engine (Mirrored) | Client-side quote normalizers, LCS/compact/ellipsis/table matchers, geometry join, viewport rectangle projection, criterion highlight colors, and stage-dominant highlight adapter mirrored from `slr-ide`. |
+| `src/hooks/pdf-viewer/` | Custom React Hooks (Mirrored) | PDF document loader, canvas/textLayer page renderer, document-wide text search, and synchronized navigation hooks mirrored from `slr-ide`. |
 
 ---
 
@@ -70,9 +74,9 @@ This document serves as a comprehensive index of every file within the `slr-view
 | `src/components/ImportWorkflow.tsx` | File Ingestion | Drag-and-drop file ingestion area supporting both `.slr-viewer` (Gzip binary) and `.json` uncompressed snapshot bundles. |
 | `src/components/modals/EcosystemModal.tsx` | Modal Component | Centralized interactive ecosystem architecture modal displaying all SLR Magic sub-modules, ports, capabilities, cross-module workflow steps, standardized file formats, and network copy links. |
 | `src/components/common/FullscreenErrorModal.tsx` | Error Handling | Interceptor modal displaying actionable error messages when snapshot validation fails or file corruptions occur. |
-| `src/components/final-cohort/FinalCohortPanel.tsx` | Data Grid / Table | Comprehensive final cohort data grid with column filters, search, inline paper inspection launcher, and action buttons for Visualizer Studio (with saved charts badge) and LLM Context Builder. |
+| `src/components/final-cohort/FinalCohortPanel.tsx` | Data Grid / Table | Comprehensive final cohort data grid with column filters, search, inline paper inspection launcher (wiring `ViewerLocalPdfPane` for local PDF proof highlighting), and action buttons for Visualizer Studio and LLM Context Builder. |
 | `src/components/final-cohort/ClickableCell.tsx` | Grid Cell Renderer | Clean condensed table cell renderer displaying truncated values with instant click-to-inspect trigger. |
-| `src/components/final-cohort/CohortPaperDetailsModal.tsx` | Modal Component | Comprehensive fullscreen paper inspection modal with prominent "Open Cloud PDF" button, full Abstract card, Bibliographic metadata, RQ extraction mappings, verbatim quotes, QA appraisal breakdown, and raw JSON. |
+| `src/components/final-cohort/CohortPaperDetailsModal.tsx` | Modal Component | Comprehensive fullscreen paper inspection modal supporting local PDF proof highlighting via `renderPdfViewer` / `hasExternalPdfViewer` (Mirrored from `slr-ide`), Cloud PDF fallback, Abstract card, Bibliographic metadata, RQ extraction mappings, verbatim quotes, QA appraisal breakdown, and raw JSON. |
 | `src/components/final-cohort/VisualizerModal.tsx` | Data Visualization | Full-featured Visualizer Studio modal housing the 18-chart generation studio, FAIR Project Chart Library, and publication export tools. |
 | `src/components/final-cohort/LlmContextBuilderModal.tsx` | LLM Context Builder | Synthesis modal extracting structured Markdown context from final cohort papers across customizable research dimensions. |
 | `src/components/scientific-rigor/ScientificRigorPanel.tsx` | Quality Assessment | Top-level scientific rigor dashboard featuring PRISMA 2020 validation status, 1-click Rigor JSON export, and LLM Context Extraction. |
@@ -90,7 +94,10 @@ This document serves as a comprehensive index of every file within the `slr-view
 | `src/components/research-workflow/TaxonomyTrendsPrintDocument.tsx` | Report Generator | Printable taxonomy report document rendering formatted distribution tables and methodological summaries. |
 | `src/components/insight-export/FairDataExportPanel.tsx` | FAIR Data Hub | FAIR-compliant data export hub providing 1-click downloads for `.slr-viewer` snapshots, tabular cohort `.csv`, and Umbrellanizer Taxonomy Mappings (`.csv` and `.json`). |
 | `src/components/screening-ledger/ScreeningLedgerPanel.tsx` | Screening Ledger | Full-corpus transparency data grid displaying all 1,800+ input papers with stage-dominant decisions, multi-field search, multi-attribute filter drawer, sortable/resizable columns, and RFC 4180 CSV export. |
-| `src/components/screening-ledger/PaperInspectionModal.tsx` | Paper Inspection | Comprehensive audit modal featuring 4-stage visual stepper, exclusion rule explanation, AI vs human rationale comparison, multi-stage screening history, full abstract, and prev/next keyboard navigation. |
+| `src/components/screening-ledger/PaperInspectionModal.tsx` | Paper Inspection | Comprehensive audit modal featuring 4-stage visual stepper, exclusion rule explanation, AI vs human rationale comparison with clickable proof-locate quote chips, optional split-screen `Local PDF` proof pane, multi-stage screening history, full abstract, and prev/next keyboard navigation. |
+| `src/components/features/pdf-viewer/` | PDF Canvas Viewer (Mirrored + Runtime) | Interactive `PdfCanvasViewer`, `PdfHighlightOverlay`, `PdfViewerToolbar`, geometry helpers mirrored from `slr-ide`, plus viewer-specific `pdfjs-runtime.ts` loading the legacy inline PDF.js worker for offline/`file:///` compatibility. |
+| `src/components/pdf-viewer/LocalPdfFolderButton.tsx` | Header Control | Folder picker (`webkitdirectory`) linking local `.pdf` files into in-memory `LocalPdfContext` with loaded count badge and clear control. |
+| `src/components/pdf-viewer/ViewerLocalPdfPane.tsx` | PDF Proof Pane | Viewer-side local PDF pane validating `%PDF-` headers, supporting drag-and-drop and single/folder file pickers, and rendering `PdfCanvasViewer` with active highlight navigation. |
 
 ---
 

@@ -256,6 +256,8 @@ export default function ProjectSettingsModal({
       pool_c_extraction_rules: form.poolCExtractionRules,
       project_budget_limit: Number(form.projectBudgetLimit),
       project_tax: Number(form.projectTax),
+      pdf_max_size_mb: form.pdfMaxSizeMb.trim() ? Number(form.pdfMaxSizeMb) : null,
+      pdf_max_pages: form.pdfMaxPages.trim() ? Number(form.pdfMaxPages) : null,
       llm_config: JSON.stringify(updatedLlmConfig)
     });
     if (success) {
@@ -360,7 +362,44 @@ export default function ProjectSettingsModal({
 
             {/* Tab Content: LLM Configuration */}
             {projectSettingsTab === 'llm' && (
-              <div className="flex-1 min-h-0 h-full">
+              <div className="flex-1 min-h-0 space-y-4">
+                <div className="p-4 rounded-xl bg-secondary/20 border border-border/70 space-y-3">
+                  <div>
+                    <h4 className="text-xs font-bold text-foreground">LLM PDF Limit Overrides (Optional)</h4>
+                    <p className="text-[11px] text-muted-foreground">
+                      Leave blank to inherit global defaults from Settings. Lowering a limit requires re-preparing larger approved derivatives in Oversized PDF Prep.
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                      <label className="block text-[11px] font-semibold text-muted-foreground">Max PDF Size (MB)</label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={500}
+                        step="any"
+                        value={form.pdfMaxSizeMb}
+                        onChange={(e) => form.setPdfMaxSizeMb(e.target.value)}
+                        placeholder="Inherit global default"
+                        className="w-full bg-secondary border border-border rounded-lg px-3 py-2 text-foreground focus:outline-none focus:border-primary font-mono text-xs"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="block text-[11px] font-semibold text-muted-foreground">Max Page Count</label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={5000}
+                        step={1}
+                        value={form.pdfMaxPages}
+                        onChange={(e) => form.setPdfMaxPages(e.target.value)}
+                        placeholder="Inherit global default"
+                        className="w-full bg-secondary border border-border rounded-lg px-3 py-2 text-foreground focus:outline-none focus:border-primary font-mono text-xs"
+                      />
+                    </div>
+                  </div>
+                </div>
+
                 <LLMConfigView 
                   activeProject={project} 
                   loadProjects={loadProjects} 

@@ -24,6 +24,9 @@ import {
   getStageDominantQualityAssessmentStr
 } from '@/lib/services/taxonomy-resolver';
 import { useViewerData } from '@/context/ViewerContext';
+import { useLocalPdfs } from '@/context/LocalPdfContext';
+import ViewerLocalPdfPane from '@/components/pdf-viewer/ViewerLocalPdfPane';
+import { buildStageDominantPaperHighlights } from '@/lib/pdf/paper-highlight-adapter';
 import StorageService from '../../StorageService';
 
 const DEFAULT_WIDTHS: Record<string, number> = {
@@ -53,6 +56,7 @@ export default function FinalCohortPanel() {
     isVisualizerOpen: globalIsVisualizerOpen,
     setIsVisualizerOpen: globalSetIsVisualizerOpen
   } = useViewerData();
+  const { resolvePaperPdf } = useLocalPdfs();
   const projectId = String(activeSession?.rawData?.project?.id || activeSession?.id || 'viewer-project');
 
   // Read data from the offline session snapshot directly
@@ -510,6 +514,14 @@ export default function FinalCohortPanel() {
     if (selectedPaperIndex === -1) return null;
     return sortedPapers[selectedPaperIndex];
   }, [selectedPaperIndex, sortedPapers]);
+
+  const selectedPaperLocalPdf = useMemo(() => {
+    return selectedPaper ? resolvePaperPdf(selectedPaper) : null;
+  }, [selectedPaper, resolvePaperPdf]);
+
+  const selectedPaperHighlights = useMemo(() => {
+    return selectedPaper ? buildStageDominantPaperHighlights(selectedPaper) : [];
+  }, [selectedPaper]);
 
   const handleNavigatePaper = useCallback((direction: 'prev' | 'next') => {
     if (selectedPaperIndex === -1 || sortedPapers.length === 0) return;
@@ -1364,6 +1376,14 @@ export default function FinalCohortPanel() {
         onNavigate={handleNavigatePaper}
         umbrellanizerMap={umbrellanizerMap}
         mode="viewer"
+        hasExternalPdfViewer={Boolean(selectedPaperLocalPdf)}
+        renderPdfViewer={({ highlight, highlights }) => (
+          <ViewerLocalPdfPane
+            paper={selectedPaper}
+            highlight={highlight}
+            highlights={highlights.length > 0 ? highlights : selectedPaperHighlights}
+          />
+        )}
       />
     </div>
   );

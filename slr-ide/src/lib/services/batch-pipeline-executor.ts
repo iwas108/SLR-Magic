@@ -6,32 +6,47 @@ import { streamManager } from '@/lib/services/stream-manager';
 import { batchStateTracker } from '@/lib/services/batch-state-tracker';
 import { runSubprocessStep } from './pipeline/subprocess-runner';
 import { runCloudSync, generateCloudLinks } from './pipeline/rclone-sync';
-import { remoteWorkerManager } from '@/lib/services/remote-worker-manager';
+import { stageProjectRepoPdfs } from './pipeline/repo-stager';
 
-export async function runBackgroundExecution(steps: string[], compress: boolean, forceUpdate: boolean = false) {
+export async function runBackgroundExecution(
+  steps: string[],
+  forceUpdate: boolean = false,
+  explicitProjectId?: string
+) {
   const pythonExe = getPythonExecutablePath();
-  
-  const activeProjectId = getConfig('ACTIVE_PROJECT_ID', '');
-  const project = db.prepare('SELECT folder_name, gdrive_dest_path, cloud_provider, rclone_remote_name FROM projects WHERE (id = ? OR CAST(id AS TEXT) = CAST(? AS TEXT))').get(activeProjectId, activeProjectId) as { folder_name: string; gdrive_dest_path: string; cloud_provider?: string; rclone_remote_name?: string } | undefined;
-  const folderName = project ? project.folder_name : 'default_project';
-  const gdriveDest = project ? project.gdrive_dest_path : 'SLR_Magic/PDFs';
-
-  const rawPdfDir = path.join(PROJECT_ROOT, 'pdf_library', 'raw');
-  const pdfRepoDir = path.join(PROJECT_ROOT, 'pdf_library', 'repo', folderName);
-  if (!fs.existsSync(rawPdfDir)) fs.mkdirSync(rawPdfDir, { recursive: true });
-  if (!fs.existsSync(pdfRepoDir)) fs.mkdirSync(pdfRepoDir, { recursive: true });
-
-  const rclonePath = getConfig('RCLONE_EXECUTABLE_PATH', 'rclone');
-  const cloudProvider = project?.cloud_provider || 'gdrive';
-  const remote = project?.rclone_remote_name || (cloudProvider === 'onedrive' ? 'onedrive' : 'gdrive');
-  const cloudName = cloudProvider === 'onedrive' ? 'OneDrive' : 'Google Drive';
-  const destPath = `${gdriveDest}/${folderName}`;
-  const configPath = getConfig('RCLONE_CONFIG_PATH', '');
-  const syncMode = getConfig('RCLONE_SYNC_MODE', 'incremental');
 
   const batchState = batchStateTracker.getState();
 
   try {
+    const activeProjectId = (explicitProjectId || '').trim() || getConfig('ACTIVE_PROJECT_ID', '').trim();
+    const project = activeProjectId
+      ? (db
+          .prepare('SELECT folder_name, gdrive_dest_path, cloud_provider, rclone_remote_name FROM projects WHERE (id = ? OR CAST(id AS TEXT) = CAST(? AS TEXT))')
+          .get(activeProjectId, activeProjectId) as
+          | { folder_name: string; gdrive_dest_path: string; cloud_provider?: string; rclone_remote_name?: string }
+          | undefined)
+      : undefined;
+    const folderName = (project?.folder_name || '').trim();
+    if (!activeProjectId || !project || !folderName) {
+      const errMsg = { event: 'error', message: 'Cannot execute batch pipeline: no valid active project or folder_name found.', isTerminal: true };
+      batchStateTracker.updateStateFromMsg(errMsg);
+      streamManager.broadcast(errMsg);
+      return;
+    }
+    const gdriveDest = project.gdrive_dest_path || 'SLR_Magic/PDFs';
+
+    const rawPdfDir = path.join(PROJECT_ROOT, 'pdf_library', 'raw');
+    const pdfRepoDir = path.join(PROJECT_ROOT, 'pdf_library', 'repo', folderName);
+    if (!fs.existsSync(rawPdfDir)) fs.mkdirSync(rawPdfDir, { recursive: true });
+    if (!fs.existsSync(pdfRepoDir)) fs.mkdirSync(pdfRepoDir, { recursive: true });
+
+    const rclonePath = getConfig('RCLONE_EXECUTABLE_PATH', 'rclone');
+    const cloudProvider = project.cloud_provider || 'gdrive';
+    const remote = project.rclone_remote_name || (cloudProvider === 'onedrive' ? 'onedrive' : 'gdrive');
+    const cloudName = cloudProvider === 'onedrive' ? 'OneDrive' : 'Google Drive';
+    const destPath = `${gdriveDest}/${folderName}`;
+    const configPath = getConfig('RCLONE_CONFIG_PATH', '');
+    const syncMode = getConfig('RCLONE_SYNC_MODE', 'incremental');
     for (let i = 0; i < steps.length; i++) {
       if (batchState.cancelRequested) break;
       const step = steps[i];
@@ -42,77 +57,25 @@ export async function runBackgroundExecution(steps: string[], compress: boolean,
       if (step === 'scan') {
         pythonModule = 'python_engine.entrypoints.match_cache';
       } else if (step === 'scrape') {
-        pythonModule = 'python_engine.entrypoints.scrape_pdfs';
+        const msg =
+          "Legacy built-in scraper step 'scrape' has been removed. Use the PDF Retrieval Assistant (PDFish) panel to push queues and import verified PDFs.";
+        batchStateTracker.updateStateFromMsg({ event: 'log', message: msg });
+        streamManager.broadcast({ event: 'log', message: msg });
+        continue;
       } else if (step === 'verify') {
         pythonModule = 'python_engine.entrypoints.verify_pdfs';
       } else if (step === 'compress') {
-        pythonModule = 'python_engine.entrypoints.compress_pdfs';
+        const msg =
+          'Blanket Ghostscript PDF compression has been removed to protect PDF integrity. Originals are copied verbatim before cloud sync; use Oversized PDF Prep for files exceeding your LLM size limit.';
+        batchStateTracker.updateStateFromMsg({ event: 'log', message: msg });
+        streamManager.broadcast({ event: 'log', message: msg });
+        continue;
       } else if (step === 'map_publisher') {
         pythonModule = 'python_engine.entrypoints.map_publisher';
       }
 
-      if (step === 'scan' || step === 'scrape' || step === 'verify' || step === 'compress' || step === 'map_publisher') {
-        if (step === 'scrape') {
-          const onlineWorkers = remoteWorkerManager.getOnlineWorkers();
-          const localEnabled = getConfig('REMOTE_WORKER_LOCAL_SCRAPER_ENABLED', 'true') === 'true';
-
-          if (onlineWorkers.length > 0) {
-            const msg = `Starting dispatch to ${onlineWorkers.length} remote worker(s)...`;
-            batchStateTracker.updateStateFromMsg({ event: 'log', message: msg, step: 'scrape' });
-            streamManager.broadcast({ event: 'log', message: msg, step: 'scrape' });
-            await remoteWorkerManager.startDispatch(activeProjectId);
-          }
-
-          try {
-            if (localEnabled || onlineWorkers.length === 0) {
-              await runSubprocessStep(step, pythonExe, pythonModule, PROJECT_ROOT, stepNum, totalSteps, batchState, forceUpdate);
-            } else {
-              // Local scraper is disabled, but we have remote workers. 
-              // We must block this orchestration thread until all papers are processed or user cancels.
-              const stepStartMsg = { event: 'step_start', step: 'scrape', message: `[${stepNum}/${totalSteps}] Orchestrating remote scraping...` };
-              batchStateTracker.updateStateFromMsg(stepStartMsg);
-              streamManager.broadcast(stepStartMsg);
-
-              let loopCount = 0;
-              while (!batchState.cancelRequested) {
-                const totalRow = db.prepare(`SELECT count(*) as c FROM papers WHERE (Project_ID = ? OR CAST(Project_ID AS TEXT) = CAST(? AS TEXT)) AND DOI IS NOT NULL AND DOI != ''`).get(activeProjectId, activeProjectId) as { c: number };
-                const leftRow = db.prepare(`SELECT count(*) as c FROM papers WHERE (Project_ID = ? OR CAST(Project_ID AS TEXT) = CAST(? AS TEXT)) AND DOI IS NOT NULL AND DOI != '' AND (Local_PDF_Status IS NULL OR Local_PDF_Status = 'MISSING' OR Local_PDF_Status = 'IN_PROGRESS')`).get(activeProjectId, activeProjectId) as { c: number };
-                
-                if (leftRow.c === 0) break;
-                
-                if (loopCount % 2 === 0) { // Broadcast progress roughly every 4 seconds
-                  const doneRow = db.prepare(`SELECT count(*) as c FROM papers WHERE (Project_ID = ? OR CAST(Project_ID AS TEXT) = CAST(? AS TEXT)) AND Local_PDF_Status = 'DOWNLOADED'`).get(activeProjectId, activeProjectId) as { c: number };
-                  const failedRow = db.prepare(`SELECT count(*) as c FROM papers WHERE (Project_ID = ? OR CAST(Project_ID AS TEXT) = CAST(? AS TEXT)) AND Local_PDF_Status = 'FAILED'`).get(activeProjectId, activeProjectId) as { c: number };
-                  
-                  streamManager.broadcast({ 
-                    event: 'progress', 
-                    step: 'scrape', 
-                    current: totalRow.c - leftRow.c, 
-                    total: totalRow.c, 
-                    downloaded: doneRow.c, 
-                    failed: failedRow.c 
-                  });
-                }
-                
-                await new Promise(r => setTimeout(r, 2000));
-                loopCount++;
-              }
-              
-              if (batchState.cancelRequested) {
-                 batchStateTracker.updateStateFromMsg({ event: 'log', message: 'Scrape step cancelled by user.', step: 'scrape' });
-              }
-            }
-          } finally {
-            if (onlineWorkers.length > 0) {
-               const stopMsg = 'Stopping remote worker dispatch...';
-               batchStateTracker.updateStateFromMsg({ event: 'log', message: stopMsg, step: 'scrape' });
-               streamManager.broadcast({ event: 'log', message: stopMsg, step: 'scrape' });
-               await remoteWorkerManager.stopDispatch();
-            }
-          }
-        } else {
-          await runSubprocessStep(step, pythonExe, pythonModule, PROJECT_ROOT, stepNum, totalSteps, batchState, forceUpdate);
-        }
+      if (step === 'scan' || step === 'verify' || step === 'map_publisher') {
+        await runSubprocessStep(step, pythonExe, pythonModule, PROJECT_ROOT, stepNum, totalSteps, batchState, forceUpdate, activeProjectId);
       }
 
       else if (step === 'sync') {
@@ -124,17 +87,26 @@ export async function runBackgroundExecution(steps: string[], compress: boolean,
         batchStateTracker.updateStateFromMsg(stepStartMsg);
         streamManager.broadcast(stepStartMsg);
 
-        // Run Python compressor subprocess unconditionally to prepare the repository (copies or compresses)
+        // Stage verified original PDFs verbatim to repository before cloud sync
         try {
-          await runSubprocessStep('compress', pythonExe, 'python_engine.entrypoints.compress_pdfs', PROJECT_ROOT, stepNum, totalSteps, batchState, forceUpdate);
+          stageProjectRepoPdfs({
+            projectId: activeProjectId,
+            folderName,
+            forceUpdate,
+            shouldCancel: () => batchState.cancelRequested,
+            onEvent: (evt) => {
+              batchStateTracker.updateStateFromMsg(evt);
+              streamManager.broadcast(evt);
+            },
+          });
           if (batchState.cancelRequested) continue;
 
           const syncStartMsg = { event: 'step_start', step: 'sync', message: 'Syncing Files (Rclone)...' };
           batchStateTracker.updateStateFromMsg(syncStartMsg);
           streamManager.broadcast(syncStartMsg);
         } catch (err: any) {
-          batchStateTracker.updateStateFromMsg({ event: 'log', message: `Warning during pre-sync file processing: ${err.message}`, step: 'sync' });
-          streamManager.broadcast({ event: 'log', message: `Warning during pre-sync file processing: ${err.message}`, step: 'sync' });
+          batchStateTracker.updateStateFromMsg({ event: 'log', message: `Warning during pre-sync file staging: ${err.message}`, step: 'sync' });
+          streamManager.broadcast({ event: 'log', message: `Warning during pre-sync file staging: ${err.message}`, step: 'sync' });
         }
 
         const syncSuccess = await runCloudSync(

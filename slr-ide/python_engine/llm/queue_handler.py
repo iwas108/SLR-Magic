@@ -176,14 +176,16 @@ class LLMQueueHandler:
                 response = screen_fulltext(
                     self.client, self.model_id, pdf_path, self.system_instruction, user_prompt, prompt_schema, self.speed_mode, previous_interaction_id,
                     temperature=self.temperature, max_output_tokens=self.max_output_tokens, top_p=self.top_p, top_k=self.top_k,
-                    request_delay=self.request_delay, thinking_level=self.thinking_level
+                    request_delay=self.request_delay, thinking_level=self.thinking_level,
+                    project_id=self.project_id, paper_id=paper_id
                 )
             elif self.task_type in ('miner', 'extraction'):
                 from llm.extraction import extract_structured_data
                 response = extract_structured_data(
                     self.client, self.model_id, self.system_instruction, user_prompt, prompt_schema, pdf_path, self.speed_mode, previous_interaction_id,
                     temperature=self.temperature, max_output_tokens=self.max_output_tokens, top_p=self.top_p, top_k=self.top_k,
-                    thinking_level=self.thinking_level
+                    thinking_level=self.thinking_level,
+                    project_id=self.project_id, paper_id=paper_id
                 )
             else:
                 raise ValueError(f"Unsupported task execution type: {self.task_type}")

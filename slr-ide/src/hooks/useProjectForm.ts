@@ -96,6 +96,8 @@ export function useProjectForm(initialData?: any) {
   const [poolCExtractionRules, setPoolCExtractionRules] = useState<{ json_key: string; question: string }[]>([]);
   const [projectBudgetLimit, setProjectBudgetLimit] = useState(initialData?.project_budget_limit !== undefined ? String(initialData?.project_budget_limit) : '5.0');
   const [projectTax, setProjectTax] = useState(initialData?.project_tax !== undefined ? String(initialData?.project_tax) : '0.0');
+  const [pdfMaxSizeMb, setPdfMaxSizeMb] = useState(initialData?.pdf_max_size_mb != null ? String(initialData.pdf_max_size_mb) : '');
+  const [pdfMaxPages, setPdfMaxPages] = useState(initialData?.pdf_max_pages != null ? String(initialData.pdf_max_pages) : '');
   const [researchQuestionDescriptions, setResearchQuestionDescriptions] = useState<Record<string, string>>({});
 
   const lastLoadedProjectRef = useRef<any | null>(null);
@@ -124,6 +126,8 @@ export function useProjectForm(initialData?: any) {
         lastLoadedProjectRef.current.rclone_remote_name !== initialData.rclone_remote_name ||
         String(lastLoadedProjectRef.current.project_budget_limit) !== String(initialData.project_budget_limit) ||
         String(lastLoadedProjectRef.current.project_tax) !== String(initialData.project_tax) ||
+        String(lastLoadedProjectRef.current.pdf_max_size_mb ?? '') !== String(initialData.pdf_max_size_mb ?? '') ||
+        String(lastLoadedProjectRef.current.pdf_max_pages ?? '') !== String(initialData.pdf_max_pages ?? '') ||
         JSON.stringify(lastLoadedProjectRef.current.pool_tags) !== JSON.stringify(initialData.pool_tags) ||
         JSON.stringify(lastLoadedProjectRef.current.ec_rules) !== JSON.stringify(initialData.ec_rules) ||
         JSON.stringify(lastLoadedProjectRef.current.reasoning_template) !== JSON.stringify(initialData.reasoning_template) ||
@@ -156,6 +160,8 @@ export function useProjectForm(initialData?: any) {
         setRemoteName(initialData.rclone_remote_name || '');
         setProjectBudgetLimit(initialData.project_budget_limit !== undefined ? String(initialData.project_budget_limit) : '5.0');
         setProjectTax(initialData.project_tax !== undefined ? String(initialData.project_tax) : '0.0');
+        setPdfMaxSizeMb(initialData.pdf_max_size_mb != null ? String(initialData.pdf_max_size_mb) : '');
+        setPdfMaxPages(initialData.pdf_max_pages != null ? String(initialData.pdf_max_pages) : '');
 
         let parsedLlmConfig: any = {};
         if (initialData.llm_config) {
@@ -432,6 +438,8 @@ export function useProjectForm(initialData?: any) {
     setPoolBReasoningTemplate([]);
     setPoolCQaRules([]);
     setPoolCExtractionRules([]);
+    setPdfMaxSizeMb('');
+    setPdfMaxPages('');
     setResearchQuestionDescriptions({});
   };
 
@@ -454,6 +462,8 @@ export function useProjectForm(initialData?: any) {
     setGoldmineDest(proj.goldmine_dest_path || '');
     setCloudProvider(proj.cloud_provider || 'gdrive');
     setRemoteName(proj.rclone_remote_name || '');
+    setPdfMaxSizeMb(proj.pdf_max_size_mb != null ? String(proj.pdf_max_size_mb) : '');
+    setPdfMaxPages(proj.pdf_max_pages != null ? String(proj.pdf_max_pages) : '');
     
     let parsedLlmConfig: any = {};
     if (proj.llm_config) {
@@ -569,6 +579,8 @@ export function useProjectForm(initialData?: any) {
     poolCExtractionRules, setPoolCExtractionRules,
     projectBudgetLimit, setProjectBudgetLimit,
     projectTax, setProjectTax,
+    pdfMaxSizeMb, setPdfMaxSizeMb,
+    pdfMaxPages, setPdfMaxPages,
     researchQuestionDescriptions, setResearchQuestionDescriptions,
     resetForm,
     handleAddPoolTag, handleUpdatePoolTag, handleRemovePoolTag,

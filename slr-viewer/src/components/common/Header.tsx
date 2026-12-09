@@ -1,6 +1,7 @@
 import React from 'react';
 import { useViewerData } from '@/context/ViewerContext';
 import { Search, Filter, BarChart2, Sparkles, Upload, ArrowLeftRight } from 'lucide-react';
+import LocalPdfFolderButton from '@/components/pdf-viewer/LocalPdfFolderButton';
 
 export interface HeaderProps {
   onOpenImportModal: () => void;
@@ -62,6 +63,11 @@ export default function Header({ onOpenImportModal, onSwitchStudy }: HeaderProps
           <Upload className="w-3.5 h-3.5 shrink-0" />
           <span>Import Snapshot</span>
         </button>
+
+        {/* Link Local PDF Folder button for cohort & screening ledger */}
+        {activeSession && (activeTab === 'insight-export-cohort' || activeTab === 'insight-export-screening-ledger') && (
+          <LocalPdfFolderButton />
+        )}
 
         {/* Final Cohort specific action buttons */}
         {activeTab === 'insight-export-cohort' && (

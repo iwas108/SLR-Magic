@@ -17,7 +17,6 @@ export interface NetworkConfig {
     slr_ide: ModuleNetworkConfig;
     inter_rater: ModuleNetworkConfig;
     slr_viewer: ModuleNetworkConfig;
-    worker_server: ModuleNetworkConfig;
   };
   detectedConfigPath?: string | null;
   detectedFormat?: 'json' | 'env' | 'default';
@@ -41,7 +40,6 @@ const DEFAULT_NETWORK_CONFIG: NetworkConfig = {
     slr_ide: { host: '0.0.0.0', port: 3000 },
     inter_rater: { host: '0.0.0.0', port: 3001 },
     slr_viewer: { host: '0.0.0.0', port: 3002 },
-    worker_server: { host: '0.0.0.0', port: 7291 },
   },
 };
 
@@ -116,10 +114,6 @@ export function getNetworkConfig(): NetworkConfig {
               host: parsed.modules?.slr_viewer?.host || parsed.server?.host || '0.0.0.0',
               port: Number(parsed.modules?.slr_viewer?.port || 3002),
             },
-            worker_server: {
-              host: parsed.modules?.worker_server?.host || parsed.server?.host || '0.0.0.0',
-              port: Number(parsed.modules?.worker_server?.port || 7291),
-            },
           },
           detectedConfigPath: jsonPath,
           detectedFormat: 'json',
@@ -173,10 +167,6 @@ export function getNetworkConfig(): NetworkConfig {
       slr_viewer: {
         host: process.env.SLR_VIEWER_HOST || mergedEnv.SLR_VIEWER_HOST || host,
         port: Number(process.env.SLR_VIEWER_PORT || mergedEnv.SLR_VIEWER_PORT || 3002),
-      },
-      worker_server: {
-        host: process.env.WORKER_SERVER_HOST || mergedEnv.WORKER_SERVER_HOST || host,
-        port: Number(process.env.WORKER_SERVER_PORT || mergedEnv.WORKER_SERVER_PORT || 7291),
       },
     },
     detectedConfigPath: envSource,
@@ -251,10 +241,6 @@ export function saveNetworkConfig(config: Partial<NetworkConfig>): { success: bo
       slr_viewer: {
         ...current.modules.slr_viewer,
         ...(config.modules?.slr_viewer || {}),
-      },
-      worker_server: {
-        ...current.modules.worker_server,
-        ...(config.modules?.worker_server || {}),
       },
     },
   };

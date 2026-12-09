@@ -96,6 +96,8 @@ Stores literature review projects metadata, target directories, and calibration 
 | `project_budget_limit` | REAL | DEFAULT 0.0 | Budget limit allocated for LLM inference on this project |
 | `project_current_spend` | REAL | DEFAULT 0.0 | Running accumulation of LLM inference spend |
 | `llm_config` | TEXT | DEFAULT '{}' | JSON string storing project-scoped LLM provider configurations |
+| `pdf_max_size_mb` | REAL | DEFAULT NULL | Optional per-project LLM PDF max size override in MB (1–500; NULL inherits global default) |
+| `pdf_max_pages` | INTEGER | DEFAULT NULL | Optional per-project LLM PDF max page count override (1–5000; NULL inherits global default) |
 | `created_at` | TEXT | NOT NULL | Timestamp of creation |
 
 ---
@@ -297,24 +299,56 @@ Stores immutable audit trails of all manual screening decisions per stage.
 
 ---
 
-### Table: `remote_workers`
-Stores registered remote worker nodes for distributed PDF scraping.
+### Table: `remote_workers` (Deprecated — Legacy Compatibility)
+Retained read-only for backward compatibility with older SQLite databases; no longer written or queried by active routes.
 
 | Column | Type | Constraints | Description |
 | :--- | :--- | :--- | :--- |
 | `id` | TEXT | PRIMARY KEY | Unique UUID identifier for the worker |
 | `label` | TEXT | NOT NULL | User-facing display name (e.g., "Laptop B") |
-| `host` | TEXT | NOT NULL | Worker HTTP server URL (e.g., "http://192.168.1.42:7291") |
+| `host` | TEXT | NOT NULL | Legacy worker HTTP server URL |
 | `session_token` | TEXT | | Bearer token generated during pairing (NULL if not paired) |
-| `status` | TEXT | NOT NULL DEFAULT 'OFFLINE' | Current worker status: `OFFLINE`, `IDLE`, `SCRAPING`, `WAITING_LOGIN`, `ERROR` |
-| `last_seen_at` | TEXT | | ISO timestamp of the last successful heartbeat poll |
-| `is_enabled` | INTEGER | NOT NULL DEFAULT 1 | Whether the worker is active (1) or paused (0) |
+| `status` | TEXT | NOT NULL DEFAULT 'OFFLINE' | Legacy worker status |
+| `last_seen_at` | TEXT | | ISO timestamp of the last heartbeat poll |
+| `is_enabled` | INTEGER | NOT NULL DEFAULT 1 | Whether the worker was active (1) or paused (0) |
 | `created_at` | TEXT | NOT NULL | Timestamp of registration |
 
 ---
 
+### Table: `pdf_file_derivatives`
+Tracks validated non-destructive oversized-PDF derivatives generated in `pdf_library/derived/<project_id>/` and their human approval state.
+
+| Column | Type | Constraints | Description |
+| :--- | :--- | :--- | :--- |
+| `id` | TEXT | PRIMARY KEY | UUID identifier for the derivative record |
+| `project_id` | TEXT | NOT NULL | Reference to `projects(id)` |
+| `paper_id` | TEXT | NOT NULL | Reference to `papers(Paper_ID)` |
+| `original_rel_path` | TEXT | NOT NULL | Project-relative POSIX path to the untouched original PDF |
+| `original_sha256` | TEXT | NOT NULL | SHA-256 digest of the original PDF at preparation time |
+| `derived_sha256` | TEXT | | SHA-256 digest of the generated derivative PDF |
+| `derived_rel_path` | TEXT | | Project-relative POSIX path inside `pdf_library/derived/<project_id>/` |
+| `original_size_bytes` | INTEGER | NOT NULL | Original PDF file size in bytes |
+| `derived_size_bytes` | INTEGER | | Derivative PDF file size in bytes |
+| `page_count` | INTEGER | NOT NULL | Page count verified on the PDF |
+| `method` | TEXT | NOT NULL | Preparation method (`NODE_LOSSLESS`, `NODE_IMAGE_DOWNSAMPLE`, `WRONG_FILE_CHECK`) |
+| `ladder_rung` | TEXT | | Winning downsample rung (`LOSSLESS`, `200_Q85`, `150_Q80`, `150_Q75`, `120_Q70`) |
+| `target_max_bytes` | INTEGER | NOT NULL | Effective size ceiling in bytes when prepared |
+| `params_json` | TEXT | NOT NULL DEFAULT '{}' | JSON parameters and image optimization telemetry |
+| `tool_versions_json` | TEXT | NOT NULL DEFAULT '{}' | JSON runtime library versions (`pdf-lib`, `sharp`, `pdfjs-dist`) |
+| `validation_json` | TEXT | NOT NULL DEFAULT '{}' | JSON structural equality gate results (`pageCountEqual`, `fontsEqual`, `contentStreamsEqual`, `extractedTextEqual`, `underTargetBytes`) |
+| `status` | TEXT | NOT NULL | Review state (`PENDING_CONFIRMATION`, `CONFIRMED`, `REJECTED`, `FAILED_VALIDATION`, `FLOOR_EXHAUSTED`, `WRONG_FILE`) |
+| `confirmed_by` | TEXT | | Reviewer identifier who approved the derivative |
+| `confirmed_at` | TEXT | | ISO timestamp of confirmation |
+| `rejection_reason` | TEXT | | Reason recorded when rejected |
+| `created_at` | TEXT | NOT NULL | ISO timestamp of creation |
+
+**Indexes**:
+*   `idx_pdf_derivatives_project_paper`: ON `pdf_file_derivatives(project_id, paper_id, created_at DESC)`
+
+---
+
 ### Table: `configs`
-Stores user configurations, scraping settings, and cloud sync paths.
+Stores user configurations, PDFish connection settings, LLM PDF limits, and cloud sync paths.
 
 | Column | Type | Constraints | Description |
 | :--- | :--- | :--- | :--- |
@@ -322,26 +356,21 @@ Stores user configurations, scraping settings, and cloud sync paths.
 | `value` | TEXT | NOT NULL | Configuration value (stored as JSON if structure is complex) |
 
 **Default Configurations**:
-*   `SCRAPER_PROXY_BASE_URL`: `https://ezproxy.library.domain.com/login?url=https://doi.org/`
-*   `SCRAPER_DELAY_SECONDS`: `20`
-*   `SCRAPER_JITTER_SECONDS`: `5`
-*   `SCRAPER_HEADED_MODE`: `false`
-*   `SCRAPER_CHROME_PROFILE_DIR`: `./chrome_profile`
+*   `PDFISH_ENABLED`: `true`
+*   `PDFISH_BASE_URL`: `http://localhost:5000`
+*   `PDFISH_BATCH_ID_<projectId>`: Per-project PDFish batch identifier
+*   `PDF_MAX_SIZE_MB`: `50` (global default max LLM PDF size in MB)
+*   `PDF_MAX_PAGES`: `1000` (global default max LLM PDF page count)
+*   `PDF_VERIFY_MIN_SIZE_KB`: `55`
+*   `SCRAPER_PROXY_BASE_URL`: Optional manual clickable DOI link prefix in paper detail views
 *   `RCLONE_EXECUTABLE_PATH`: `rclone`
 *   `RCLONE_REMOTE_NAME`: `gdrive`
 *   `RCLONE_CONFIG_PATH`: `` (Empty by default, will scan standard system paths)
 *   `FUZZY_MATCH_THRESHOLD`: `90`
 *   `OCR_ENABLED`: `false`
 *   `TESSERACT_PATH`: `tesseract`
-*   `PDF_COMPRESSION_ENABLED`: `false`
-*   `PDF_COMPRESSION_LEVEL`: `/ebook`
-*   `PDF_COMPRESSION_EMBED_ALL_FONTS`: `true`
-*   `PDF_COMPRESSION_SUBSET_FONTS`: `true`
-*   `GHOSTSCRIPT_PATH`: ``
 *   `SEMANTIC_MATCH_THRESHOLD`: `0.65`
 *   `EMBEDDING_MODEL`: `nomic-ai/nomic-embed-text-v1.5`
-*   `REMOTE_WORKER_BATCH_SIZE`: `10`
-*   `REMOTE_WORKER_LOCAL_SCRAPER_ENABLED`: `true`
 
 ---
 

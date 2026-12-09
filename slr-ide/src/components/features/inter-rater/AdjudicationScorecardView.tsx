@@ -1,4 +1,5 @@
 import React from 'react';
+import { LocateFixed } from 'lucide-react';
 
 interface AdjudicationScorecardViewProps {
   activePoolTab: 'pool_a' | 'pool_b' | 'pool_c';
@@ -6,6 +7,7 @@ interface AdjudicationScorecardViewProps {
   qaRules: any[];
   adjudicateQaScores: Record<string, { value: number | null, evidence: string }>;
   setAdjudicateQaScores: React.Dispatch<React.SetStateAction<Record<string, { value: number | null, evidence: string }>>>;
+  onLocateQuote?: (quote: string, label: string, criterionCode?: string) => void;
 }
 
 export default function AdjudicationScorecardView({
@@ -13,7 +15,8 @@ export default function AdjudicationScorecardView({
   selectedDiscrepancy,
   qaRules,
   adjudicateQaScores,
-  setAdjudicateQaScores
+  setAdjudicateQaScores,
+  onLocateQuote
 }: AdjudicationScorecardViewProps) {
   if (!selectedDiscrepancy) return null;
 
@@ -88,13 +91,43 @@ export default function AdjudicationScorecardView({
 
               <div className="grid grid-cols-2 gap-2 text-[10px] bg-secondary/35 p-2 rounded-lg text-muted-foreground">
                 <div>
-                  <span className="font-bold text-blue-500">Alpha: </span>
-                  <span className="font-bold">{obj1.value !== null ? obj1.value : '—'}</span>
+                  <div className="flex items-center justify-between gap-1">
+                    <div>
+                      <span className="font-bold text-blue-500">Alpha: </span>
+                      <span className="font-bold">{obj1.value !== null ? obj1.value : '—'}</span>
+                    </div>
+                    {onLocateQuote && obj1.evidence && obj1.evidence.trim().length >= 12 && (
+                      <button
+                        type="button"
+                        onClick={() => onLocateQuote(obj1.evidence, `Alpha · ${ruleCode}`, ruleCode)}
+                        className="inline-flex items-center gap-0.5 text-[9px] font-bold text-primary hover:underline cursor-pointer"
+                        title="Locate quote in PDF"
+                      >
+                        <LocateFixed className="w-2.5 h-2.5" />
+                        <span>Locate</span>
+                      </button>
+                    )}
+                  </div>
                   <p className="italic mt-0.5 truncate" title={obj1.evidence}>"{obj1.evidence || 'No evidence'}"</p>
                 </div>
                 <div>
-                  <span className="font-bold text-emerald-500">Beta: </span>
-                  <span className="font-bold">{obj2.value !== null ? obj2.value : '—'}</span>
+                  <div className="flex items-center justify-between gap-1">
+                    <div>
+                      <span className="font-bold text-emerald-500">Beta: </span>
+                      <span className="font-bold">{obj2.value !== null ? obj2.value : '—'}</span>
+                    </div>
+                    {onLocateQuote && obj2.evidence && obj2.evidence.trim().length >= 12 && (
+                      <button
+                        type="button"
+                        onClick={() => onLocateQuote(obj2.evidence, `Beta · ${ruleCode}`, ruleCode)}
+                        className="inline-flex items-center gap-0.5 text-[9px] font-bold text-primary hover:underline cursor-pointer"
+                        title="Locate quote in PDF"
+                      >
+                        <LocateFixed className="w-2.5 h-2.5" />
+                        <span>Locate</span>
+                      </button>
+                    )}
+                  </div>
                   <p className="italic mt-0.5 truncate" title={obj2.evidence}>"{obj2.evidence || 'No evidence'}"</p>
                 </div>
               </div>

@@ -84,13 +84,13 @@ Import paper collections from major bibliographic databases (Scopus, Web of Scie
 
 ---
 
-### 2. Local PDF Cache Matching & Optional Retrieval Assistant
-Local PDF acquisition via multi-tier local cache matching (MD5, DOI, title similarity, OCR page-1 matching) and an optional, user-supervised browser retrieval assistant.
+### 2. Local PDF Cache Matching, Proof Highlighting & Standalone PDFish Server
+Local PDF acquisition via multi-tier local cache matching (MD5, DOI, title similarity, OCR page-1 matching), interactive `pdfjs-dist` proof highlighting across review workspaces, verbatim cloud staging without blanket compression, configurable oversized-PDF preparation, and optional integration with a standalone **PDFish** retrieval server.
 
-| Local PDF Cache & Cloud Sync | Optional Companion Retrieval Nodes |
+| Local PDF Cache & Verbatim Cloud Sync | Legacy Retrieval View (Superseded by PDFish) |
 | :---: | :---: |
 | ![10 PDF Acquisition](./docs/ss/10-slr-ide-pipeline-execution-data-aquisition-pipeline-cloud-sync.jpg) | ![17 PDF Retrieval](./docs/ss/17-slr-ide-pipeline-execution-Remote-Workers-PDFs-Scraper.jpg) |
-| *Figure 2.1: Local PDF repository caching and cloud rclone sync.* | *Figure 2.2: User-supervised sequential Chrome helper with manual institutional proxy sign-in (use only with authorized access; see [`RESPONSIBLE_USE.md`](./RESPONSIBLE_USE.md)).* |
+| *Figure 2.1: Local PDF repository caching, verbatim staging, and cloud rclone sync.* | *Figure 2.2: Legacy retrieval screen retained for archival context; PDF retrieval is now delegated to the standalone PDFish server panel inside Data Acquisition (use only with authorized access; see [`RESPONSIBLE_USE.md`](./RESPONSIBLE_USE.md)).* |
 
 ---
 
@@ -193,7 +193,7 @@ $$\kappa = \frac{P_o - P_e}{1 - P_e}$$
 ## ⚠️ Responsible, Ethical & Lawful Use
 
 > [!CAUTION]
-> **Optional PDF Retrieval Assistant & Companion Nodes:** Prefer local cache matching, open-access repositories, and publisher-sanctioned TDM APIs first. Use browser-assisted retrieval only for open-access works or publications covered by your authorized institutional access. Never use this software to bypass paywalls, DRM, or CAPTCHA/anti-bot challenges; maintain conservative inter-request delays; do not run concurrent companion nodes aggressively against a single publisher host or shared proxy; and do not publish public `rclone` share links to copyrighted PDFs.
+> **Optional PDFish Server Integration:** Prefer local cache matching, open-access repositories, and publisher-sanctioned TDM APIs first. Use the standalone **PDFish** server only for open-access works or publications covered by your authorized institutional access. Never use this software to bypass paywalls, DRM, or CAPTCHA/anti-bot challenges; maintain conservative inter-request delays; do not run concurrent automated sessions aggressively against a single publisher host or shared proxy; and do not publish public `rclone` share links to copyrighted PDFs.
 
 Read the complete guidance and technical caveats in **[`RESPONSIBLE_USE.md`](./RESPONSIBLE_USE.md)** before enabling automated retrieval or sharing datasets.
 

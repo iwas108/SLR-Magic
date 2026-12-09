@@ -11,20 +11,14 @@ export async function runSubprocessStep(
   stepNum: number,
   totalSteps: number,
   batchState: any,
-  forceUpdate: boolean = false
+  forceUpdate: boolean = false,
+  explicitProjectId?: string
 ): Promise<void> {
   let stepStartMsg = '';
   if (step === 'scan') {
     stepStartMsg = `[${stepNum}/${totalSteps}] Starting Cached PDF matching...`;
-  } else if (step === 'scrape') {
-    stepStartMsg = `[${stepNum}/${totalSteps}] Starting Bulk PDF Scraper...`;
   } else if (step === 'verify') {
     stepStartMsg = `[${stepNum}/${totalSteps}] Starting PDF Integrity Verification...`;
-  } else if (step === 'compress') {
-    const isCompressEnabled = getConfig('PDF_COMPRESSION_ENABLED', 'false') === 'true';
-    stepStartMsg = isCompressEnabled
-      ? `[${stepNum}/${totalSteps}] Starting PDF Compression/Processing...`
-      : `[${stepNum}/${totalSteps}] Copying PDFs to Repository...`;
   } else if (step === 'map_publisher') {
     stepStartMsg = `[${stepNum}/${totalSteps}] Starting Publisher Mapping...`;
   }
@@ -42,7 +36,7 @@ export async function runSubprocessStep(
       resolve();
       return;
     }
-    const activeProjectId = getConfig('ACTIVE_PROJECT_ID', '');
+    const activeProjectId = (explicitProjectId || '').trim() || getConfig('ACTIVE_PROJECT_ID', '');
     const args = ['-u', '-m', pythonModule, '--project', activeProjectId];
     if (forceUpdate) {
       args.push('--force-update');

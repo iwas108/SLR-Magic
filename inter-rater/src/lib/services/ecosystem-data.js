@@ -133,35 +133,35 @@ export const ECOSYSTEM_MODULES = [
     documentationAnchor: 'slr-viewer/architecture.md'
   },
   {
-    id: 'worker-server',
-    name: 'Companion PDF Retrieval Node (Optional)',
-    shortName: 'Retrieval Node',
-    role: 'Optional Local-Network PDF Retrieval Helper',
-    tagline: 'Optional Flask companion server for delegating supervised PDF retrieval to an authorized LAN machine.',
+    id: 'pdfish',
+    name: 'PDFish Retrieval Server (Optional Standalone)',
+    shortName: 'PDFish',
+    role: 'Standalone Full-Text PDF Retrieval & Verification Server',
+    tagline: 'Optional Flask REST server for managing authorized full-text PDF retrieval batches and SHA-256 verified downloads.',
     description:
-      'Runs an interactive Selenium browser retrieval worker on an authorized computer on your trusted local network (e.g., a machine connected to campus library access). Maintain conservative delays and avoid concurrent requests against the same publisher host or institutional proxy. See RESPONSIBLE_USE.md before use.',
-    techStack: ['Python 3', 'Flask', 'Selenium', 'undetected-chromedriver'],
-    defaultPort: 7291,
-    badgeText: 'Worker Node',
+      'Runs as an independent local or trusted-LAN Flask server (default port 5000). Accepts pushed retrieval queues from SLR-IDE, verifies PDF integrity and title matches, and serves verified files over HTTP with SHA-256 checksums. Use only for open-access works or content covered by authorized institutional access; see RESPONSIBLE_USE.md before use.',
+    techStack: ['Python 3', 'Flask', 'REST API'],
+    defaultPort: 5000,
+    badgeText: 'PDFish Server',
     badgeVariant: 'sky',
     gradient: 'from-sky-600/20 via-cyan-600/10 to-transparent',
     iconName: 'Cpu',
     capabilities: [
       {
-        title: 'Trusted-LAN Session Delegation',
-        desc: 'Delegates sequential PDF retrieval to an authorized workstation on the same trusted local network; avoid parallel bursts against a single publisher host or institutional proxy.'
+        title: 'Queue Push & CSV Synchronization',
+        desc: 'Receives project-scoped SOUGHT record queues from SLR-IDE via /api/external/queue/import or RFC 4180 CSV export while preserving existing verified PDFs.'
       },
       {
-        title: 'Supervised Browser Navigation',
-        desc: 'Executes interactive browser sessions with manual proxy sign-in to locate open-access or institutionally licensed full texts. Operators must verify publisher Terms of Service and library license terms.'
+        title: 'Authorized Retrieval & Verification',
+        desc: 'Supports supervised, rate-conservative retrieval of open-access or institutionally licensed full texts with %PDF- and title-match verification. Operators must respect publisher Terms of Service and library license limits.'
       },
       {
-        title: 'Strict Project Scoping & Isolation',
-        desc: 'Returns acquired PDFs to SLR-IDE with strict Project_ID scoping to eliminate cross-project state corruption.'
+        title: 'SHA-256 Verified Import',
+        desc: 'Streams verified PDFs back into SLR-IDE with %PDF- magic header and SHA-256 digest checks.'
       }
     ],
-    inputs: ['PDF Download Work Orders (JSON)'],
-    outputs: ['Acquired PDF Files (.pdf)', 'HTTP Retrieval Status Telemetry'],
+    inputs: ['Retrieval Queue CSV / Batch Metadata'],
+    outputs: ['Verified PDF Files (.pdf)', 'SHA-256 Checksums & Retrieval Status'],
     isLocalOnly: true,
     isBlindedSafe: false
   }
@@ -279,7 +279,7 @@ export function resolveModuleUrl(defaultPort, moduleId, fallbackPath) {
       if (moduleId === 'inter-rater') return `${origin}/SLR-Magic/inter-rater/dist/`;
       if (moduleId === 'slr-viewer') return `${origin}/SLR-Magic/slr-viewer/dist/`;
       if (moduleId === 'slr-ide') return 'http://localhost:3000';
-      if (moduleId === 'worker-server') return 'http://localhost:7291';
+      if (moduleId === 'pdfish') return 'http://localhost:5000';
       return `${origin}/SLR-Magic/`;
     }
 

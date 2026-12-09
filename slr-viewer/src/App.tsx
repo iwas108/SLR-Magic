@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useViewerData } from '@/context/ViewerContext';
+import { LocalPdfProvider } from '@/context/LocalPdfContext';
 import Sidebar from './components/Sidebar';
 import Dashboard from './components/Dashboard';
 import ImportWorkflow from './components/ImportWorkflow';
@@ -16,6 +17,7 @@ import SnapshotDropzone from './components/import/SnapshotDropzone';
 export default function App() {
   const {
     activeSession,
+    activeSessionId,
     activeTab,
     switchSession,
     clearActiveSession,
@@ -38,6 +40,7 @@ export default function App() {
   }, [theme]);
 
   return (
+    <LocalPdfProvider sessionKey={activeSessionId}>
     <div className="flex h-screen w-screen overflow-hidden bg-background text-foreground select-none font-sans antialiased">
       {/* Floating Toast Notification */}
       {toast && (
@@ -115,5 +118,6 @@ export default function App() {
         </div>
       )}
     </div>
+    </LocalPdfProvider>
   );
 }

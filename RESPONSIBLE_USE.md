@@ -17,32 +17,29 @@ When building a full-text corpus for systematic review, prefer the most conserva
 1. **Reuse local files first (`match_cache.py`)**: Match PDFs already held in your local research library before making any external network requests.
 2. **Open-access repositories & manual download**: Retrieve open-access preprints/articles from recognized repositories or download individual articles manually through your browser.
 3. **Publisher-sanctioned TDM APIs & interlibrary loan**: For larger corpora, use official publisher Text and Data Mining (TDM) APIs or your institution's interlibrary loan service.
-4. **Optional, user-supervised PDF Retrieval Assistant (`scrape_pdfs.py`)**: Use only as a sequential, single-session convenience aid for remaining authorized articles (for example, via an authenticated institutional library proxy).
+4. **Optional standalone PDFish retrieval server**: For remaining open-access or institutionally licensed full texts, push a curated missing-PDF queue (`/api/external/queue/import` or manual RFC 4180 CSV export) to a separately operated standalone **PDFish** server (`http://localhost:5000` by default) and import `%PDF-` and SHA-256 verified files back into `SLR-IDE`.
 
 ---
 
-## 3. Documented Retrieval Assistant Safeguards (Current Implementation)
+## 3. Standalone PDFish Integration & Removed Legacy Scraper
 
-In the current codebase (`slr-ide/python_engine/entrypoints/scrape_pdfs.py` and `slr-ide/python_engine/crawler/`), the optional PDF Retrieval Assistant includes the following operational behaviors:
+`SLR-Magic` no longer ships or executes the legacy built-in Selenium/`undetected-chromedriver` crawler (`scrape_pdfs.py`, `crawler/`) or the companion LAN worker script (`worker_server.py`). Instead, `SLR-IDE` communicates with an optional, independently operated **PDFish** HTTP REST server:
 
-- **Sequential, single-session execution**: Processes papers one at a time in a single browser session rather than firing high-concurrency bursts.
-- **Interactive (headed) browser & manual proxy login**: Opens a visible Chrome window and pauses on `stdin` (`waiting_login`) until the researcher manually signs into a configured institutional proxy and explicitly resumes the run.
-- **Configurable inter-request pacing**: Waits between sequential items using `SCRAPER_DELAY_SECONDS` (default: `20` seconds) plus randomized jitter `SCRAPER_JITTER_SECONDS` (default: `0`–`5` seconds).
-- **Restricted-URL backtracking**: Backtracks away from URLs containing `login`, `sign-in`, `signin`, `purchase`, `subscribe`, `paywall`, `register`, `checkout`, `cart`, or `cookie-consent`.
-- **Rate-limit detection**: Detects `"too many downloads"` text on a page and pauses execution for 30 minutes before attempting a single retry.
+- **Explicit researcher-triggered actions**: Queue pushes, CSV exports, bulk status queries, and PDF imports occur only when initiated by the user in Data Acquisition (`PdfishSyncPanel`) or single-paper lookup (`/api/pdf/single`).
+- **Mandatory integrity checks**: Imported binaries are validated for the 5-byte `%PDF-` magic header and verified against `expectedSha256` / `x-file-sha256` digests before atomic storage in `pdf_library/raw/`.
+- **Non-destructive handling & configurable limits**: Blanket Ghostscript compression has been removed so original PDFs remain intact. Files exceeding configurable LLM upload limits (default `50 MB` / `1000 pages`, with optional per-project overrides) require an explicitly approved, structurally validated non-destructive derivative (`pdf_library/derived/`) before LLM transmission.
 
 ---
 
 ## 4. Transparent Technical Caveats
 
-To support informed review by researchers and institutional IT/library administrators, note the following technical details of the current implementation:
+To support informed review by researchers and institutional IT/library administrators, note the following operational boundaries:
 
-- **Browser driver**: `slr-ide/python_engine/crawler/browser.py` and `slr-ide/python_engine/worker_server.py` currently import `undetected-chromedriver`.
-- **Automated DOM helpers**: `slr-ide/python_engine/crawler/dom_parser.py` includes helpers that click visible cookie-consent buttons and terms/consent checkboxes (`check_and_click_checkboxes`).
-- **Challenge handling**: `slr-ide/python_engine/crawler/navigator.py` (`_handle_ieee`) performs a single page refresh if `"challenge"` or `"attempts exceeded"` text is detected.
-- **Configurable minimum delay**: The settings UI currently permits lowering `SCRAPER_DELAY_SECONDS` below conservative defaults.
+- **External server responsibility**: **PDFish** runs as an independent local or trusted-LAN process outside the `SLR-Magic` repository. Operators should inspect PDFish's own settings, keep request rates conservative, and verify compliance before running retrieval sessions.
+- **Institutional manual proxy links**: `SCRAPER_PROXY_BASE_URL` in Settings now formats optional clickable DOI links in paper detail views solely for manual, authorized browser access.
+- **No DRM or challenge bypass**: Neither `SLR-IDE` nor `SLR-Viewer` attempts to bypass paywalls, DRM, authentication barriers, or CAPTCHA challenges.
 
-Operators and institutional network administrators should review `slr-ide/python_engine/crawler/` before enabling browser-assisted retrieval on managed university or corporate networks.
+Operators and institutional network administrators should review both `RESPONSIBLE_USE.md` and the standalone PDFish configuration before enabling networked retrieval on university or corporate networks.
 
 ---
 
@@ -57,11 +54,11 @@ Software controls alone cannot guarantee legal or policy compliance across all j
 
 ---
 
-## 6. Optional Companion Retrieval Nodes (LAN)
+## 6. Standalone Server Network Scope
 
-The optional companion node server (`slr-ide/python_engine/worker_server.py`) allows delegating sequential retrieval to another authorized computer on your local network (for example, a workstation connected to licensed campus network access):
+When connecting `SLR-IDE` to a standalone **PDFish** server on your local machine or trusted local network:
 
-- **Avoid concurrent load on a single target or proxy**: Do not dispatch parallel automated requests from multiple nodes toward the same publisher domain or shared institutional proxy, as concurrent traffic can degrade shared services or trigger institutional IP blocks.
+- **Avoid concurrent load on a single target or proxy**: Do not dispatch parallel automated requests from multiple clients toward the same publisher domain or shared institutional proxy, as concurrent traffic can degrade shared services or trigger institutional IP blocks.
 - **Network binding**: Services default to `0.0.0.0` in configuration to support LAN discovery. Switch to `127.0.0.1` (localhost only) in Settings unless local-network collaboration on a trusted network is actively required.
 
 ---

@@ -9,14 +9,17 @@ This document serves as the comprehensive blueprint for the local **SLR IDE** de
 - **`db/`**: Handles local SQLite persistence.
   - `slr.db`: SQLite database file (git-ignored).
   - `schema.md`: Documented table and index definitions.
-- **`python_engine/`**: Autonomous Python module executing scraping, analysis, and DB management.
+- **`python_engine/`**: Autonomous Python module executing cache matching, PDF verification, vector indexing, and LLM queue orchestration.
   - `requirements.txt`: Python package dependencies.
   - `core/`: Config, DB, and NDJSON Event utilities.
-  - `crawler/`: Modular web scraping logic (browser, DOM parser, navigator).
-  - `pdf/`: Analysis (PyPDF, Tesseract OCR), compression (Ghostscript), and scientific validation.
-  - `entrypoints/`: Executable CLI drivers (`match_cache.py`, `scrape_pdfs.py`, `compress_pdfs.py`).
+  - `pdf/`: Analysis (PyPDF, Tesseract OCR) and scientific document validation (`validator.py`).
+  - `llm/`: Gemini Interactions API queue handlers and read-only PDF size/page guard (`pdf_limits.py`).
+  - `entrypoints/`: Executable CLI drivers (`match_cache.py`, `verify_pdfs.py`, `map_publisher.py`, `detect_duplicates.py`, `build_vectors.py`, `semantic_search.py`, `vector_worker.py`, `find_traps.py`).
 - **`src/`**: Next.js App Router codebase.
   - `lib/db.ts`: SQLite client database connection using `better-sqlite3`.
+  - `lib/pdf/`: Multi-tier quote matching, viewport geometry projection, and highlight adapters for `pdfjs-dist` proof highlighting.
+  - `lib/pdfish/`: Pure domain helpers for standalone PDFish queue CSV generation and query classification.
+  - `lib/pdf-optimization/`: Pure Node.js (`pdf-lib` + `sharp` + `pdfjs-dist` worker) non-destructive derivative optimizer and 4-gate structural validator.
   - `hooks/`: Custom React hooks for business logic and state (`useProjects.ts`, `usePapers.ts`, etc.).
   - `components/`: Reusable client UI components (`Sidebar.tsx`, `SettingsModal.tsx`).
   - `components/features/`: Modular single-responsibility views (`DashboardView.tsx`, `PaperDatabaseView.tsx`, `PipelineExecutionView.tsx`, `LLMOperationsCenter.tsx`, etc.).
@@ -28,20 +31,21 @@ This document serves as the comprehensive blueprint for the local **SLR IDE** de
 
 ## 2. Structural Layering & Data Flow
 
-SLR IDE decoupling follows a clean, event-driven pattern to separate heavy Selenium processes from Next.js web contexts:
+SLR IDE decoupling separates heavy Python local cache/vector/LLM processes and optional standalone PDFish server calls from Next.js web UI contexts:
 
 ```mermaid
 graph TD
     A[React Client View] -->|Fetch REST API| B[Next.js API Routes]
     B -->|SQL Queries| C[SQLite Database - slr.db]
     B -->|Child Process Spawn| D[Python Virtualenv - venv]
-    D -->|Execute Entrypoints| E[match_cache.py / scrape_pdfs.py]
-    D -->|Execute Semantic Screening| L[llm_screening.py]
+    D -->|Execute Entrypoints| E[match_cache.py / verify_pdfs.py]
+    D -->|Execute Semantic Screening| L[llm/main.py]
     E -->|JSON Output to Stdout| B
     L -->|SSE Stream Output| B
     B -->|SSE / ReadableStream Stream| A
     E -->|Write Local PDFs| F[pdf_library/]
-    B -->|Rclone CLI Sync| G[Cloud Storage Google Drive / OneDrive]
+    B -->|REST Queue & Verified PDFs| P[Optional PDFish Server :5000]
+    B -->|Verbatim Stage & Rclone CLI Sync| G[Cloud Storage Google Drive / OneDrive]
     L -->|Extract Semantic JSON| C
 ```
 
@@ -50,7 +54,8 @@ graph TD
 *   Key database tables are maintained:
     - `papers`: holds systematic literature review paper metadata, local PDF status, parent paper reference `Parent_Paper_ID` (for snowballing chaining), citation count, and duplicate checks (`is_duplicate`, `merged_into_id` for tracking data lineage). AI screening progress is tracked via `ai_stage` (integer stage watermark), `ai_decision` (include or exclude with embedded triggers), `ai_rationale`, `ai_quality_assessment`, and `ai_extracted_data`. Manual screening progress is tracked via `manual_stage`, `manual_decision` (superseding AI decisions), `manual_rationale`, `manual_quality_assessment`, and `manual_extracted_data`. Imported papers default to `IGNORED` local PDF status and are assigned a deterministic, unique `Paper_ID` (using `AuthorLastName_Year_TitleStart_Hash`).
     - `calibration_papers`: holds sandbox paper copies for inter-rater double-blind calibration, sharing the exact same columns as the `papers` table but adding pool scoping properties (`calibration_pool`, `calibration_tag`).
-    - `projects`: handles multi-project scope separation (manifesto, objective, questions, quality definition, exclusion criteria, calibration pool distributions, custom destination path, project-level cloud provider, project-level Rclone remote name, custom pool tagging configurations `pool_tags` stored as JSON, and `llm_config` containing model parameter mappings: provider, model_id, temperature, max_tokens, top_p, top_k).
+    - `projects`: handles multi-project scope separation (manifesto, objective, questions, quality definition, exclusion criteria, calibration pool distributions, custom destination path, project-level cloud provider, project-level Rclone remote name, optional per-project PDF limit overrides `pdf_max_size_mb` and `pdf_max_pages`, custom pool tagging configurations `pool_tags` stored as JSON, and `llm_config` containing model parameter mappings: provider, model_id, temperature, max_tokens, top_p, top_k).
+    - `pdf_file_derivatives`: tracks non-destructive oversized-PDF derivatives generated in `pdf_library/derived/<project_id>/`, storing `original_sha256`, `derived_sha256`, `target_max_bytes`, structural equality gate telemetry (`validation_json`), and human `CONFIRMED` / `REJECTED` approval status.
     - `configs`: stores global system configuration settings (rclone remote, executable binary paths, proxies).
     - `prompt_templates`: stores global and project-specific prompt definitions with columns `id`, `project_id` (NULL for global templates), `name`, `description`, `prompt_type` (pipeline stage classification: `fast_filter`, `gatekeeper`, `scientist`, `miner`, `umbrellanizer`), `system_instruction`, `user_template`, `response_schema` (standardized stage JSON schema), `llm_config`, and `is_active` status.
     - `llm_pricing`: stores global model token pricing definitions (`input_token_price`, `output_token_price`, `thinking_token_price`, `batch_discount`) for cost estimation and budget tracking.
@@ -62,22 +67,17 @@ graph TD
     - `llm_audit_log`: maintains an immutable FAIR interaction ledger of all prompt runs, model telemetry, and raw LLM responses.
 *   Papers and prompt templates are scoped to specific projects via the `Project_ID` foreign key column.
 
-### 2.2 Decoupled Python Scraper (CGI Pattern)
-*   To bypass complex Node.js multi-threading limitations during heavy browser automation, Selenium browser scraping and cache matching are delegated to a standalone Python environment (`venv/`).
-*   Next.js API endpoints spawn these scripts as subprocesses using the local virtual environment's executable via `python -m python_engine.entrypoints.*` syntax.
-*   The Python processes write progress events as JSON lines to standard output (`stdout`), which Next.js captures and pipes directly to the client via `ReadableStream` chunk responses.
-*   **Active Project Scoping**: Python scripts only query papers belonging to the active project where `Local_PDF_Status = 'MISSING'`. Both matching and scraping entrypoints accept an optional `--paper <Paper_ID>` CLI argument to isolate matching or scraping to a single targeted paper.
-*   **Map Publisher Pipeline**: Runs in the background (using `map_publisher.py` entrypoint) to normalize and map paper publishers. It processes raw strings through a three-step flow: (1) Fast Path regex-based local normalization, (2) Slow Path API fallback to Crossref works API (`https://api.crossref.org/works/{DOI}`) for niche publishers, and (3) Final filter using the local heuristics again to guarantee pristine database entries (e.g. converting `"Elsevier B.V."` cleanly to `"Elsevier"`). Mapped strings are persisted to the paper's `Publisher` column, while original strings are preserved in the `Original_Publisher` column.
-*   **Single-Paper PDF Acquisition**: Spawns cache matcher and scraper sequentially for a single paper, streaming console outputs to a real-time terminal widget. Integrates with `/api/pdf/batch/resume` and `/api/pdf/batch/cancel` to handle proxy logins and process cancellations.
-*   **Shared Raw & Cache Matching**: Raw cache matched files are kept intact in the global `pdf_library/cached/` directory without deleting or moving them, allowing multiple projects to reuse the same cached PDFs. Downloaded PDFs are saved in the global `pdf_library/raw/` folder.
-*   **Proxy Authentication Wait / Resume**: To support proxy logins, the browser is forced to headed mode. The scraper navigates to `SCRAPER_PROXY_BASE_URL` first and pauses by blocking on `sys.stdin.readline()`, sending a `waiting_login` event. Users log in and click **Resume Download** in the UI, which calls `/api/pdf/batch/resume` POST to write a newline (`\n`) to the child process stdin, resuming downloads.
-*   **Aborted Connection Termination**: If a user cancels downloading in the UI, Next.js calls the `/api/pdf/batch/cancel` POST endpoint, which issues recursive taskkills (`taskkill` on Windows or `SIGKILL` on Unix) to safely terminate all child subprocesses.
+### 2.2 Decoupled Python Cache/Verification Engine & Standalone PDFish Integration
+*   **Local Cache Matching & Verification**: Next.js API endpoints spawn Python subprocesses (`match_cache.py`, `verify_pdfs.py`, `map_publisher.py`) using the local virtual environment via `python -m python_engine.entrypoints.*` and stream NDJSON progress to the client.
+*   **Active Project Scoping**: Scripts filter strictly to the resolved `Project_ID` and support single-paper targeting (`--paper <Paper_ID>`).
+*   **Map Publisher Pipeline**: Runs `map_publisher.py` with local regex heuristics and Crossref API fallback (`Publisher` vs `Original_Publisher`).
+*   **Standalone PDFish Server Integration (`/api/pdfish/*` & `/api/pdf/single`)**: Legacy embedded Selenium/Ghostscript retrieval has been removed. Missing-PDF DOI queues are pushed to or exported as RFC 4180 CSV for an independently run **PDFish** server (`http://localhost:5000` by default), queried in 500-ID chunks, and imported atomically into `pdf_library/raw/<Paper_ID>.pdf` after verifying the 5-byte `%PDF-` magic header and SHA-256 digest.
+*   **Interactive PDF Proof Highlighting**: [PdfPreview.tsx](src/components/features/modals/paper-details/PdfPreview.tsx) renders PDFs via `pdfjs-dist` (`PdfCanvasViewer.tsx`) backed by `/api/pdfjs/worker` and byte-range streaming `/api/pdf/serve`, projecting multi-tier quote matches onto page overlays with strict blind-mode AI suppression in adjudication/assignment views.
 
-### 2.3 Cloud Syncing & Compression via Rclone
-*   Synchronization copies matched and downloaded PDFs from the global `pdf_library/cached/` and `pdf_library/raw/` folders to project-specific target folders in `pdf_library/repo/<folder_name>/`.
-*   **Integrated Compression**: A toggle checkbox in the UI determines whether Ghostscript is invoked before sync. If enabled, PDFs are compressed to `pdf_library/repo/<folder_name>/<Paper_ID>.pdf` using Ghostscript (falling back to direct copy on failure/missing tool). If disabled, papers are directly copied to the repo folder.
-*   **Cloud Storage Destination isolation**: Sync destinations and cloud providers are resolved at the project level. Supporting both **Google Drive** and **Microsoft OneDrive**, the active provider (`cloud_provider`) and the specific remote name (`rclone_remote_name`) are configured per project. Rclone syncs the local directory `pdf_library/repo/<folder_name>/` to `${remote}:${gdrive_dest_path}/${folder_name}/` on the active cloud provider, isolating different projects' uploaded assets.
-*   Upon sync completion, public shareable cloud storage links are generated using `rclone link <remote>:<gdrive_dest_path>/<folder_name>/<Paper_ID>.pdf` and saved back into the paper's `PDF_Link` column in SQLite, and status is updated to `SYNCED`.
+### 2.3 Verbatim Cloud Staging & Configurable Oversized-PDF Prep
+*   **Verbatim Repository Staging (`repo-stager.ts`)**: Blanket Ghostscript compression has been removed to prevent corrupting PDFs. Before `rclone` cloud sync, `stageProjectRepoPdfs()` verifies `%PDF-` headers and copies verified originals verbatim into `pdf_library/repo/<folder_name>/`.
+*   **Configurable Oversized-PDF Preparation (`oversized-pdf-service.ts`, `OversizedPdfPrepModal.tsx`)**: Global defaults (`PDF_MAX_SIZE_MB = 50`, `PDF_MAX_PAGES = 1000` in Settings) plus optional per-project overrides (`pdf_max_size_mb`, `pdf_max_pages`) govern LLM PDF uploads across both Node (`resolvePdfForLlmSend`) and Python (`pdf_limits.py`). Oversized files are never modified in place; users prepare validated non-destructive derivatives (`pdf-lib` lossless pass + selective `sharp` image downsampling) gated by 4 structural equality checks and side-by-side preview approval.
+*   **Cloud Storage Destination Isolation**: Rclone syncs `pdf_library/repo/<folder_name>/` to `${remote}:${gdrive_dest_path}/${folder_name}/` for Google Drive or OneDrive, generating shareable links back into `papers.PDF_Link` and updating status to `SYNCED`.
 
 ### 2.4 Pre-Calibration & Inter-Rater Ingestion & Adjudication Workflow
 *   **Calibration Pools & Dynamic Tagging**: Papers are partitioned into independent pools (`pool_a`, `pool_b`, `pool_c`) inside the database (`calibration_pool` column). Dynamic custom classification tags (`calibration_tag` in `papers`) can be defined per pool as part of the project configuration (`pool_tags` in `projects`).
@@ -183,12 +183,12 @@ To support smart PDF vector-matching and advanced semantic discovery within the 
 *   **Strict LLM Config Adherence**: All LLM calls dynamically extract pacing (`concurrency`, `request_delay`), model specs (`model_id`, `temperature`, `max_tokens`, `top_p`, `top_k`, `thinking_level`, `execution_mode`), and timeout settings directly from the prompt template's `llm_config`.
 
 ### 2.10 File-Based Network Configuration & Multi-Interface Listening Architecture
-*   **Purpose**: Enable seamless host interface binding (`0.0.0.0` for all LAN/Wi-Fi network interfaces or `127.0.0.1` for local isolation) and custom port management across SLR-IDE, Inter-Rater, SLR-Viewer, and Worker Server.
+*   **Purpose**: Enable seamless host interface binding (`0.0.0.0` for all LAN/Wi-Fi network interfaces or `127.0.0.1` for local isolation) and custom port management across SLR-IDE, Inter-Rater, and SLR-Viewer.
 *   **Configuration Hierarchy**:
     1. `slr-magic.config.json` / `slr.config.json` in workspace root.
     2. `.env.local` / `.env` in root or `slr-ide`.
-    3. System Environment Variables (`HOSTNAME`, `PORT`, `SLR_IDE_HOST`, `SLR_IDE_PORT`, `INTER_RATER_HOST`, `INTER_RATER_PORT`, `SLR_VIEWER_HOST`, `SLR_VIEWER_PORT`, `WORKER_SERVER_HOST`, `WORKER_SERVER_PORT`).
-    4. Safe Default: `host: "0.0.0.0"`, `port: 3000` (SLR-IDE), `3001` (Inter-Rater), `3002` (SLR-Viewer), `7291` (Worker Server).
+    3. System Environment Variables (`HOSTNAME`, `PORT`, `SLR_IDE_HOST`, `SLR_IDE_PORT`, `INTER_RATER_HOST`, `INTER_RATER_PORT`, `SLR_VIEWER_HOST`, `SLR_VIEWER_PORT`).
+    4. Safe Default: `host: "0.0.0.0"`, `port: 3000` (SLR-IDE), `3001` (Inter-Rater), `3002` (SLR-Viewer). Standalone external PDFish defaults to port `5000`; legacy `worker_server` (`7291`) entries in existing config files are tolerated read-only.
 *   **Components & Integration**:
     - `src/lib/network-config.ts`: Universal loader and IPv4 discovery engine.
     - `scripts/dev.mjs` & `scripts/start.mjs`: Startup launchers passing `--hostname` and `--port` to Next.js CLI with formatted LAN URL output.

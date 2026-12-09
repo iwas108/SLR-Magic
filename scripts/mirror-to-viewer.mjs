@@ -33,7 +33,7 @@ function copyFile(src, dest) {
 }
 
 // Helper to recursively copy a directory
-function copyDir(srcDir, destDir) {
+function copyDir(srcDir, destDir, excludeNames = []) {
   if (!fs.existsSync(srcDir)) {
     console.warn(`⚠️ Source directory not found: ${srcDir}`);
     return;
@@ -44,11 +44,14 @@ function copyDir(srcDir, destDir) {
 
   const entries = fs.readdirSync(srcDir, { withFileTypes: true });
   for (const entry of entries) {
+    if (excludeNames.includes(entry.name)) {
+      continue;
+    }
     const srcPath = path.join(srcDir, entry.name);
     const destPath = path.join(destDir, entry.name);
 
     if (entry.isDirectory()) {
-      copyDir(srcPath, destPath);
+      copyDir(srcPath, destPath, excludeNames);
     } else if (entry.isFile()) {
       fs.copyFileSync(srcPath, destPath);
       console.log(`  ✓ Mirrored: ${path.relative(rootDir, srcPath)} -> ${path.relative(rootDir, destPath)}`);
@@ -107,6 +110,23 @@ console.log('\n[3/5] Mirroring Visualizer Module...');
 copyDir(
   path.join(ideDir, 'src/components/features/modals/visualizer'),
   path.join(viewerDir, 'src/components/final-cohort/visualizer')
+);
+
+console.log('\n[3b/6] Mirroring PDF Proof-Highlighting Engine, Hooks & Viewer...');
+copyDir(
+  path.join(ideDir, 'src/lib/pdf'),
+  path.join(viewerDir, 'src/lib/pdf'),
+  ['__tests__']
+);
+copyDir(
+  path.join(ideDir, 'src/hooks/pdf-viewer'),
+  path.join(viewerDir, 'src/hooks/pdf-viewer'),
+  []
+);
+copyDir(
+  path.join(ideDir, 'src/components/features/pdf-viewer'),
+  path.join(viewerDir, 'src/components/features/pdf-viewer'),
+  ['pdfjs-runtime.ts']
 );
 
 // 4. Mirror Modals

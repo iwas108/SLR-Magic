@@ -1,12 +1,13 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { 
   Lock, KeyRound, Key, RefreshCw, Loader, AlertTriangle, ShieldCheck, 
-  BookOpen, Terminal, Database, Play, Pause, XCircle, ChevronRight, ChevronDown, Save, Eye, EyeOff, Trash2, Plus, Info, X, Sparkles, SlidersHorizontal
+  BookOpen, Terminal, Database, Play, Pause, XCircle, ChevronRight, ChevronDown, Save, Eye, EyeOff, Trash2, Plus, Info, X, Sparkles, SlidersHorizontal, FileWarning
 } from 'lucide-react';
 import { useSseStream } from '@/hooks/useSseStream';
 import LLMAuditLogView from './LLMAuditLogView';
+import OversizedPdfPrepModal from './modals/OversizedPdfPrepModal';
 import { subscribeSyncChannel, broadcastSync } from '@/lib/sync-utils';
 import { useGlobalPipelineLock } from '@/hooks/useGlobalPipelineLock';
 import PromptLibraryView from './PromptLibraryView';
@@ -96,6 +97,41 @@ export default function GlobalLLMSettingsView({
     preSelectedPaperIds && preSelectedPaperIds.length > 0 ? 'operations' : 'settings'
   );
   const [loading, setLoading] = useState(true);
+  const [isOversizedModalOpen, setIsOversizedModalOpen] = useState(false);
+  const [oversizedPendingCount, setOversizedPendingCount] = useState(0);
+
+  const loadOversizedCount = useCallback(async () => {
+    const pid = activeProject?.id;
+    if (!pid) {
+      setOversizedPendingCount(0);
+      return;
+    }
+    try {
+      const res = await fetch(`/api/pdf/oversized?projectId=${encodeURIComponent(pid)}`);
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setOversizedPendingCount(Number(data.pendingCount ?? 0));
+      }
+    } catch {
+      // ignore transient error
+    }
+  }, [activeProject?.id]);
+
+  const loadOversizedCountRef = useRef(loadOversizedCount);
+  loadOversizedCountRef.current = loadOversizedCount;
+
+  useEffect(() => {
+    loadOversizedCount();
+  }, [loadOversizedCount]);
+
+  useEffect(() => {
+    const unsubscribe = subscribeSyncChannel((syncType) => {
+      if (syncType === 'SYNC_PAPERS' || syncType === 'SYNC_PROJECTS') {
+        loadOversizedCountRef.current();
+      }
+    });
+    return unsubscribe;
+  }, []);
 
   const { isLocked, forceUnlock } = useGlobalPipelineLock();
 
@@ -745,6 +781,23 @@ export default function GlobalLLMSettingsView({
           <Database className="w-3.5 h-3.5" />
           <span>Audit Trail</span>
         </button>
+
+        {activeProject?.id && (
+          <button
+            type="button"
+            onClick={() => setIsOversizedModalOpen(true)}
+            className="ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border/80 bg-card/60 hover:bg-card text-foreground font-semibold transition-all text-[11px]"
+            title="Inspect and prepare non-destructive derivatives for oversized PDFs"
+          >
+            <FileWarning className="w-3.5 h-3.5 text-amber-500" />
+            <span>Oversized PDFs</span>
+            {oversizedPendingCount > 0 && (
+              <span className="px-1.5 py-0.2 rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-400 font-mono text-[10px]">
+                {oversizedPendingCount}
+              </span>
+            )}
+          </button>
+        )}
       </div>
 
       {/* Tab Panels content */}
@@ -1853,6 +1906,16 @@ export default function GlobalLLMSettingsView({
 
 
       </div>
+
+      {activeProject?.id && (
+        <OversizedPdfPrepModal
+          isOpen={isOversizedModalOpen}
+          projectId={String(activeProject.id)}
+          onClose={() => setIsOversizedModalOpen(false)}
+          showToast={(msg, type = 'info') => showToast?.(msg, type)}
+          onChanged={loadOversizedCount}
+        />
+      )}
     </div>
   );
 }

@@ -14,15 +14,14 @@ export async function POST(req: Request) {
       });
     }
 
-    let body: any = { steps: ['scan', 'verify', 'scrape', 'sync'] };
+    let body: any = { steps: ['scan', 'verify', 'sync'] };
     try {
       body = await req.json();
     } catch (e) {
       // ignore
     }
 
-    const steps = body.steps || ['scan', 'verify', 'scrape', 'sync'];
-    const compress = getConfig('PDF_COMPRESSION_ENABLED', 'false') === 'true';
+    const steps = body.steps || ['scan', 'verify', 'sync'];
     const forceUpdate = body.force_update === true;
 
     // Auto-update IGNORED papers with valid DOIs, stage > 0, and screening decision 'Include' to MISSING so the pipeline captures them
@@ -47,7 +46,7 @@ export async function POST(req: Request) {
     batchStateTracker.resetBatchState(steps, forceUpdate);
 
     pipelineLock.acquire();
-    runBackgroundExecution(steps, compress, forceUpdate);
+    runBackgroundExecution(steps, forceUpdate, activeProjectId);
 
     return streamManager.createEventStream(() => batchStateTracker.getState());
   } catch (error: any) {
@@ -69,7 +68,6 @@ export async function GET(req: Request) {
   const batchState = batchStateTracker.getState();
   return NextResponse.json({
     isExecuting: batchState.isExecuting,
-    isWaitingLogin: batchState.isWaitingLogin,
     steps: batchState.steps,
     forceUpdate: batchState.forceUpdate,
     currentStep: batchState.currentStep,

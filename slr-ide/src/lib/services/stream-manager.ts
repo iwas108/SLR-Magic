@@ -16,7 +16,6 @@ export class StreamManager {
           const restoreMsg = {
             event: 'restore',
             isExecuting: state.isExecuting,
-            isWaitingLogin: state.isWaitingLogin,
             steps: state.steps,
             forceUpdate: state.forceUpdate,
             currentStep: state.currentStep,

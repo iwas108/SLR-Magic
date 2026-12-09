@@ -3,11 +3,13 @@ import path from 'path';
 import fs from 'fs';
 import db, { getConfig, PROJECT_ROOT } from '@/lib/db';
 import { getPythonExecutablePath } from '@/lib/services/python-path';
+import { validatePdfishBaseUrl } from '@/lib/pdfish/pdfish-grouping';
+import { pdfishClient } from '@/lib/services/pdfish-client';
+import { getPdfishSettings, importSinglePaperFromPdfish } from '@/lib/services/pdfish-service';
 import { NextResponse } from 'next/server';
 
 interface GlobalBatchState {
   isExecuting: boolean;
-  isWaitingLogin: boolean;
   steps: string[];
   currentStep: string | null;
   stepStartTime: number | null;
@@ -36,7 +38,6 @@ export async function POST(request: Request) {
   if (!globalState.batchState) {
     globalState.batchState = {
       isExecuting: false,
-      isWaitingLogin: false,
       steps: [],
       currentStep: null,
       stepStartTime: null,
@@ -89,7 +90,6 @@ export async function POST(request: Request) {
     // Initialize global state for this single-run
     batchState.isExecuting = true;
     batchState.cancelRequested = false;
-    batchState.isWaitingLogin = false;
     batchState.logs = [];
     batchState.progress = 0;
     batchState.currentStep = 'scan';
@@ -113,12 +113,12 @@ export async function POST(request: Request) {
 
     const pythonExe = getPythonExecutablePath();
     const cacheMatcherModule = 'python_engine.entrypoints.match_cache';
-    const scraperModule = 'python_engine.entrypoints.scrape_pdfs';
 
     const encoder = new TextEncoder();
     
     const stream = new ReadableStream({
       async start(controller) {
+        try {
         const pushLog = (msg: string) => {
           batchState.logs.push(msg);
           if (batchState.logs.length > 500) batchState.logs.shift();
@@ -238,84 +238,78 @@ export async function POST(request: Request) {
           message: matched ? 'Cache match success!' : 'Cache match completed (no match found).'
         });
 
-        // 2. Run PDF Scraper if not matched and has DOI
+        // 2. Check PDFish server if not matched locally
         if (!matched && !batchState.cancelRequested) {
-          if (!paper.DOI || !paper.DOI.trim()) {
-            pushLog(`[WARNING]: Paper has no DOI. Cannot execute web scraping. Skipping...`);
-            db.prepare("UPDATE papers SET Local_PDF_Status = 'FAILED' WHERE Paper_ID = ? AND (Project_ID = ? OR CAST(Project_ID AS TEXT) = CAST(? AS TEXT))").run(paperId, resolvedProjectId, resolvedProjectId);
+          pushEvent({
+            event: 'step_start',
+            step: 'pdfish',
+            message: 'Checking PDFish server for verified PDF...',
+          });
+
+          const settings = getPdfishSettings(resolvedProjectId);
+          const urlRes = validatePdfishBaseUrl(settings.baseUrl);
+          if (!settings.enabled || !urlRes.ok) {
+            pushLog(
+              'PDFish integration is disabled or not configured. Enable it in Settings -> PDF Retrieval (PDFish).'
+            );
           } else {
-            pushEvent({
-              event: 'step_start',
-              step: 'scrape',
-              message: 'Starting Web Scraper crawler (Selenium)...'
+            const lookup = await pdfishClient.getRecord({
+              baseUrl: urlRes.url,
+              recordId: paperId,
+              batchId: settings.batchId || null,
             });
 
-            await new Promise<void>((resolve) => {
-              pushLog(`Spawning browser scraper for DOI: ${paper.DOI}...`);
-              const child = spawn(pythonExe, ['-u', '-m', scraperModule, '--project', resolvedProjectId, '--paper', paperId], { cwd: PROJECT_ROOT });
-              batchState.activeChild = child;
-
-              let buffer = '';
-              child.stdout.on('data', (data) => {
-                buffer += data.toString();
-                const lines = buffer.split('\n');
-                buffer = lines.pop() || '';
-                for (const line of lines) {
-                  if (!line.trim()) continue;
-                  try {
-                    const parsed = JSON.parse(line);
-                    if (parsed.event === 'waiting_login') {
-                      batchState.isWaitingLogin = true;
-                      batchState.statusText = parsed.message;
-                      pushEvent({ ...parsed, step: 'scrape' });
-                      pushLog(`[ACTION REQUIRED]: ${parsed.message}`);
-                    } else if (parsed.event === 'resume') {
-                      batchState.isWaitingLogin = false;
-                      pushEvent({ ...parsed, step: 'scrape' });
-                    } else if (parsed.event === 'paper_success') {
-                      batchState.pipelineStats.downloaded = 1;
-                      pushLog(`✓ Downloaded and saved PDF for ${paperId}.`);
-                      pushEvent({ ...parsed, step: 'scrape' });
-                    } else if (parsed.event === 'paper_fail') {
-                      batchState.pipelineStats.failed = 1;
-                      pushLog(`✗ Download failed: ${parsed.error}`);
-                      pushEvent({ ...parsed, step: 'scrape' });
-                    } else if (parsed.event === 'log') {
-                      pushLog(parsed.message);
-                    } else if (parsed.event === 'sleep') {
-                      pushLog(`Rate limit delay: sleeping for ${parsed.duration}s...`);
-                    } else {
-                      pushEvent({ ...parsed, step: 'scrape' });
-                    }
-                  } catch {
-                    pushLog(line);
-                  }
-                }
+            if (lookup.status === 'FOUND' && lookup.record?.isValid) {
+              const imported = await importSinglePaperFromPdfish({
+                projectId: resolvedProjectId,
+                paperId,
+                batchId: settings.batchId || null,
+                baseUrl: urlRes.url,
+                expectedSha256: lookup.record.sha256 ?? null,
+                retrievalStatus: lookup.record.retrievalStatus ?? null,
               });
-
-              child.stderr.on('data', (data) => {
-                pushLog(`[Scraper stderr]: ${data.toString()}`);
-              });
-
-              child.on('close', (code) => {
-                if (buffer.trim()) {
-                  pushLog(buffer.trim());
-                }
-                resolve();
-              });
-
-              child.on('error', (err) => {
-                pushLog(`Scraper Error: ${err.message}`);
-                resolve();
-              });
-            });
-
-            pushEvent({
-              event: 'step_complete',
-              step: 'scrape',
-              message: 'Web scraper completed.'
-            });
+              if (imported.status === 'imported' && imported.localStatus && imported.localPath) {
+                db.prepare(
+                  `UPDATE calibration_papers
+                   SET Local_PDF_Status = ?, Local_PDF_Path = ?
+                   WHERE Paper_ID = ? AND (Project_ID = ? OR CAST(Project_ID AS TEXT) = CAST(? AS TEXT))`
+                ).run(imported.localStatus, imported.localPath, paperId, resolvedProjectId, resolvedProjectId);
+                batchState.pipelineStats.downloaded = 1;
+                pushLog(`✓ Imported verified PDF from PDFish for ${paperId} (${imported.localStatus}).`);
+                pushEvent({
+                  event: 'paper_success',
+                  step: 'pdfish',
+                  paper_id: paperId,
+                  message: `Imported verified PDF from PDFish (${imported.localStatus}).`,
+                });
+              } else {
+                batchState.pipelineStats.failed = 1;
+                pushLog(`✗ PDFish import failed for ${paperId}: ${imported.error || 'Unknown error'}`);
+                pushEvent({
+                  event: 'paper_fail',
+                  step: 'pdfish',
+                  paper_id: paperId,
+                  error: imported.error || 'Import failed',
+                });
+              }
+            } else if (lookup.status === 'FOUND' && lookup.record && !lookup.record.isValid) {
+              pushLog(
+                `PDFish status for ${paperId} is '${lookup.record.retrievalStatus ?? 'INVALID'}' (${lookup.record.validityReason || 'not ready'}). Open PDFish to finish retrieval or review.`
+              );
+            } else if (lookup.status === 'NOT_FOUND') {
+              pushLog(
+                `${paperId} was not found in PDFish. Push your missing-PDF queue to PDFish in Pipeline Execution -> Data Acquisition, retrieve authorized full texts there, then import.`
+              );
+            } else {
+              pushLog(`Could not reach PDFish (${lookup.reason}). Ensure the PDFish server is running at ${urlRes.url}.`);
+            }
           }
+
+          pushEvent({
+            event: 'step_complete',
+            step: 'pdfish',
+            message: 'PDFish lookup completed.',
+          });
         }
 
         // On-disk self-healing check in case file was saved/moved
@@ -343,15 +337,17 @@ export async function POST(request: Request) {
           batchState.progress = 100;
           pushEvent({ event: 'complete', message: 'PDF acquired successfully!', isTerminal: true });
         } else {
-          pushEvent({ event: 'error', message: 'Failed to acquire PDF.', isTerminal: true });
+          pushEvent({ event: 'error', message: 'PDF not yet available locally or in PDFish.', isTerminal: true });
         }
-
-        // Reset execution state
-        batchState.isExecuting = false;
-        batchState.activeChild = null;
-        batchState.isWaitingLogin = false;
-
-        controller.close();
+        } finally {
+          batchState.isExecuting = false;
+          batchState.activeChild = null;
+          try {
+            controller.close();
+          } catch {
+            // Stream already closed
+          }
+        }
       },
       cancel() {
         if (batchState.activeChild) {
@@ -372,7 +368,6 @@ export async function POST(request: Request) {
         }
         batchState.isExecuting = false;
         batchState.activeChild = null;
-        batchState.isWaitingLogin = false;
       }
     });
 
@@ -387,7 +382,6 @@ export async function POST(request: Request) {
   } catch (error: any) {
     batchState.isExecuting = false;
     batchState.activeChild = null;
-    batchState.isWaitingLogin = false;
     return NextResponse.json({ error: error.message || 'Internal server error' }, { status: 500 });
   }
 }

@@ -86,7 +86,6 @@ export default function ManualScreeningView({
     manualPdfIsRunning,
     manualPdfStatusText,
     manualPdfProgress,
-    manualPdfWaitingLogin,
     runSinglePaperPipeline,
     cancelSinglePaperPipeline,
     singlePipelineAbortControllerRef
@@ -169,7 +168,6 @@ export default function ManualScreeningView({
           manualPdfIsRunning={manualPdfIsRunning}
           manualPdfStatusText={manualPdfStatusText}
           manualPdfProgress={manualPdfProgress}
-          manualPdfWaitingLogin={manualPdfWaitingLogin}
           runSinglePaperPipeline={runSinglePaperPipeline}
           cancelSinglePaperPipeline={cancelSinglePaperPipeline}
           singlePipelineAbortControllerRef={singlePipelineAbortControllerRef}

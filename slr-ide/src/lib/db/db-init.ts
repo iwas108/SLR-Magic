@@ -530,6 +530,32 @@ export function initializeDatabase(db: Database.Database): void {
 
     CREATE INDEX IF NOT EXISTS idx_pal_project ON prompt_audit_ledger(project_id);
 
+    CREATE TABLE IF NOT EXISTS pdf_file_derivatives (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      paper_id TEXT NOT NULL,
+      original_rel_path TEXT NOT NULL,
+      original_sha256 TEXT NOT NULL,
+      derived_sha256 TEXT,
+      derived_rel_path TEXT,
+      original_size_bytes INTEGER NOT NULL,
+      derived_size_bytes INTEGER,
+      page_count INTEGER NOT NULL,
+      method TEXT NOT NULL,
+      ladder_rung TEXT,
+      target_max_bytes INTEGER NOT NULL,
+      params_json TEXT NOT NULL DEFAULT '{}',
+      tool_versions_json TEXT NOT NULL DEFAULT '{}',
+      validation_json TEXT NOT NULL DEFAULT '{}',
+      status TEXT NOT NULL,
+      confirmed_by TEXT,
+      confirmed_at TEXT,
+      rejection_reason TEXT,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_pdf_derivatives_project_paper
+      ON pdf_file_derivatives (project_id, paper_id, created_at DESC);
+
     CREATE TABLE IF NOT EXISTS prompt_benchmark_runs (
       id TEXT PRIMARY KEY,
       project_id TEXT NOT NULL,
@@ -1114,6 +1140,8 @@ export function initializeDatabase(db: Database.Database): void {
     safeAddColumn('projects', 'gdrive_dest_path', "TEXT DEFAULT 'SLR_Magic/PDFs'");
     safeAddColumn('projects', 'cloud_provider', "TEXT DEFAULT 'gdrive'");
     safeAddColumn('projects', 'rclone_remote_name', 'TEXT');
+    safeAddColumn('projects', 'pdf_max_size_mb', 'REAL DEFAULT NULL');
+    safeAddColumn('projects', 'pdf_max_pages', 'INTEGER DEFAULT NULL');
 
     safeAddColumn('papers', 'Project_ID', 'TEXT');
     safeAddColumn('papers', 'Parent_Paper_ID', 'TEXT');
@@ -1221,19 +1249,19 @@ export function initializeDatabase(db: Database.Database): void {
   // 3. IDEMPOTENT DEFAULT SEEDINGS & CLEANUP
   // ─────────────────────────────────────────────────────────────────────────
 
-  // Seed default remote worker configs if missing
+  // Seed default PDFish & PDF verification configs if missing
   try {
     db.prepare(`
       INSERT OR IGNORE INTO configs (key, value)
       VALUES 
-        ('REMOTE_WORKER_BATCH_SIZE', '10'),
-        ('REMOTE_WORKER_LOCAL_SCRAPER_ENABLED', 'true'),
+        ('PDFISH_ENABLED', 'true'),
+        ('PDFISH_BASE_URL', 'http://localhost:5000'),
         ('PDF_VERIFY_MIN_SIZE_KB', '55'),
-        ('PDF_COMPRESSION_EMBED_ALL_FONTS', 'true'),
-        ('PDF_COMPRESSION_SUBSET_FONTS', 'true')
+        ('PDF_MAX_SIZE_MB', '50'),
+        ('PDF_MAX_PAGES', '1000')
     `).run();
   } catch (e) {
-    console.error("Failed to seed default remote worker configs:", e);
+    console.error("Failed to seed default PDFish & PDF verification configs:", e);
   }
 
   // Seed LLM pricing default entries for active Gemini models if empty

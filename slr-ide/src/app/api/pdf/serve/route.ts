@@ -1,7 +1,39 @@
-import { NextResponse } from 'next/server';
-import fs from 'fs';
-import path from 'path';
+import fs from 'node:fs';
+import path from 'node:path';
+import { Readable } from 'node:stream';
 import { PROJECT_ROOT } from '@/lib/db';
+
+function parseSingleByteRange(
+  rangeHeader: string,
+  fileSize: number
+): { start: number; end: number } | 'INVALID' {
+  const match = /^bytes=(\d*)-(\d*)$/i.exec(rangeHeader.trim());
+  if (!match) return 'INVALID';
+
+  const [, rawStart, rawEnd] = match;
+  if (!rawStart && !rawEnd) return 'INVALID';
+
+  if (!rawStart && rawEnd) {
+    const suffixLength = Number.parseInt(rawEnd, 10);
+    if (!Number.isFinite(suffixLength) || suffixLength <= 0) return 'INVALID';
+    const start = Math.max(0, fileSize - suffixLength);
+    return { start, end: Math.max(start, fileSize - 1) };
+  }
+
+  const start = Number.parseInt(rawStart, 10);
+  const end = rawEnd ? Number.parseInt(rawEnd, 10) : fileSize - 1;
+  if (
+    !Number.isFinite(start) ||
+    !Number.isFinite(end) ||
+    start < 0 ||
+    start >= fileSize ||
+    end < start
+  ) {
+    return 'INVALID';
+  }
+
+  return { start, end: Math.min(end, fileSize - 1) };
+}
 
 export async function GET(request: Request) {
   try {
@@ -30,8 +62,10 @@ export async function GET(request: Request) {
 
     // Ensure the path is within PROJECT_ROOT and is inside pdf_library
     const relativeToCwd = path.relative(/*turbopackIgnore: true*/ PROJECT_ROOT, fullPath);
-    const isSafe = !relativeToCwd.startsWith('..') && !path.isAbsolute(relativeToCwd) &&
-      (relativeToCwd.startsWith('pdf_library'));
+    const isSafe =
+      !relativeToCwd.startsWith('..') &&
+      !path.isAbsolute(relativeToCwd) &&
+      relativeToCwd.startsWith('pdf_library');
 
     if (!isSafe) {
       return new Response('Forbidden: Access is denied', { status: 403 });
@@ -65,14 +99,48 @@ export async function GET(request: Request) {
       return new Response('File not found', { status: 404 });
     }
 
-    const fileBuffer = fs.readFileSync(fullPath);
-    return new Response(fileBuffer, {
+    const stat = fs.statSync(fullPath);
+    const fileSize = stat.size;
+    const rangeHeader = request.headers.get('range');
+
+    if (rangeHeader && fileSize > 0) {
+      const parsed = parseSingleByteRange(rangeHeader, fileSize);
+      if (parsed === 'INVALID') {
+        return new Response('Range Not Satisfiable', {
+          status: 416,
+          headers: {
+            'Content-Range': `bytes */${fileSize}`,
+          },
+        });
+      }
+
+      const { start, end } = parsed;
+      const chunkLength = end - start + 1;
+      const webStream = Readable.toWeb(fs.createReadStream(fullPath, { start, end })) as ReadableStream;
+      return new Response(webStream, {
+        status: 206,
+        headers: {
+          'Content-Type': 'application/pdf',
+          'Content-Disposition': 'inline',
+          'Accept-Ranges': 'bytes',
+          'Content-Range': `bytes ${start}-${end}/${fileSize}`,
+          'Content-Length': String(chunkLength),
+        },
+      });
+    }
+
+    const webStream = Readable.toWeb(fs.createReadStream(fullPath)) as ReadableStream;
+    return new Response(webStream, {
+      status: 200,
       headers: {
         'Content-Type': 'application/pdf',
         'Content-Disposition': 'inline',
+        'Accept-Ranges': 'bytes',
+        'Content-Length': String(fileSize),
       },
     });
-  } catch (error: any) {
-    return new Response(error.message || 'Internal Server Error', { status: 500 });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Internal Server Error';
+    return new Response(message, { status: 500 });
   }
 }

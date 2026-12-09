@@ -1,9 +1,11 @@
-import React, { useState, useEffect } from 'react';
-import { Play, Minus, X, Database, BrainCircuit, UserCheck, Server, AlertTriangle } from 'lucide-react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { Play, FileWarning } from 'lucide-react';
 import GlobalLLMSettingsView from './GlobalLLMSettingsView';
 import PipelineProgressPanel from './dashboard/PipelineProgressPanel';
 import ManualScreeningView from './manual-screening/ManualScreeningView';
-import { RemoteWorkersView } from './remote-workers/RemoteWorkersView';
+import { PdfishSyncPanel } from './pdfish/PdfishSyncPanel';
+import OversizedPdfPrepModal from './modals/OversizedPdfPrepModal';
+import { subscribeSyncChannel } from '@/lib/sync-utils';
 import { useGlobalPipelineLock } from '@/hooks/useGlobalPipelineLock';
 
 interface PipelineExecutionViewProps {
@@ -26,15 +28,14 @@ interface PipelineExecutionViewProps {
     getTimeEstimates: () => { avgTime: string; timeLeft: string };
     indexingState: any;
     logEndRef: React.RefObject<HTMLDivElement | null>;
-    handleResumeOperation: () => void;
     handleCancelOperation: () => void;
     setOperationModal: React.Dispatch<React.SetStateAction<any>>;
   };
   manualScreeningHook: any;
   preSelectedPaperIds?: string[];
   setPreSelectedPaperIds?: React.Dispatch<React.SetStateAction<string[]>>;
-  activeSection?: 'acquisition' | 'llm' | 'manual' | 'workers';
-  onSectionChange?: (section: 'acquisition' | 'llm' | 'manual' | 'workers') => void;
+  activeSection?: 'acquisition' | 'llm' | 'manual';
+  onSectionChange?: (section: 'acquisition' | 'llm' | 'manual') => void;
 }
 
 export default function PipelineExecutionView({
@@ -60,7 +61,6 @@ export default function PipelineExecutionView({
     getTimeEstimates,
     indexingState,
     logEndRef,
-    handleResumeOperation,
     handleCancelOperation,
     setOperationModal
   } = pipelineHook;
@@ -69,11 +69,46 @@ export default function PipelineExecutionView({
   const cloudName = cloudProvider === 'onedrive' ? 'OneDrive' : 'Google Drive';
 
   const { isLocked, forceUnlock } = useGlobalPipelineLock();
+  const [isOversizedModalOpen, setIsOversizedModalOpen] = useState(false);
+  const [oversizedPendingCount, setOversizedPendingCount] = useState(0);
+
+  const loadOversizedCount = useCallback(async () => {
+    const pid = projectsHook.activeProjectId;
+    if (!pid) {
+      setOversizedPendingCount(0);
+      return;
+    }
+    try {
+      const res = await fetch(`/api/pdf/oversized?projectId=${encodeURIComponent(pid)}`);
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setOversizedPendingCount(Number(data.pendingCount ?? 0));
+      }
+    } catch {
+      // ignore transient error
+    }
+  }, [projectsHook.activeProjectId]);
+
+  const loadOversizedCountRef = useRef(loadOversizedCount);
+  loadOversizedCountRef.current = loadOversizedCount;
+
+  useEffect(() => {
+    loadOversizedCount();
+  }, [loadOversizedCount]);
+
+  useEffect(() => {
+    const unsubscribe = subscribeSyncChannel((syncType) => {
+      if (syncType === 'SYNC_PAPERS' || syncType === 'SYNC_PROJECTS') {
+        loadOversizedCountRef.current();
+      }
+    });
+    return unsubscribe;
+  }, []);
   
   // Disable triggering if locked by another pipeline
   const isScraperLocked = isLocked && !operationModal?.isExecuting;
 
-  const [activeTab, setActiveTab] = useState<'acquisition' | 'llm' | 'manual' | 'workers'>(
+  const [activeTab, setActiveTab] = useState<'acquisition' | 'llm' | 'manual'>(
     activeSection || (preSelectedPaperIds && preSelectedPaperIds.length > 0 ? 'llm' : 'acquisition')
   );
 
@@ -101,9 +136,6 @@ export default function PipelineExecutionView({
   } else if (currentStep === 'duplicate_scan') {
     statsFound = pipelineStats.matched;
     statsNotFound = 0;
-  } else if (currentStep === 'scrape') {
-    statsFound = pipelineStats.downloaded;
-    statsNotFound = pipelineStats.failed;
   } else if (currentStep === 'map_publisher') {
     statsFound = pipelineStats.current - pipelineStats.failed;
     statsNotFound = pipelineStats.failed;
@@ -161,17 +193,6 @@ export default function PipelineExecutionView({
                     <label className={`flex items-center gap-1.5 font-semibold transition-colors ${operationModal?.isExecuting || isScraperLocked ? 'text-muted-foreground/50 cursor-not-allowed opacity-50 select-none' : 'text-muted-foreground hover:text-foreground cursor-pointer'}`}>
                       <input
                         type="checkbox"
-                        checked={batchSteps?.scrape || false}
-                        disabled={operationModal?.isExecuting || isScraperLocked}
-                        onChange={(e) => setBatchSteps?.((prev: any) => ({ ...prev, scrape: e.target.checked }))}
-                        className={`rounded border-border text-primary focus:ring-primary w-3.5 h-3.5 ${operationModal?.isExecuting || isScraperLocked ? 'cursor-not-allowed' : 'cursor-pointer'}`}
-                      />
-                      PDF Retrieval Assistant
-                    </label>
-
-                    <label className={`flex items-center gap-1.5 font-semibold transition-colors ${operationModal?.isExecuting || isScraperLocked ? 'text-muted-foreground/50 cursor-not-allowed opacity-50 select-none' : 'text-muted-foreground hover:text-foreground cursor-pointer'}`}>
-                      <input
-                        type="checkbox"
                         checked={batchSteps?.map_publisher || false}
                         disabled={operationModal?.isExecuting || isScraperLocked}
                         onChange={(e) => setBatchSteps?.((prev: any) => ({ ...prev, map_publisher: e.target.checked }))}
@@ -212,6 +233,21 @@ export default function PipelineExecutionView({
                       </div>
                     )}
                     <button
+                      type="button"
+                      onClick={() => setIsOversizedModalOpen(true)}
+                      className="px-3 py-1.5 font-bold rounded-lg border border-border bg-background hover:bg-secondary text-foreground transition-all flex items-center gap-1.5 text-[10px] uppercase tracking-wide"
+                      title="Inspect and prepare non-destructive derivatives for oversized PDFs"
+                    >
+                      <FileWarning className="w-3.5 h-3.5 text-amber-500" />
+                      <span>Oversized PDFs</span>
+                      {oversizedPendingCount > 0 && (
+                        <span className="px-1.5 py-0.2 rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-400 font-mono text-[10px]">
+                          {oversizedPendingCount}
+                        </span>
+                      )}
+                    </button>
+
+                    <button
                       onClick={runBatchExecution}
                       disabled={operationModal?.isExecuting || isScraperLocked}
                       className={`px-3 py-1.5 font-bold rounded-lg shadow-md transition-all flex items-center gap-1.5 uppercase tracking-wide text-[10px] ${operationModal?.isExecuting || isScraperLocked ? 'bg-muted text-muted-foreground/50 border border-border/50 cursor-not-allowed opacity-50 shadow-none' : 'bg-primary text-primary-foreground hover:bg-primary/95 hover:shadow-lg'}`}
@@ -223,14 +259,14 @@ export default function PipelineExecutionView({
               </div>
             </div>
 
-            {batchSteps?.scrape && (
-              <div className="px-4 py-2.5 bg-amber-500/10 border-b border-amber-500/30 text-amber-800 dark:text-amber-300 text-[11px] flex items-start gap-2 shrink-0">
-                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
-                <span>
-                  Optional PDF Retrieval Assistant selected: use only for open-access works or content covered by your authorized institutional access. Prefer Match Cache or publisher TDM APIs first, keep delays conservative in PDF Retrieval Settings, respect publisher Terms of Service and library license limits, and cancel immediately if rate-limited or challenged.
-                </span>
-              </div>
-            )}
+            <PdfishSyncPanel
+              projectId={projectsHook.activeProjectId}
+              formatBytes={formatBytes}
+              showToast={showToast}
+              onImported={() => {
+                projectsHook.loadProjects();
+              }}
+            />
 
             <div className="flex-1 overflow-y-auto p-4">
                 {operationModal?.isOpen ? (
@@ -244,7 +280,6 @@ export default function PipelineExecutionView({
                     logEndRef={logEndRef}
                     formatBytes={formatBytes}
                     getTimeEstimates={getTimeEstimates}
-                    handleResumeOperation={handleResumeOperation}
                     handleCancelOperation={handleCancelOperation}
                     cloudName={cloudName}
                     isMinimizable={false}
@@ -280,13 +315,16 @@ export default function PipelineExecutionView({
             />
           </div>
         )}
-
-        {activeTab === 'workers' && (
-          <div className="h-full bg-card border border-border/60 rounded-xl shadow-sm p-6 overflow-y-auto">
-            <RemoteWorkersView isPipelineRunning={operationModal?.isExecuting} />
-          </div>
-        )}
       </div>
+
+      <OversizedPdfPrepModal
+        isOpen={isOversizedModalOpen}
+        projectId={projectsHook.activeProjectId}
+        onClose={() => setIsOversizedModalOpen(false)}
+        formatBytes={formatBytes}
+        showToast={showToast}
+        onChanged={loadOversizedCount}
+      />
     </div>
   );
 }

@@ -78,8 +78,7 @@ export default function Sidebar({ activeTab, setActiveTab, theme, setTheme, onOp
       children: [
         { id: 'pipeline-data-acquisition', label: 'Data Acquisition Pipeline' },
         { id: 'pipeline-llm-operations', label: 'LLM Operations Pipeline' },
-        { id: 'pipeline-manual-screening', label: 'Manual Screening Pipeline' },
-        { id: 'pipeline-remote-workers', label: 'Companion Nodes' }
+        { id: 'pipeline-manual-screening', label: 'Manual Screening Pipeline' }
       ]
     },
     {

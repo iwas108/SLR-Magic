@@ -218,6 +218,19 @@ export function purgeProjectZeroTrace(projectId: string, keepPdfZip: boolean = f
     }
   }
 
+  const safeProjectId = String(projectId).trim();
+  if (safeProjectId && !safeProjectId.includes('/') && !safeProjectId.includes('\\') && !safeProjectId.includes('..') && !safeProjectId.includes('\0')) {
+    const derivedRoot = path.resolve(PROJECT_ROOT, 'pdf_library', 'derived');
+    const projectDerivedDir = path.resolve(derivedRoot, safeProjectId);
+    if (projectDerivedDir.startsWith(derivedRoot + path.sep) && fs.existsSync(projectDerivedDir)) {
+      try {
+        fs.rmSync(projectDerivedDir, { recursive: true, force: true });
+      } catch (err) {
+        console.warn(`Failed to delete derived folder ${projectDerivedDir}:`, err);
+      }
+    }
+  }
+
   let activeProjectSwitched = false;
   let newActiveProjectId = '';
 
@@ -241,6 +254,8 @@ export function purgeProjectZeroTrace(projectId: string, keepPdfZip: boolean = f
     db.prepare('DELETE FROM llm_screening_records WHERE CAST(project_id AS TEXT) = CAST(? AS TEXT)').run(projectId);
     db.prepare('DELETE FROM llm_jobs WHERE CAST(project_id AS TEXT) = CAST(? AS TEXT)').run(projectId);
     db.prepare('DELETE FROM prompt_templates WHERE CAST(project_id AS TEXT) = CAST(? AS TEXT)').run(projectId);
+    db.prepare('DELETE FROM pdf_file_derivatives WHERE (project_id = ? OR CAST(project_id AS TEXT) = CAST(? AS TEXT))').run(projectId, projectId);
+    db.prepare('DELETE FROM configs WHERE key = ?').run(`PDFISH_BATCH_ID_${projectId}`);
     db.prepare('DELETE FROM papers WHERE CAST(Project_ID AS TEXT) = CAST(? AS TEXT)').run(projectId);
     db.prepare('DELETE FROM projects WHERE CAST(id AS TEXT) = CAST(? AS TEXT)').run(projectId);
 

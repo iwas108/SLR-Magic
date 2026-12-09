@@ -1,13 +1,19 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { 
   Check, X, FileText, ArrowRightLeft, ShieldAlert, 
   HelpCircle, CheckCircle2, ChevronRight, AlertCircle, Trash,
   Eye, Download, ExternalLink, LayoutDashboard, Loader2, Settings,
-  AlertTriangle, RefreshCw, Play, Terminal
+  AlertTriangle, RefreshCw, Play, Terminal, LocateFixed
 } from 'lucide-react';
 import { Paper, Project } from '@/types';
 import PdfPreview from '../modals/paper-details/PdfPreview';
 import { broadcastSync } from '@/lib/sync-utils';
+import {
+  buildStageDominantPaperHighlights,
+  buildSingleQuoteHighlight,
+  extractQuotedSpansFromRationale,
+  type PdfHighlightSpan,
+} from '@/lib/pdf/paper-highlight-adapter';
 
 interface ManualScreeningDetailViewProps {
   projects: Project[];
@@ -38,7 +44,6 @@ interface ManualScreeningDetailViewProps {
   manualPdfIsRunning: boolean;
   manualPdfStatusText: string;
   manualPdfProgress: number;
-  manualPdfWaitingLogin: boolean;
   runSinglePaperPipeline: (paperId: string) => Promise<void>;
   cancelSinglePaperPipeline: () => void;
   singlePipelineAbortControllerRef: React.MutableRefObject<AbortController | null>;
@@ -70,7 +75,6 @@ export default function ManualScreeningDetailView({
   manualPdfIsRunning,
   manualPdfStatusText,
   manualPdfProgress,
-  manualPdfWaitingLogin,
   runSinglePaperPipeline,
   cancelSinglePaperPipeline,
   singlePipelineAbortControllerRef,
@@ -79,6 +83,31 @@ export default function ManualScreeningDetailView({
   const resolvedProjectId = selectedPaper?.Project_ID || activeProjectId;
   const activeProj = projects.find(p => String(p.id) === String(resolvedProjectId)) || projects.find(p => String(p.id) === String(activeProjectId));
   const [activeDetailTab, setActiveDetailTab] = useState<'metadata' | 'pdf'>('metadata');
+  const [activeHighlight, setActiveHighlight] = useState<PdfHighlightSpan | null>(null);
+
+  useEffect(() => {
+    setActiveHighlight(null);
+  }, [selectedPaper?.Paper_ID]);
+
+  const paperHighlights = useMemo(
+    () => (selectedPaper ? buildStageDominantPaperHighlights(selectedPaper) : []),
+    [selectedPaper]
+  );
+
+  const handleLocateQuote = (quote: string, label: string, criterionCode?: string) => {
+    const span = buildSingleQuoteHighlight({ quote, label, criterionCode, source: 'ai' });
+    if (!span) return;
+    setActiveDetailTab('pdf');
+    setActiveHighlight(span);
+  };
+
+  const handleLocateRationale = (rationale: string, label: string, criterionCode?: string) => {
+    const quotedSpans = extractQuotedSpansFromRationale(rationale, criterionCode, label, 'ai');
+    const span = quotedSpans[0] ?? buildSingleQuoteHighlight({ quote: rationale, label, criterionCode, source: 'ai' });
+    if (!span) return;
+    setActiveDetailTab('pdf');
+    setActiveHighlight(span);
+  };
 
   const logEndRef = useRef<HTMLDivElement | null>(null);
 
@@ -407,7 +436,11 @@ export default function ManualScreeningDetailView({
         /* Full-Width PDF Viewer Tab View */
         <div className="flex-1 w-full min-h-[650px] h-[calc(100vh-200px)] bg-card border border-border rounded-xl overflow-hidden shadow-sm flex flex-col">
           {selectedPaper.Local_PDF_Path ? (
-            <PdfPreview localPdfPath={selectedPaper.Local_PDF_Path} />
+            <PdfPreview
+              localPdfPath={selectedPaper.Local_PDF_Path}
+              highlight={activeHighlight}
+              highlights={paperHighlights}
+            />
           ) : (
             <div className="p-6 select-none flex flex-col h-full justify-center">
               <div className={`flex flex-col items-center justify-center text-center py-6 ${manualPdfIsRunning ? 'border-b border-border/40 pb-6 shrink-0' : 'flex-1'}`}>
@@ -440,18 +473,6 @@ export default function ManualScreeningDetailView({
                       className="px-4 py-2.5 border border-border text-xs font-bold uppercase rounded-xl hover:bg-secondary text-foreground transition-colors shrink-0 cursor-pointer"
                     >
                       Cancel
-                    </button>
-                  )}
-
-                  {manualPdfIsRunning && manualPdfWaitingLogin && (
-                    <button
-                      onClick={async () => {
-                        await fetch('/api/pdf/batch/resume', { method: 'POST' });
-                      }}
-                      className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold uppercase rounded-xl text-xs tracking-wide shadow-md flex items-center gap-2 animate-pulse transition-all hover:scale-105 shrink-0 cursor-pointer"
-                    >
-                      <Play className="w-4 h-4 fill-current" />
-                      Resume Download
                     </button>
                   )}
 
@@ -504,16 +525,6 @@ export default function ManualScreeningDetailView({
                     </span>
                     <div className="flex items-center gap-2">
                       <span className="font-bold text-emerald-400">{manualPdfProgress}%</span>
-                      {manualPdfWaitingLogin && (
-                        <button
-                          onClick={async () => {
-                            await fetch('/api/pdf/batch/resume', { method: 'POST' });
-                          }}
-                          className="px-2 py-0.5 bg-amber-500 hover:bg-amber-600 text-black font-bold uppercase rounded text-[8px] cursor-pointer"
-                        >
-                          Resume Login
-                        </button>
-                      )}
                       <button
                         onClick={async () => {
                           singlePipelineAbortControllerRef.current?.abort();
@@ -650,7 +661,20 @@ export default function ManualScreeningDetailView({
                 </div>
                 {selectedPaper.ai_rationale && (
                   <div className="pt-1.5 border-t border-border/20">
-                    <span className="block text-[9px] text-muted-foreground/60">AI Reasoning Rationale</span>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="block text-[9px] text-muted-foreground/60">AI Reasoning Rationale</span>
+                      {selectedPaper.Local_PDF_Path && (
+                        <button
+                          type="button"
+                          onClick={() => handleLocateRationale(selectedPaper.ai_rationale!, `AI · ${aiEcTrigger || displayAiDec}`, aiEcTrigger || 'EC-1')}
+                          className="inline-flex items-center gap-1 text-[9px] font-bold text-primary hover:underline cursor-pointer"
+                          title="Locate quoted excerpt in PDF"
+                        >
+                          <LocateFixed className="w-2.5 h-2.5" />
+                          <span>Locate in PDF</span>
+                        </button>
+                      )}
+                    </div>
                     <p className="text-[11px] text-muted-foreground font-medium mt-0.5 leading-relaxed italic line-clamp-3" title={selectedPaper.ai_rationale}>
                       "{selectedPaper.ai_rationale}"
                     </p>

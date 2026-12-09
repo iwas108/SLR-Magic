@@ -1,10 +1,11 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { 
   FileText, X, Trash2, Edit2, RefreshCw, Copy, Check, 
   Play, AlertTriangle, Terminal, ExternalLink 
 } from 'lucide-react';
 import { broadcastSync } from '@/lib/sync-utils';
 import { useNdjsonStream } from '@/hooks/useNdjsonStream';
+import { buildStageDominantPaperHighlights } from '@/lib/pdf/paper-highlight-adapter';
 
 import PaperMetadataView from './paper-details/PaperMetadataView';
 import PaperMetadataEdit from './paper-details/PaperMetadataEdit';
@@ -55,9 +56,13 @@ export default function ViewEditPaperModal({
   const [pdfIsRunning, setPdfIsRunning] = useState(false);
   const [pdfStatusText, setPdfStatusText] = useState('Idle');
   const [pdfProgress, setPdfProgress] = useState(0);
-  const [pdfWaitingLogin, setPdfWaitingLogin] = useState(false);
   const currentRunningPaperIdRef = useRef<string | null>(null);
   const logEndRef = useRef<HTMLDivElement | null>(null);
+
+  const stageDominantHighlights = useMemo(
+    () => (paperModal.paper ? buildStageDominantPaperHighlights(paperModal.paper) : []),
+    [paperModal.paper]
+  );
 
   const { connect: connectNdjson, cancelStream: cancelSinglePipeline, abortControllerRef: singlePipelineAbortControllerRef } = useNdjsonStream({
     onEvent: (parsed) => {
@@ -67,16 +72,11 @@ export default function ViewEditPaperModal({
         setPdfStatusText(parsed.message);
         if (parsed.step === 'scan') {
           setPdfProgress(15);
-        } else if (parsed.step === 'scrape') {
+        } else if (parsed.step === 'pdfish') {
           setPdfProgress(45);
         }
       } else if (parsed.event === 'step_complete') {
         setPdfStatusText(parsed.message);
-      } else if (parsed.event === 'waiting_login') {
-        setPdfWaitingLogin(true);
-        setPdfStatusText(parsed.message);
-      } else if (parsed.event === 'resume') {
-        setPdfWaitingLogin(false);
       } else if (parsed.event === 'paper_success') {
         setPdfProgress(90);
         showToast('Paper PDF acquired successfully!', 'success');
@@ -114,12 +114,10 @@ export default function ViewEditPaperModal({
         broadcastSync('SYNC_PROJECTS');
       }
       setPdfIsRunning(false);
-      setPdfWaitingLogin(false);
     },
     onError: (err) => {
       showToast(err.message || 'Failed to acquire PDF', 'error');
       setPdfIsRunning(false);
-      setPdfWaitingLogin(false);
     }
   });
 
@@ -133,7 +131,6 @@ export default function ViewEditPaperModal({
     setPdfLogs([]);
     setPdfProgress(0);
     setPdfStatusText('Starting single paper acquisition...');
-    setPdfWaitingLogin(false);
 
     const projId = activeProject?.id || paperModal.paper?.Project_ID || '';
 
@@ -150,21 +147,6 @@ export default function ViewEditPaperModal({
         showToast(`Pipeline execution failed: ${err.message}`, 'error');
       }
       setPdfIsRunning(false);
-    }
-  };
-
-  const handleResumeCrawler = async () => {
-    try {
-      const res = await fetch('/api/pdf/batch/resume', { method: 'POST' });
-      if (res.ok) {
-        showToast('Resuming crawler...', 'info');
-        setPdfWaitingLogin(false);
-      } else {
-        const data = await res.json().catch(() => ({}));
-        showToast(data.message || 'Failed to resume crawler', 'error');
-      }
-    } catch (err: any) {
-      showToast(err.message || 'Error resuming crawler', 'error');
     }
   };
 
@@ -561,14 +543,17 @@ export default function ViewEditPaperModal({
           {/* Right Column: PDF Viewer / Acquisition Workspace */}
           <div className="flex-1 flex flex-col h-full overflow-hidden bg-secondary/15">
             {hasPdfAvailable ? (
-              <PdfPreview localPdfPath={paperModal.paper!.Local_PDF_Path || ''} />
+              <PdfPreview
+                localPdfPath={paperModal.paper!.Local_PDF_Path || ''}
+                highlights={stageDominantHighlights}
+              />
             ) : (
               <div className="flex-1 p-6 select-none flex flex-col justify-center overflow-y-auto">
                 <div className={`flex flex-col items-center justify-center text-center py-6 ${pdfIsRunning ? 'border-b border-border/40 pb-6 shrink-0' : 'flex-1'}`}>
                   <AlertTriangle className="w-14 h-14 text-amber-500 mb-4 animate-pulse" />
                   <h4 className="font-bold text-base mb-1.5 text-foreground">Local PDF Not Found</h4>
                   <p className="text-xs text-muted-foreground max-w-md leading-relaxed mb-6">
-                    This paper reference does not have a local PDF yet. Run local cache matching and, if missing, launch the optional supervised PDF Retrieval Assistant for this authorized record.
+                    This paper reference does not have a local PDF yet. Run local cache matching first and, if enabled, SLR-IDE checks your configured PDFish server for an authorized copy.
                   </p>
 
                   <div className="flex flex-wrap items-center justify-center gap-3">
@@ -593,17 +578,6 @@ export default function ViewEditPaperModal({
                         className="px-4 py-2.5 border border-border text-xs font-bold uppercase rounded-xl hover:bg-secondary text-foreground transition-colors shrink-0 cursor-pointer"
                       >
                         Cancel
-                      </button>
-                    )}
-
-                    {pdfIsRunning && pdfWaitingLogin && (
-                      <button
-                        type="button"
-                        onClick={handleResumeCrawler}
-                        className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold uppercase rounded-xl text-xs tracking-wide shadow-md flex items-center gap-2 animate-pulse transition-all hover:scale-105 shrink-0 cursor-pointer"
-                      >
-                        <Play className="w-4 h-4 fill-current" />
-                        Resume Download
                       </button>
                     )}
 
@@ -644,15 +618,6 @@ export default function ViewEditPaperModal({
                       </span>
                       <div className="flex items-center gap-2">
                         <span className="font-bold text-emerald-400">{pdfProgress}%</span>
-                        {pdfWaitingLogin && (
-                          <button
-                            type="button"
-                            onClick={handleResumeCrawler}
-                            className="px-2 py-0.5 bg-amber-500 hover:bg-amber-600 text-black font-bold uppercase rounded text-[8px] cursor-pointer"
-                          >
-                            Resume Login
-                          </button>
-                        )}
                         <button
                           type="button"
                           onClick={handleCancelCrawler}

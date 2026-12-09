@@ -2,13 +2,14 @@ import { NextResponse } from 'next/server';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import db, { getVaultKey } from '@/lib/db';
+import db, { getVaultKey, PROJECT_ROOT } from '@/lib/db';
 import { getSessionMasterPassword, hasSessionMasterPassword, clearSessionMasterPassword, sanitizeApiKey } from '@/lib/session';
 import { decryptKey } from '@/lib/vault';
 import { validatePromptSchema, PromptType, DEFAULT_STAGE_SCHEMAS } from '@/lib/services/prompt-validator';
 import { hydrateTemplate } from '@/lib/services/prompt-hydrator';
 import { pipelineLock } from '@/lib/services/pipeline-lock';
 import { resolveGeminiThinkingConfig } from '@/lib/gemini-thinking-specs';
+import { resolvePdfForLlmSend } from '@/lib/services/oversized-pdf-service';
 import { 
   calculateCohensKappa, 
   calculateWeightedKappa, 
@@ -514,28 +515,31 @@ export async function POST(req: Request) {
 
       const parts: any[] = [];
 
-      // Check if PDF should be attached inline for full-text stages (< 19.5MB inline limit)
+      // Check if PDF should be attached inline for full-text stages (enforcing configured limits & <= 19.5MB inline cap)
       if (paper.Local_PDF_Path) {
-        const resolvedPath = path.isAbsolute(paper.Local_PDF_Path) 
-          ? paper.Local_PDF_Path 
-          : path.resolve(process.cwd(), paper.Local_PDF_Path);
-        if (fs.existsSync(resolvedPath)) {
-          try {
-            const stat = fs.statSync(resolvedPath);
-            if (stat.size <= 19.5 * 1024 * 1024) {
-              const pdfBuffer = fs.readFileSync(resolvedPath);
-              parts.push({
-                inlineData: {
-                  mimeType: 'application/pdf',
-                  data: pdfBuffer.toString('base64')
-                }
-              });
-            } else {
-              console.warn(`PDF file ${resolvedPath} is too large (${(stat.size / 1024 / 1024).toFixed(1)}MB) for inline attachment.`);
-            }
-          } catch (pdfErr) {
-            console.warn(`Could not read PDF from ${resolvedPath}:`, pdfErr);
+        const resolvedPath = path.isAbsolute(paper.Local_PDF_Path)
+          ? paper.Local_PDF_Path
+          : path.resolve(PROJECT_ROOT, paper.Local_PDF_Path);
+        try {
+          const pdfResolution = await resolvePdfForLlmSend({
+            projectId,
+            paperId: paper.Paper_ID,
+            originalPath: resolvedPath,
+            transportCapBytes: Math.floor(19.5 * 1024 * 1024),
+          });
+          if (pdfResolution.ok) {
+            const pdfBuffer = fs.readFileSync(pdfResolution.filePath);
+            parts.push({
+              inlineData: {
+                mimeType: 'application/pdf',
+                data: pdfBuffer.toString('base64')
+              }
+            });
+          } else {
+            console.warn(`PDF attachment skipped for ${paper.Paper_ID}: ${pdfResolution.message}`);
           }
+        } catch (pdfErr) {
+          console.warn(`Could not read PDF from ${resolvedPath}:`, pdfErr);
         }
       }
 

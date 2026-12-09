@@ -4,6 +4,7 @@ import {
   Terminal, ExternalLink, X, Check, Copy, FileText, File
 } from 'lucide-react';
 import { broadcastSync } from '@/lib/sync-utils';
+import PdfPreview from '../paper-details/PdfPreview';
 
 interface AssignDetailViewProps {
   projects: any[];
@@ -23,8 +24,6 @@ interface AssignDetailViewProps {
   handleAssignPool: (paperId: string, pool: string | null, tag?: string | null) => Promise<void>;
   cloudName: string;
   runSinglePaperPipeline: (paperId: string) => Promise<void>;
-  assignWaitingLogin: boolean;
-  setAssignWaitingLogin: React.Dispatch<React.SetStateAction<boolean>>;
   singlePipelineAbortControllerRef: React.MutableRefObject<AbortController | null>;
   logEndRef: React.RefObject<HTMLDivElement | null>;
   onClose: () => void;
@@ -50,8 +49,6 @@ export default function AssignDetailView({
   handleAssignPool,
   cloudName,
   runSinglePaperPipeline,
-  assignWaitingLogin,
-  setAssignWaitingLogin,
   singlePipelineAbortControllerRef,
   logEndRef,
   onClose,
@@ -632,11 +629,10 @@ export default function AssignDetailView({
                     <ExternalLink className="w-3 h-3" />
                   </a>
                 </div>
-                <div className="flex-1 bg-secondary/20 h-full">
-                  <iframe
-                    src={`/api/pdf/serve?path=${encodeURIComponent(assignSelectedPaper.Local_PDF_Path)}`}
-                    className="w-full h-full border-0"
-                    title="Embedded PDF Viewer"
+                <div className="flex-1 bg-secondary/20 h-full min-h-0 flex flex-col">
+                  <PdfPreview
+                    localPdfPath={assignSelectedPaper.Local_PDF_Path}
+                    hideAiForBlindMode={true}
                   />
                 </div>
               </div>
@@ -675,19 +671,6 @@ export default function AssignDetailView({
                         Cancel
                       </button>
                     )}
-
-                    {assignIsRunning && assignWaitingLogin && (
-                      <button
-                        onClick={async () => {
-                          setAssignWaitingLogin(false);
-                          await fetch('/api/pdf/batch/resume', { method: 'POST' });
-                        }}
-                        className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold uppercase rounded-xl text-xs tracking-wide shadow-md flex items-center gap-2 animate-pulse transition-all hover:scale-105 shrink-0 cursor-pointer"
-                      >
-                        <Play className="w-4 h-4 fill-current" />
-                        Resume Download
-                      </button>
-                    )}
                   </div>
 
                   {isMainPipelineRunning && (
@@ -714,16 +697,6 @@ export default function AssignDetailView({
                       </span>
                       <div className="flex items-center gap-2">
                         <span className="font-bold text-emerald-400">{assignProgress}%</span>
-                        {assignWaitingLogin && (
-                          <button
-                            onClick={async () => {
-                              await fetch('/api/pdf/batch/resume', { method: 'POST' });
-                            }}
-                            className="px-2 py-0.5 bg-amber-500 hover:bg-amber-600 text-black font-bold uppercase rounded text-[8px] cursor-pointer"
-                          >
-                            Resume Login
-                          </button>
-                        )}
                         <button
                           onClick={async () => {
                             singlePipelineAbortControllerRef.current?.abort();

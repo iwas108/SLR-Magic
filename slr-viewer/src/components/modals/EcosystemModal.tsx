@@ -32,7 +32,7 @@ import {
 interface EcosystemModalProps {
   isOpen: boolean;
   onClose: () => void;
-  currentModuleId?: 'slr-ide' | 'inter-rater' | 'slr-viewer' | 'worker-server';
+  currentModuleId?: 'slr-ide' | 'inter-rater' | 'slr-viewer' | 'pdfish';
 }
 
 const ICON_MAP: Record<string, any> = {
@@ -99,8 +99,6 @@ export default function EcosystemModal({
         ? 'inter_rater'
         : modId === 'slr-viewer'
         ? 'slr_viewer'
-        : modId === 'worker-server'
-        ? 'worker_server'
         : null;
     if (key && networkModules[key]?.port) {
       return Number(networkModules[key].port);

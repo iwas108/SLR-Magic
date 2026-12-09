@@ -73,3 +73,6 @@ tmp/**
 
 # Standalone distribution builds
 dist-standalone/
+
+# Local SLR Project Archives & Exports
+*.slr

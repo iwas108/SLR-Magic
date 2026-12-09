@@ -41,8 +41,6 @@ interface FullscreenAssignModalProps {
     setActiveAssignDropdown: React.Dispatch<React.SetStateAction<any>>;
     handleAssignPool: (paperId: string, pool: string | null, tag?: string | null) => Promise<void>;
     runSinglePaperPipeline: (paperId: string) => Promise<void>;
-    assignWaitingLogin: boolean;
-    setAssignWaitingLogin: React.Dispatch<React.SetStateAction<boolean>>;
     singlePipelineAbortControllerRef: React.MutableRefObject<AbortController | null>;
     assignSearchMode: 'keyword' | 'semantic';
     setAssignSearchMode: React.Dispatch<React.SetStateAction<'keyword' | 'semantic'>>;
@@ -121,8 +119,6 @@ export default function FullscreenAssignModal({
     setActiveAssignDropdown,
     handleAssignPool,
     runSinglePaperPipeline,
-    assignWaitingLogin,
-    setAssignWaitingLogin,
     singlePipelineAbortControllerRef,
     assignSearchMode,
     setAssignSearchMode,
@@ -260,8 +256,6 @@ export default function FullscreenAssignModal({
             handleAssignPool={handleAssignPool}
             cloudName={cloudName}
             runSinglePaperPipeline={runSinglePaperPipeline}
-            assignWaitingLogin={assignWaitingLogin}
-            setAssignWaitingLogin={setAssignWaitingLogin}
             singlePipelineAbortControllerRef={singlePipelineAbortControllerRef}
             logEndRef={logEndRef}
             onClose={() => setAssignSelectedPaper(null)}

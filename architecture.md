@@ -21,11 +21,12 @@ graph TD
         C -->|2. Export Rated .slr| A
         A -->|3. Export Snapshot .slr-viewer| D[slr-viewer: Snapshot SPA]
         A -->|Spawn Subprocesses| E[Python Engine]
-        E -->|Execute Entrypoints| F[match_cache.py / scrape_pdfs.py / main.py]
+        E -->|Execute Entrypoints| F[match_cache.py / verify_pdfs.py / main.py]
         F -->|JSON Output to Stdout| B
         B -->|SSE / ReadableStream Stream| A
-        F -->|Write Local PDFs| G[pdf_library/repo/ & pdf_library/cached_pdf/]
+        F -->|Write Local PDFs| G[pdf_library/repo/ & pdf_library/raw/]
         B -->|Rclone CLI Sync| H[Cloud Storage Google Drive / OneDrive]
+        A <-->|REST: Queue CSV & Verified PDFs| P[Optional PDFish Server :5000]
     end
     
     A -->|4. Export RFC 4180 CSV / JSON| I[Open Science FAIR Repositories: Zenodo / OSF / Dataverse]
@@ -43,9 +44,9 @@ graph TD
 *   **Role**: The one-stop control hub for the systematic review lifecycle.
 *   **Frontend Core**: Next.js App Router, React, and Tailwind CSS v4. Operates through a clean modular architecture separating functional Views (`DashboardView`, `PipelineExecutionView`, `InsightExportView`, etc.) and Custom Hooks (`useProjects`, `usePapers`, `usePipeline`, etc.) from the main `page.tsx` entry point.
 *   **Persistence**: SQLite database (`db/slr.db`) for multi-project segmentation and paper metadata. Integrates with `prompt_templates` to store global/project prompts and JSON Schemas, `llm_pricing` to compute token costs, and `api_key_vault` for encrypted credential storage.
-*   **Pipeline & Execution Engine**: Spawns Python Engine subprocesses for cache matching, optional PDF retrieval, vector indexing, and 4-stage Gemini LLM screening. Hosts a Centralized Pipeline Dashboard orchestrating Optional PDF Retrieval Assistant (`scrape_pdfs.py`; see [RESPONSIBLE_USE.md](RESPONSIBLE_USE.md)), Turbovec vector searches (`vector_worker.py`), Cloud Syncing (`rclone`), and Semantic LLM Screening (using Google Gemini's stateful Interactions API) via live SSE terminal streams and process recovery endpoints.
+*   **Pipeline & Execution Engine**: Spawns Python Engine subprocesses for cache matching, PDF verification, vector indexing, and 4-stage Gemini LLM screening. Hosts a Centralized Pipeline Dashboard orchestrating optional standalone **PDFish** REST integration (`/api/pdfish/*`; see [RESPONSIBLE_USE.md](RESPONSIBLE_USE.md)), interactive `pdfjs-dist` proof highlighting, configurable non-destructive oversized-PDF derivative preparation (`pdf-lib` + `sharp`), Turbovec vector searches (`vector_worker.py`), Cloud Syncing (`rclone`), and Semantic LLM Screening (using Google Gemini's stateful Interactions API) via live SSE terminal streams and process recovery endpoints.
 *   **Credential Vault & Audit Logs**: API keys are encrypted at rest via AES-256-GCM + PBKDF2 derived from a user-provided master password cached in-memory. Every model execution writes to an immutable database audit log table capturing interaction IDs, telemetry costs, and raw payloads.
-*   **Cloud Gateway**: Subprocess execution of `rclone` to compress and upload local PDFs to project-scoped Drive/OneDrive folders and retrieve shareable file links.
+*   **Cloud Gateway**: Verbatim repository staging (`repo-stager.ts`) copies verified original PDFs without blanket Ghostscript compression before executing `rclone` to upload project-scoped Drive/OneDrive folders and retrieve shareable file links.
 
 ### II. Inter-Rater Blinded Review SPA (`inter-rater/`)
 *For details, refer to the module blueprint: [inter-rater/architecture.md](inter-rater/architecture.md)*
@@ -85,13 +86,13 @@ Literature reference data exchanges are synchronized using localized file-based 
 
 ## 4. File-Based Network & Multi-Interface Listening Protocol
 
-To enable seamless multi-device collaboration on local area networks (LAN / Wi-Fi) and allow optional companion PDF retrieval nodes on a trusted local network to connect (see [RESPONSIBLE_USE.md](RESPONSIBLE_USE.md) for responsible-use and single-host pacing cautions), SLR Magic implements unified file-based network configuration:
+To enable seamless multi-device collaboration on local area networks (LAN / Wi-Fi) and allow optional connection to a standalone **PDFish** retrieval server on localhost or a trusted local network (see [RESPONSIBLE_USE.md](RESPONSIBLE_USE.md)), SLR Magic implements unified file-based network configuration:
 
 1. **Configuration Hierarchy**:
    - `slr-magic.config.json` / `slr.config.json` (Workspace root)
    - `.env.local` / `.env`
-   - System Environment Variables (`HOSTNAME`, `PORT`, `SLR_IDE_HOST`, `SLR_IDE_PORT`, `INTER_RATER_HOST`, `INTER_RATER_PORT`, `SLR_VIEWER_HOST`, `SLR_VIEWER_PORT`, `WORKER_SERVER_HOST`, `WORKER_SERVER_PORT`)
-   - Default: `0.0.0.0` (All Network Interfaces) across ports `3000` (SLR-IDE), `3001` (Inter-Rater), `3002` (SLR-Viewer), `7291` (Worker Server) (switch to `127.0.0.1` / localhost-only when LAN collaboration is not actively needed).
+   - System Environment Variables (`HOSTNAME`, `PORT`, `SLR_IDE_HOST`, `SLR_IDE_PORT`, `INTER_RATER_HOST`, `INTER_RATER_PORT`, `SLR_VIEWER_HOST`, `SLR_VIEWER_PORT`)
+   - Default: `0.0.0.0` (All Network Interfaces) across active ports `3000` (SLR-IDE), `3001` (Inter-Rater), and `3002` (SLR-Viewer) (switch to `127.0.0.1` / localhost-only when LAN collaboration is not actively needed). Standalone **PDFish** defaults to port `5000`; legacy `worker_server` (`7291`) config keys are deprecated and tolerated only for backward compatibility with older config files.
 
 2. **Network Discovery & UI Management**:
    - The Next.js backend detects available LAN IPv4 addresses using `os.networkInterfaces()` and serves them via `GET /api/network-info`.

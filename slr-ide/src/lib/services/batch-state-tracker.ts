@@ -1,10 +1,9 @@
-import db, { getConfig } from '@/lib/db';
+import db from '@/lib/db';
 import { ChildProcess } from 'child_process';
 import { streamManager } from './stream-manager';
 
 export interface GlobalBatchState {
   isExecuting: boolean;
-  isWaitingLogin: boolean;
   steps: string[];
   currentStep: string | null;
   stepStartTime: number | null;
@@ -36,7 +35,6 @@ export class BatchStateTracker {
     if (!globalState.batchState) {
       globalState.batchState = {
         isExecuting: false,
-        isWaitingLogin: false,
         steps: [],
         currentStep: null,
         stepStartTime: null,
@@ -125,7 +123,6 @@ export class BatchStateTracker {
       state.currentStep = parsed.step;
       state.stepStartTime = Date.now();
       state.indexingState = null;
-      state.isWaitingLogin = false;
       state.pipelineStats = {
         matched: 0,
         downloaded: 0,
@@ -139,24 +136,15 @@ export class BatchStateTracker {
       this.pushLog(`>>> ${parsed.message}`);
     } else if (parsed.event === 'step_complete') {
       state.indexingState = null;
-      state.isWaitingLogin = false;
       this.pushLog(`<<< ${parsed.message}`);
     } else if (parsed.event === 'complete' && !parsed.step) {
       state.indexingState = null;
-      state.isWaitingLogin = false;
       state.progress = 100;
       state.statusText = parsed.message;
       this.pushLog(`[SUCCESS]: ${parsed.message}`);
     } else if (parsed.event === 'error') {
       state.indexingState = null;
-      state.isWaitingLogin = false;
       this.pushLog(`[ERROR]: ${parsed.message}`);
-    } else if (parsed.event === 'waiting_login') {
-      state.isWaitingLogin = true;
-      state.statusText = parsed.message;
-      this.pushLog(`[ACTION REQUIRED]: ${parsed.message}`);
-    } else if (parsed.event === 'resume') {
-      state.isWaitingLogin = false;
     } else if (parsed.event === 'log') {
       this.pushLog(parsed.message);
     } else if (parsed.info) {
@@ -193,68 +181,6 @@ export class BatchStateTracker {
         state.pipelineStats.matched += 1;
         this.pushLog(`✓ Matched: ${parsed.paper_id} - "${parsed.filename}" (${parsed.method})`);
         state.statusText = `Matched paper ${parsed.paper_id}...`;
-      }
-    } else if (parsed.step === 'scrape') {
-      if (parsed.event === 'start') {
-        state.pipelineStats.total = parsed.total;
-        state.pipelineStats.current = 0;
-        this.pushLog(`Scraper starting for ${parsed.total} papers...`);
-        state.statusText = 'Launching Scraper...';
-      } else if (parsed.event === 'progress') {
-        const percent = Math.round((parsed.current / parsed.total) * 100);
-        state.pipelineStats.current = parsed.current;
-        state.progress = percent;
-        state.currentItem = parsed.title;
-        state.statusText = `Scraping: paper ${parsed.current} of ${parsed.total}...`;
-        this.pushLog(`[Scrape ${parsed.current}/${parsed.total}] Attempting download for: "${parsed.title}"`);
-      } else if (parsed.event === 'paper_success') {
-        state.pipelineStats.downloaded += 1;
-        this.pushLog(`✓ Downloaded and saved PDF for ${parsed.paper_id}.`);
-      } else if (parsed.event === 'paper_fail') {
-        state.pipelineStats.failed += 1;
-        this.pushLog(`✗ Download failed for ${parsed.paper_id}: ${parsed.error}`);
-      } else if (parsed.event === 'sleep') {
-        this.pushLog(`Scraper rate limit delay: sleeping for ${parsed.duration}s...`);
-      }
-    } else if (parsed.step === 'compress') {
-      if (parsed.event === 'start') {
-        state.pipelineStats.total = parsed.total;
-        state.pipelineStats.current = 0;
-        state.pipelineStats.savedSpaceBytes = 0;
-        state.pipelineStats.originalSpaceBytes = 0;
-        this.pushLog(`Compressor starting for ${parsed.total} files...`);
-        state.statusText = 'Launching Compressor...';
-      } else if (parsed.event === 'progress') {
-        const percent = Math.round((parsed.current / parsed.total) * 100);
-        state.pipelineStats.current = parsed.current;
-        state.progress = percent;
-        state.currentItem = `${parsed.paper_id}.pdf`;
-        const isCompressEnabled = getConfig('PDF_COMPRESSION_ENABLED', 'false') === 'true';
-        state.statusText = isCompressEnabled
-          ? `Compressing: file ${parsed.current} of ${parsed.total}...`
-          : `Copying: file ${parsed.current} of ${parsed.total}...`;
-        
-        const origSize = parsed.original_size || 0;
-        const newSize = parsed.new_size || 0;
-        if (!parsed.skipped) {
-          state.pipelineStats.originalSpaceBytes = (state.pipelineStats.originalSpaceBytes || 0) + origSize;
-          state.pipelineStats.savedSpaceBytes = (state.pipelineStats.savedSpaceBytes || 0) + Math.max(0, origSize - newSize);
-        }
-        
-        const formatBytesLocal = (bytes: number) => {
-          if (!bytes || bytes === 0) return '0 Bytes';
-          const k = 1024;
-          const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-          const i = Math.floor(Math.log(Math.abs(bytes)) / Math.log(k));
-          return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-        };
-        
-        const ratioText = parsed.skipped
-          ? ` (${formatBytesLocal(origSize)}, Already Processed)`
-          : (parsed.ratio > 0 
-              ? ` (${formatBytesLocal(origSize)} -> ${formatBytesLocal(newSize)}, saved -${parsed.ratio}%)` 
-              : ` (${formatBytesLocal(origSize)}, Direct Copy)`);
-        this.pushLog(`[Compress ${parsed.current}/${parsed.total}] Processed ${parsed.paper_id}.pdf${ratioText}`);
       }
     } else if (parsed.step === 'map_publisher') {
       if (parsed.event === 'start') {
@@ -316,26 +242,6 @@ export class BatchStateTracker {
         state.pipelineStats.failed += 1;
         this.pushLog(`✗ Drive link failed for ${parsed.paper_id}: ${parsed.message}`);
       }
-    }
-  }
-
-  public updateScrapingProgress(projectId: string): void {
-    const state = this.getState();
-    const totalRow = db.prepare(`SELECT count(*) as c FROM papers WHERE Project_ID = ? AND DOI IS NOT NULL AND DOI != ''`).get(projectId) as { c: number };
-    const leftRow = db.prepare(`SELECT count(*) as c FROM papers WHERE Project_ID = ? AND DOI IS NOT NULL AND DOI != '' AND (Local_PDF_Status IS NULL OR Local_PDF_Status = 'MISSING' OR Local_PDF_Status = 'IN_PROGRESS')`).get(projectId) as { c: number };
-    const doneRow = db.prepare(`SELECT count(*) as c FROM papers WHERE Project_ID = ? AND Local_PDF_Status = 'DOWNLOADED'`).get(projectId) as { c: number };
-    const failedRow = db.prepare(`SELECT count(*) as c FROM papers WHERE Project_ID = ? AND Local_PDF_Status = 'FAILED'`).get(projectId) as { c: number };
-
-    const total = totalRow.c;
-    const completed = total - leftRow.c;
-    
-    state.pipelineStats.total = total;
-    state.pipelineStats.current = completed;
-    state.pipelineStats.downloaded = doneRow.c;
-    state.pipelineStats.failed = failedRow.c;
-    
-    if (total > 0) {
-      state.progress = Math.round((completed / total) * 100);
     }
   }
 }
