@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Play, Minus, X, Database, BrainCircuit, UserCheck, Server } from 'lucide-react';
+import { Play, Minus, X, Database, BrainCircuit, UserCheck, Server, AlertTriangle } from 'lucide-react';
 import GlobalLLMSettingsView from './GlobalLLMSettingsView';
 import PipelineProgressPanel from './dashboard/PipelineProgressPanel';
 import ManualScreeningView from './manual-screening/ManualScreeningView';
@@ -166,7 +166,7 @@ export default function PipelineExecutionView({
                         onChange={(e) => setBatchSteps?.((prev: any) => ({ ...prev, scrape: e.target.checked }))}
                         className={`rounded border-border text-primary focus:ring-primary w-3.5 h-3.5 ${operationModal?.isExecuting || isScraperLocked ? 'cursor-not-allowed' : 'cursor-pointer'}`}
                       />
-                      Scrape PDFs
+                      PDF Retrieval Assistant
                     </label>
 
                     <label className={`flex items-center gap-1.5 font-semibold transition-colors ${operationModal?.isExecuting || isScraperLocked ? 'text-muted-foreground/50 cursor-not-allowed opacity-50 select-none' : 'text-muted-foreground hover:text-foreground cursor-pointer'}`}>
@@ -222,6 +222,15 @@ export default function PipelineExecutionView({
                 </div>
               </div>
             </div>
+
+            {batchSteps?.scrape && (
+              <div className="px-4 py-2.5 bg-amber-500/10 border-b border-amber-500/30 text-amber-800 dark:text-amber-300 text-[11px] flex items-start gap-2 shrink-0">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+                <span>
+                  Optional PDF Retrieval Assistant selected: use only for open-access works or content covered by your authorized institutional access. Prefer Match Cache or publisher TDM APIs first, keep delays conservative in PDF Retrieval Settings, respect publisher Terms of Service and library license limits, and cancel immediately if rate-limited or challenged.
+                </span>
+              </div>
+            )}
 
             <div className="flex-1 overflow-y-auto p-4">
                 {operationModal?.isOpen ? (

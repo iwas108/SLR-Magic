@@ -76,7 +76,7 @@ This document serves as a comprehensive index of every file within the `slr-ide`
 ### Crawler & Scraper Modules
 | File Path | Architectural Layer | Function & Purpose |
 | :--- | :--- | :--- |
-| `crawler/browser.py` | Web Scraping | Instantiates stealthy Selenium WebDriver instances using `undetected-chromedriver` with custom proxy and headless/headed mode configurations. |
+| `crawler/browser.py` | Web Retrieval | Instantiates interactive Chrome WebDriver instances using `undetected-chromedriver` for optional supervised PDF retrieval with institutional proxy and profile configurations. |
 | `crawler/config.py` | Configuration | Defines crawler-specific settings such as request delays, jitter windows, User-Agent rotation, and institutional proxy structures. |
 | `crawler/dom_parser.py` | Web Scraping | Parses HTML DOM trees to locate academic full-text PDF download links, identify paywalls, and extract paper metadata. |
 | `crawler/navigator.py` | Web Scraping | Automates complex browser navigation flows, handling cookie consent banners, institutional login redirects, and dynamic page loading. |
@@ -200,7 +200,7 @@ This document serves as a comprehensive index of every file within the `slr-ide`
 | `components/Sidebar.tsx` | View Component | Renders the collapsible primary navigation sidebar, theme toggle selectors, and global settings trigger. |
 | `components/SettingsModal.tsx` | View Component | Modal interface for configuring global application settings, Rclone paths, Tesseract OCR toggles, and scraper proxy URLs. |
 | `components/features/settings/RcloneSettingsTab.tsx` | View Component | Cloud destination configuration panel and remote test buttons. |
-| `components/features/settings/ScraperSettingsTab.tsx` | View Component | Stealth browser options, delay controls, headed flags, and Tesseract configurations. |
+| `components/features/settings/ScraperSettingsTab.tsx` | View Component | PDF retrieval assistant settings, delay/jitter controls, institutional proxy prefix, responsible-use notice, and Tesseract OCR / compression options. |
 | `components/InterRaterDashboard.tsx` | View Component | Comprehensive dashboard for adjudicating blinded inter-rater reviews, comparing QA scores, and evaluating data extractions. |
 | `components/features/DashboardView.tsx` | View Component | Executive project overview view displaying summary statistics, local PDF acquisition charts, and recent project activity logs. |
 | `components/features/DuplicateReviewModal.tsx`| View Component | Human-in-the-loop modal interface for side-by-side comparison, scoring analysis, and adjudication of candidate duplicate pairs. |

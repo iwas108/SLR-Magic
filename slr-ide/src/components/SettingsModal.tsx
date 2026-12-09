@@ -182,7 +182,7 @@ export default function SettingsModal({
             }`}
           >
             <Sliders className="w-4 h-4" />
-            Scraper Settings
+            PDF Retrieval Settings
           </button>
         </div>
 

@@ -59,10 +59,10 @@ export function RemoteWorkersView({ isPipelineRunning }: { isPipelineRunning?: b
         <div>
           <h2 className="text-xl font-bold text-foreground flex items-center space-x-2">
             <Server className="w-5 h-5 text-blue-500" />
-            <span>Distributed Remote Scraping</span>
+            <span>Companion Retrieval Nodes (Optional)</span>
           </h2>
           <p className="text-sm text-muted-foreground mt-1">
-            Delegate PDF downloading to other computers on your network to multiply speed.
+            Delegate sequential, user-supervised PDF retrieval to an authorized computer on your local network (for example, a workstation connected to campus library access).
           </p>
         </div>
         
@@ -82,6 +82,13 @@ export function RemoteWorkersView({ isPipelineRunning }: { isPipelineRunning?: b
             <span>Add Worker Node</span>
           </button>
         </div>
+      </div>
+
+      <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-300 text-xs flex items-start gap-2.5">
+        <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+        <span>
+          <strong>Caution:</strong> Do not run multiple concurrent nodes aggressively against the same publisher domain or shared institutional library proxy, as parallel requests can strain services or trigger shared IP restrictions. Bind only on a trusted local network and verify publisher and institutional policies before use.
+        </span>
       </div>
 
       {isAdding && (
@@ -136,9 +143,9 @@ export function RemoteWorkersView({ isPipelineRunning }: { isPipelineRunning?: b
       ) : workers.length === 0 ? (
         <div className="p-12 text-center border rounded-xl border-dashed bg-secondary/20">
           <Server className="w-12 h-12 text-muted-foreground mx-auto mb-4 opacity-50" />
-          <h3 className="text-lg font-medium text-foreground mb-1">No Remote Workers</h3>
+          <h3 className="text-lg font-medium text-foreground mb-1">No Companion Nodes</h3>
           <p className="text-muted-foreground text-sm max-w-md mx-auto mb-6">
-            You haven't registered any remote worker nodes yet. Download the worker script, run it on another computer on the same network, and add it here.
+            No companion retrieval nodes are registered. Download <code className="font-mono">worker_server.py</code> only onto an authorized computer on your trusted local network, launch it there, and register it below.
           </p>
           <button
             onClick={handleDownloadScript}

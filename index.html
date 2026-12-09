@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SLR Magic ✨ | AI-Assisted Systematic Literature Review Platform</title>
-    <meta name="description" content="Enterprise local-first, AI-assisted platform for Systematic Literature Reviews (SLRs) with 4-stage Gemini LLM screening, double-blind calibration, and PRISMA 2020 analytics.">
+    <title>SLR Magic | Local-First Systematic Literature Review Toolkit</title>
+    <meta name="description" content="Open-source, local-first toolkit supporting staged, LLM-assisted systematic literature review workflows, blinded human calibration, and PRISMA 2020 reporting.">
     <meta name="google-site-verification" content="o61hJFPHjDjZrlpnlt_UpGqmh0dE_iqd4dBTXVkQp2s" />
 
     <!-- Google Fonts -->
@@ -99,7 +99,7 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
             <div class="flex items-center space-x-3">
                 <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-purple-600 flex items-center justify-center shadow-lg shadow-brand-500/30">
-                    <i data-lucide="sparkles" class="w-5 h-5 text-white"></i>
+                    <i data-lucide="book-marked" class="w-5 h-5 text-white"></i>
                 </div>
                 <div>
                     <span class="text-xl font-bold tracking-tight font-mono text-slate-900 dark:text-white">SLR<span class="gradient-text">Magic</span></span>
@@ -110,11 +110,12 @@
             <!-- Header Actions -->
             <div class="flex items-center space-x-3">
                 <nav class="hidden md:flex items-center space-x-6 text-sm font-medium text-slate-700 dark:text-slate-300">
-                    <button onclick="scrollToSection('deployments')" class="hover:text-brand-600 dark:hover:text-brand-400 transition-colors">Live SPAs</button>
+                    <button onclick="scrollToSection('deployments')" class="hover:text-brand-600 dark:hover:text-brand-400 transition-colors">Web Tools</button>
                     <button onclick="scrollToSection('modules')" class="hover:text-brand-600 dark:hover:text-brand-400 transition-colors">Modules</button>
-                    <button onclick="scrollToSection('gallery')" class="hover:text-brand-600 dark:hover:text-brand-400 transition-colors">Gallery</button>
-                    <button onclick="scrollToSection('rigor')" class="hover:text-brand-600 dark:hover:text-brand-400 transition-colors">Rigor & Math</button>
-                    <button onclick="scrollToSection('quickstart')" class="hover:text-brand-600 dark:hover:text-brand-400 transition-colors">Quickstart</button>
+                    <button onclick="scrollToSection('gallery')" class="hover:text-brand-600 dark:hover:text-brand-400 transition-colors">Screenshots</button>
+                    <button onclick="scrollToSection('rigor')" class="hover:text-brand-600 dark:hover:text-brand-400 transition-colors">Methodology</button>
+                    <button onclick="scrollToSection('responsible-use')" class="hover:text-brand-600 dark:hover:text-brand-400 transition-colors">Responsible Use</button>
+                    <button onclick="scrollToSection('quickstart')" class="hover:text-brand-600 dark:hover:text-brand-400 transition-colors">Setup</button>
                 </nav>
 
                 <div class="h-4 w-[1px] bg-slate-300 dark:bg-slate-700 hidden md:block"></div>
@@ -143,33 +144,33 @@
     <main class="flex-grow">
         <!-- Hero Section -->
         <section class="relative pt-20 pb-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto text-center">
-            <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-brand-500/10 text-brand-700 dark:text-brand-400 border border-brand-500/20 text-xs font-semibold tracking-wide uppercase mb-6 animate-pulse">
+            <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-brand-500/10 text-brand-700 dark:text-brand-400 border border-brand-500/20 text-xs font-semibold tracking-wide uppercase mb-6">
                 <i data-lucide="shield-check" class="w-4 h-4"></i>
-                <span>Local-First &bull; Double-Blind Calibrated &bull; PRISMA 2020</span>
+                <span>Local-First &bull; Blinded Human Calibration &bull; PRISMA 2020 Reporting Support</span>
             </div>
 
             <h1 class="text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight mb-6 text-slate-900 dark:text-white">
                 Systematic Literature Reviews <br>
-                <span class="gradient-text">Automated with Absolute Rigor</span>
+                <span class="gradient-text">Structured, Local-First &amp; Human-Audited</span>
             </h1>
 
             <p class="max-w-3xl mx-auto text-lg sm:text-xl text-slate-600 dark:text-slate-400 mb-10 leading-relaxed">
-                SLR Magic combines stateful 4-stage Gemini LLM screening with double-blind human calibration sandboxes. Retain 100% data privacy on your local machine with zero-leakage SQLite architecture.
+                SLR Magic is an open-source desktop and browser toolkit supporting staged, LLM-assisted literature screening alongside blinded human calibration pools. Study databases and review artifacts are stored locally in SQLite and standard files; external network requests occur only when you invoke configured LLM APIs, optional DOI metadata lookups, cloud synchronization, or user-supervised PDF retrieval.
             </p>
 
             <!-- CTA Buttons -->
             <div class="flex flex-wrap justify-center items-center gap-4 mb-12">
                 <a href="https://iwas108.github.io/SLR-Magic/inter-rater/dist/" target="_blank" rel="noopener noreferrer" class="px-7 py-3.5 rounded-xl font-semibold bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white transition-all duration-200 shadow-xl shadow-purple-600/30 flex items-center space-x-2">
                     <i data-lucide="users" class="w-5 h-5"></i>
-                    <span>Launch Inter-Rater SPA</span>
+                    <span>Open Inter-Rater Tool</span>
                 </a>
                 <a href="https://iwas108.github.io/SLR-Magic/slr-viewer/dist/" target="_blank" rel="noopener noreferrer" class="px-7 py-3.5 rounded-xl font-semibold bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white transition-all duration-200 shadow-xl shadow-emerald-600/30 flex items-center space-x-2">
                     <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
-                    <span>Launch SLR Viewer SPA</span>
+                    <span>Open SLR Viewer</span>
                 </a>
                 <button onclick="scrollToSection('modules')" class="px-7 py-3.5 rounded-xl font-semibold glass-panel hover:bg-slate-200 dark:hover:bg-slate-800/80 transition-all duration-200 flex items-center space-x-2">
                     <i data-lucide="laptop" class="w-5 h-5"></i>
-                    <span>Explore Workspace Suite</span>
+                    <span>Inspect Modules</span>
                 </button>
             </div>
 
@@ -192,14 +193,14 @@
             </div>
         </section>
 
-        <!-- Live Deployment Links Showcase Cards -->
+        <!-- Static Web Tools Showcase Cards -->
         <section id="deployments" class="py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
             <div class="text-center mb-8">
                 <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20 text-xs font-semibold tracking-wide uppercase mb-3">
                     <i data-lucide="globe" class="w-4 h-4"></i>
-                    <span>Live Web Deployments</span>
+                    <span>Static Web Tools</span>
                 </div>
-                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">Instant Web Application Access</h2>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">Browser-Based Companion Modules</h2>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -209,10 +210,10 @@
                         <div class="w-10 h-10 rounded-xl bg-brand-500/20 text-brand-600 dark:text-brand-400 flex items-center justify-center">
                             <i data-lucide="home" class="w-5 h-5"></i>
                         </div>
-                        <span class="text-xs font-mono px-2.5 py-1 rounded-full bg-brand-500/10 text-brand-600 dark:text-brand-400 font-semibold border border-brand-500/20">Main Portal</span>
+                        <span class="text-xs font-mono px-2.5 py-1 rounded-full bg-brand-500/10 text-brand-600 dark:text-brand-400 font-semibold border border-brand-500/20">Documentation</span>
                     </div>
-                    <h3 class="font-bold text-lg text-slate-900 dark:text-white mb-2 group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">SLR Magic Main Portal</h3>
-                    <p class="text-xs text-slate-600 dark:text-slate-400 mb-4">Platform overview, interactive visual gallery, and system blueprints.</p>
+                    <h3 class="font-bold text-lg text-slate-900 dark:text-white mb-2 group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">SLR Magic Overview</h3>
+                    <p class="text-xs text-slate-600 dark:text-slate-400 mb-4">Project overview, interface gallery, methodology summary, and responsible-use guidance.</p>
                     <div class="text-xs font-mono text-brand-600 dark:text-brand-400 truncate flex items-center space-x-1 font-semibold">
                         <span>https://iwas108.github.io/SLR-Magic/</span>
                         <i data-lucide="external-link" class="w-3.5 h-3.5 ml-1"></i>
@@ -225,10 +226,10 @@
                         <div class="w-10 h-10 rounded-xl bg-purple-500/20 text-purple-600 dark:text-purple-400 flex items-center justify-center">
                             <i data-lucide="users" class="w-5 h-5"></i>
                         </div>
-                        <span class="text-xs font-mono px-2.5 py-1 rounded-full bg-purple-500/10 text-purple-600 dark:text-purple-400 font-semibold border border-purple-500/20">Live Web SPA</span>
+                        <span class="text-xs font-mono px-2.5 py-1 rounded-full bg-purple-500/10 text-purple-600 dark:text-purple-400 font-semibold border border-purple-500/20">Browser SPA</span>
                     </div>
-                    <h3 class="font-bold text-lg text-slate-900 dark:text-white mb-2 group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors">Inter-Rater Reviewer SPA</h3>
-                    <p class="text-xs text-slate-600 dark:text-slate-400 mb-4">Offline blinded review workspace with Cohen's Kappa calculation engine.</p>
+                    <h3 class="font-bold text-lg text-slate-900 dark:text-white mb-2 group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors">Inter-Rater Reviewer Tool</h3>
+                    <p class="text-xs text-slate-600 dark:text-slate-400 mb-4">Client-side blinded review workspace with Cohen's kappa agreement computation.</p>
                     <div class="text-xs font-mono text-purple-600 dark:text-purple-400 truncate flex items-center space-x-1 font-semibold">
                         <span>.../inter-rater/dist/</span>
                         <i data-lucide="external-link" class="w-3.5 h-3.5 ml-1"></i>
@@ -241,10 +242,10 @@
                         <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
                             <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
                         </div>
-                        <span class="text-xs font-mono px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-semibold border border-emerald-500/20">Live Web SPA</span>
+                        <span class="text-xs font-mono px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-semibold border border-emerald-500/20">Browser SPA</span>
                     </div>
-                    <h3 class="font-bold text-lg text-slate-900 dark:text-white mb-2 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">SLR Viewer Analytics SPA</h3>
-                    <p class="text-xs text-slate-600 dark:text-slate-400 mb-4">Interactive 2D PRISMA 2020 canvas and 17 scientific ECharts panels.</p>
+                    <h3 class="font-bold text-lg text-slate-900 dark:text-white mb-2 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">SLR Viewer Snapshot Explorer</h3>
+                    <p class="text-xs text-slate-600 dark:text-slate-400 mb-4">Read-only snapshot viewer with an interactive PRISMA 2020 flowchart canvas and descriptive ECharts panels.</p>
                     <div class="text-xs font-mono text-emerald-600 dark:text-emerald-400 truncate flex items-center space-x-1 font-semibold">
                         <span>.../slr-viewer/dist/</span>
                         <i data-lucide="external-link" class="w-3.5 h-3.5 ml-1"></i>
@@ -253,24 +254,24 @@
             </div>
         </section>
 
-        <!-- Stats Bar -->
+        <!-- Architectural Summary Bar -->
         <section class="border-y border-slate-200 dark:border-slate-800/80 bg-slate-100/80 dark:bg-slate-900/50 py-8 px-4">
             <div class="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
                 <div>
-                    <div class="text-3xl font-extrabold text-brand-600 dark:text-brand-400 font-mono">4 Stages</div>
-                    <div class="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-1">LLM Pipeline Queue</div>
+                    <div class="text-xl sm:text-2xl font-bold text-brand-600 dark:text-brand-400 font-mono">Staged Workflow</div>
+                    <div class="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-1">Title, Full-Text, QA &amp; Extraction</div>
                 </div>
                 <div>
-                    <div class="text-3xl font-extrabold text-purple-600 dark:text-purple-400 font-mono">100%</div>
-                    <div class="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-1">Target Recall (Stage 1)</div>
+                    <div class="text-xl sm:text-2xl font-bold text-purple-600 dark:text-purple-400 font-mono">Human Calibration</div>
+                    <div class="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-1">Blinded Dual-Reviewer Pools</div>
                 </div>
                 <div>
-                    <div class="text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 font-mono">17 Charts</div>
-                    <div class="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-1">Scientific Analytics</div>
+                    <div class="text-xl sm:text-2xl font-bold text-emerald-600 dark:text-emerald-400 font-mono">Visual Reporting</div>
+                    <div class="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-1">PRISMA 2020 &amp; Chart Exports</div>
                 </div>
                 <div>
-                    <div class="text-3xl font-extrabold text-pink-600 dark:text-pink-400 font-mono">0 OAuth</div>
-                    <div class="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-1">Zero-Leakage Security</div>
+                    <div class="text-xl sm:text-2xl font-bold text-pink-600 dark:text-pink-400 font-mono">Local Persistence</div>
+                    <div class="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-1">SQLite, IndexedDB &amp; Open Files</div>
                 </div>
             </div>
         </section>
@@ -278,19 +279,19 @@
         <!-- Interactive Module Showcase Section -->
         <section id="modules" class="py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
             <div class="text-center mb-12">
-                <h2 class="text-3xl sm:text-4xl font-extrabold mb-4 text-slate-900 dark:text-white">Workspace & Modular Suite</h2>
-                <p class="text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">Click through the four integrated sub-modules powering the SLR Magic ecosystem.</p>
+                <h2 class="text-3xl sm:text-4xl font-extrabold mb-4 text-slate-900 dark:text-white">Software Modules</h2>
+                <p class="text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">Overview of the three core applications maintained in this repository.</p>
             </div>
 
             <!-- Tab Buttons -->
             <div class="flex flex-wrap justify-center gap-3 mb-10" id="module-tabs">
                 <button onclick="switchTab('slr-ide')" id="tab-btn-slr-ide" class="module-tab-btn px-5 py-2.5 rounded-xl text-sm font-semibold transition-all flex items-center space-x-2 bg-brand-600 text-white shadow-lg shadow-brand-600/30">
                     <i data-lucide="laptop" class="w-4 h-4"></i>
-                    <span>SLR IDE (Next.js Desktop)</span>
+                    <span>SLR IDE (Local Next.js)</span>
                 </button>
                 <button onclick="switchTab('inter-rater')" id="tab-btn-inter-rater" class="module-tab-btn px-5 py-2.5 rounded-xl text-sm font-semibold transition-all flex items-center space-x-2 glass-panel hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300">
                     <i data-lucide="users" class="w-4 h-4"></i>
-                    <span>Inter-Rater SPA</span>
+                    <span>Inter-Rater Tool</span>
                 </button>
                 <button onclick="switchTab('slr-viewer')" id="tab-btn-slr-viewer" class="module-tab-btn px-5 py-2.5 rounded-xl text-sm font-semibold transition-all flex items-center space-x-2 glass-panel hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300">
                     <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
@@ -304,23 +305,23 @@
             </div>
         </section>
 
-        <!-- 48-Screenshot Interactive Modal Gallery Section -->
+        <!-- Interactive Interface Gallery Section -->
         <section id="gallery" class="py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto border-t border-slate-200 dark:border-slate-800/80">
             <div class="text-center mb-12">
                 <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-purple-500/10 text-purple-700 dark:text-purple-400 border border-purple-500/20 text-xs font-semibold tracking-wide uppercase mb-3">
                     <i data-lucide="image" class="w-4 h-4"></i>
-                    <span>Visual Evidence Gallery</span>
+                    <span>Interface Screenshots</span>
                 </div>
-                <h2 class="text-3xl sm:text-4xl font-extrabold mb-4 text-slate-900 dark:text-white">Complete Screenshot Showcase</h2>
-                <p class="text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">Explore high-resolution interface captures across every phase of the SLR Magic workspace.</p>
+                <h2 class="text-3xl sm:text-4xl font-extrabold mb-4 text-slate-900 dark:text-white">Workspace Interface Gallery</h2>
+                <p class="text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">Representative screenshots covering core views across the three modules.</p>
 
                 <!-- Category Filters -->
                 <div class="flex flex-wrap justify-center gap-2 mt-6" id="gallery-filters">
-                    <button onclick="filterGallery('all', this)" class="gallery-filter-btn px-4 py-1.5 rounded-full text-xs font-semibold bg-brand-600 text-white">All (48)</button>
-                    <button onclick="filterGallery('ingestion', this)" class="gallery-filter-btn px-4 py-1.5 rounded-full text-xs font-semibold bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300">Ingestion & PDF</button>
+                    <button onclick="filterGallery('all', this)" class="gallery-filter-btn px-4 py-1.5 rounded-full text-xs font-semibold bg-brand-600 text-white">All</button>
+                    <button onclick="filterGallery('ingestion', this)" class="gallery-filter-btn px-4 py-1.5 rounded-full text-xs font-semibold bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300">Ingestion &amp; PDF</button>
                     <button onclick="filterGallery('llm', this)" class="gallery-filter-btn px-4 py-1.5 rounded-full text-xs font-semibold bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300">LLM Pipeline</button>
-                    <button onclick="filterGallery('calibration', this)" class="gallery-filter-btn px-4 py-1.5 rounded-full text-xs font-semibold bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300">Calibration & Inter-Rater</button>
-                    <button onclick="filterGallery('prisma', this)" class="gallery-filter-btn px-4 py-1.5 rounded-full text-xs font-semibold bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300">PRISMA & Analytics</button>
+                    <button onclick="filterGallery('calibration', this)" class="gallery-filter-btn px-4 py-1.5 rounded-full text-xs font-semibold bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300">Calibration &amp; Inter-Rater</button>
+                    <button onclick="filterGallery('prisma', this)" class="gallery-filter-btn px-4 py-1.5 rounded-full text-xs font-semibold bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300">PRISMA &amp; Analytics</button>
                 </div>
             </div>
 
@@ -330,70 +331,134 @@
             </div>
         </section>
 
-        <!-- Rigor & Math Section -->
+        <!-- Calibration & Agreement Methodology Section -->
         <section id="rigor" class="py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto border-t border-slate-200 dark:border-slate-800/80">
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
                 <div>
                     <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 text-xs font-semibold tracking-wide uppercase mb-4">
                         <i data-lucide="binary" class="w-4 h-4"></i>
-                        <span>Methodological Targets</span>
+                        <span>Methodological Design</span>
                     </div>
-                    <h2 class="text-3xl sm:text-4xl font-extrabold mb-6 text-slate-900 dark:text-white">Scientific Validation Standard</h2>
+                    <h2 class="text-3xl sm:text-4xl font-extrabold mb-6 text-slate-900 dark:text-white">Calibration &amp; Agreement Methodology</h2>
                     <p class="text-slate-600 dark:text-slate-400 leading-relaxed mb-6">
-                        SLR Magic enforces non-negotiable statistical stopping criteria and quality thresholds at every execution tier to eliminate hallucination risks and prevent false exclusion of valid research papers.
+                        LLM-assisted screening is probabilistic and remains subject to classification error, model drift, and hallucination. SLR Magic pairs configurable pre-calibration checks, blinded dual-reviewer pools, audit logging, and post-execution sample audits so researchers can measure and document agreement against their own study protocol rather than treating model outputs as ground truth. Human decisions take precedence over automated suggestions at the same or higher screening stage.
                     </p>
 
                     <div class="space-y-4">
                         <div class="glass-panel p-4 rounded-xl border border-brand-500/20">
                             <div class="flex justify-between items-center mb-1">
-                                <span class="font-semibold text-brand-600 dark:text-brand-400">Stage 1: Fast Filter (Recall Target)</span>
-                                <span class="font-mono text-sm font-bold text-emerald-600 dark:text-emerald-400">Recall ≥ 100% | F1 ≥ 85%</span>
+                                <span class="font-semibold text-brand-600 dark:text-brand-400">Title &amp; Abstract Screening (Calibration Check)</span>
+                                <span class="font-mono text-xs font-semibold text-emerald-600 dark:text-emerald-400">Sensitivity-oriented</span>
                             </div>
-                            <p class="text-xs text-slate-600 dark:text-slate-400">Title & abstract inclusion filter ensuring zero false exclusions before full-text acquisition.</p>
+                            <p class="text-xs text-slate-600 dark:text-slate-400">Evaluated against an independently annotated human sample with priority on recall and precision-recall balance before screening broader cohorts. See <a href="methodology.md" class="underline hover:text-brand-600 dark:hover:text-brand-400">methodology.md</a> for reference calibration defaults.</p>
                         </div>
 
                         <div class="glass-panel p-4 rounded-xl border border-purple-500/20">
                             <div class="flex justify-between items-center mb-1">
-                                <span class="font-semibold text-purple-600 dark:text-purple-400">Stage 2: Gatekeeper (Precision Target)</span>
-                                <span class="font-mono text-sm font-bold text-emerald-600 dark:text-emerald-400">Precision ≥ 85% | Recall ≥ 90%</span>
+                                <span class="font-semibold text-purple-600 dark:text-purple-400">Full-Text Eligibility, Appraisal &amp; Extraction</span>
+                                <span class="font-mono text-xs font-semibold text-emerald-600 dark:text-emerald-400">Protocol-defined</span>
                             </div>
-                            <p class="text-xs text-slate-600 dark:text-slate-400">Methodological full-text verification evaluating inclusion criteria alignment.</p>
+                            <p class="text-xs text-slate-600 dark:text-slate-400">Supports structured eligibility checks, ordinal quality-assessment rubrics, and schema-checked variable extraction audited against consensus human annotations.</p>
                         </div>
 
                         <div class="glass-panel p-4 rounded-xl border border-pink-500/20">
                             <div class="flex justify-between items-center mb-1">
                                 <span class="font-semibold text-pink-600 dark:text-pink-400">Inter-Rater Agreement (Cohen's Kappa)</span>
-                                <span class="font-mono text-sm font-bold text-brand-700 dark:text-brand-300">κ = (Po - Pe) / (1 - Pe)</span>
+                                <span class="font-mono text-sm font-bold text-brand-700 dark:text-brand-300">κ = (Po − Pe) / (1 − Pe)</span>
                             </div>
-                            <p class="text-xs text-slate-600 dark:text-slate-400">Double-blind agreement metric calculated across blinded human reviewers.</p>
+                            <p class="text-xs text-slate-600 dark:text-slate-400">Chance-corrected agreement computed across blinded paired human reviewers.</p>
                         </div>
                     </div>
                 </div>
 
                 <!-- Interactive PRISMA Canvas Preview Card -->
                 <div class="glass-panel rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-2xl relative overflow-hidden group">
-                    <img src="./docs/ss/39-slr-viewer-scientific-rigor-prisma-2020-flowchart-auto-generated.jpg" alt="PRISMA 2020 Flowchart Canvas" class="rounded-xl w-full object-cover shadow-lg transform group-hover:scale-[1.02] transition-transform duration-300 cursor-pointer" onclick="openLightbox('./docs/ss/39-slr-viewer-scientific-rigor-prisma-2020-flowchart-auto-generated.jpg', 'Interactive PRISMA 2020 Flowchart Canvas')">
+                    <img src="./docs/ss/39-slr-viewer-scientific-rigor-prisma-2020-flowchart-auto-generated.jpg" alt="PRISMA 2020 Flowchart Canvas" class="rounded-xl w-full object-cover shadow-lg transform group-hover:scale-[1.02] transition-transform duration-300 cursor-pointer" onclick="openLightbox('./docs/ss/39-slr-viewer-scientific-rigor-prisma-2020-flowchart-auto-generated.jpg', 'Example PRISMA 2020 Flowchart in SLR Viewer')">
                     <div class="mt-4 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-                        <span>Figure: SLR Viewer 2D PRISMA 2020 Flowchart Generator</span>
+                        <span>Figure: Example PRISMA 2020 flowchart generated in SLR Viewer</span>
                         <span class="text-brand-600 dark:text-brand-400 font-medium">Click image to expand &rarr;</span>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- Quickstart Commands Section -->
+        <!-- Responsible & Lawful Use Section -->
+        <section id="responsible-use" class="py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto border-t border-slate-200 dark:border-slate-800/80">
+            <div class="text-center mb-12">
+                <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20 text-xs font-semibold tracking-wide uppercase mb-3">
+                    <i data-lucide="shield-alert" class="w-4 h-4"></i>
+                    <span>Responsible &amp; Lawful Use</span>
+                </div>
+                <h2 class="text-3xl sm:text-4xl font-extrabold mb-4 text-slate-900 dark:text-white">Safe, Authorized &amp; Ethical Operation</h2>
+                <p class="text-slate-600 dark:text-slate-400 max-w-3xl mx-auto">
+                    SLR Magic includes optional automation helpers whose lawful and safe operation depends on researcher oversight, institutional authorization, and conservative configuration.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="glass-panel p-6 rounded-2xl border border-amber-500/30">
+                    <div class="flex items-center space-x-2 mb-3 text-amber-700 dark:text-amber-400 font-bold">
+                        <i data-lucide="file-search" class="w-5 h-5"></i>
+                        <h3>Optional PDF Retrieval Assistant</h3>
+                    </div>
+                    <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                        Not a general-purpose crawler or paywall-bypass tool. Prefer local cache matching, open-access repositories, publisher-approved TDM APIs, or interlibrary loan first. When enabled, it runs a single sequential browser session with manual institutional proxy login, configurable pacing delay with jitter, URL backtracking away from login/paywall/checkout pages, and pause behavior on &ldquo;too many downloads&rdquo; notices. Software controls alone cannot guarantee compliance across every jurisdiction or license: verify publisher Terms of Service, library license agreements, <code class="font-mono">robots.txt</code>, and copyright/TDM law first; use only authorized credentials; never attempt to circumvent paywalls, DRM, or CAPTCHA challenges; and stop immediately if rate-limited or challenged.
+                    </p>
+                </div>
+
+                <div class="glass-panel p-6 rounded-2xl border border-amber-500/30">
+                    <div class="flex items-center space-x-2 mb-3 text-amber-700 dark:text-amber-400 font-bold">
+                        <i data-lucide="server" class="w-5 h-5"></i>
+                        <h3>Companion Retrieval Nodes (LAN)</h3>
+                    </div>
+                    <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                        Optional local-network delegation is intended for single-researcher access via an authorized workstation (for example, a computer connected to licensed campus library access). Avoid running multiple concurrent nodes against the same publisher domain or shared proxy, which can strain remote servers or trigger shared IP blocks. Keep network binding on localhost (<code class="font-mono">127.0.0.1</code>) unless LAN collaboration on a trusted network is actively required.
+                    </p>
+                </div>
+
+                <div class="glass-panel p-6 rounded-2xl border border-slate-200 dark:border-slate-800">
+                    <div class="flex items-center space-x-2 mb-3 text-slate-900 dark:text-white font-bold">
+                        <i data-lucide="share-2" class="w-5 h-5 text-brand-600 dark:text-brand-400"></i>
+                        <h3>Copyright &amp; Dataset Sharing</h3>
+                    </div>
+                    <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                        Tabular CSV and <code class="font-mono">.slr-viewer</code> exports are designed for FAIR sharing of bibliographic metadata, screening records, and extracted synthesis variables. Do not publish, redistribute, or generate public cloud-sync links (via <code class="font-mono">rclone</code>) for copyrighted full-text PDFs without rights-holder permission.
+                    </p>
+                </div>
+
+                <div class="glass-panel p-6 rounded-2xl border border-slate-200 dark:border-slate-800">
+                    <div class="flex items-center space-x-2 mb-3 text-slate-900 dark:text-white font-bold">
+                        <i data-lucide="scale" class="w-5 h-5 text-purple-600 dark:text-purple-400"></i>
+                        <h3>AI Screening Transparency &amp; Governance</h3>
+                    </div>
+                    <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                        Model outputs are decision aids, not authoritative scientific determinations. Report prompts, models, parameters, calibration results, and human verification procedures transparently (e.g., alongside PRISMA 2020 reporting), and review third-party API terms and institutional policies before sending copyrighted full texts or unpublished manuscripts to external LLM providers.
+                    </p>
+                </div>
+            </div>
+
+            <div class="mt-8 text-center text-xs text-slate-500 dark:text-slate-400">
+                Read the full guidance and current technical caveats in
+                <a href="RESPONSIBLE_USE.md" class="font-mono font-semibold text-amber-700 dark:text-amber-400 underline hover:opacity-80">RESPONSIBLE_USE.md</a>.
+                Informational guidance only; does not constitute legal advice.
+            </div>
+        </section>
+
+        <!-- Local Installation & Setup Section -->
         <section id="quickstart" class="py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto border-t border-slate-200 dark:border-slate-800/80">
             <div class="text-center mb-12">
-                <h2 class="text-3xl font-extrabold mb-4 text-slate-900 dark:text-white">Quick Start Setup Guide</h2>
-                <p class="text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">Get up and running locally in under 2 minutes.</p>
+                <h2 class="text-3xl font-extrabold mb-4 text-slate-900 dark:text-white">Local Installation &amp; Setup</h2>
+                <p class="text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">Clone the repository and install dependencies for the modules you intend to run locally.</p>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <!-- Card 1 -->
                 <div class="glass-panel p-6 rounded-2xl border border-slate-200 dark:border-slate-800">
-                    <div class="w-10 h-10 rounded-lg bg-brand-500/20 text-brand-600 dark:text-brand-400 flex items-center justify-center font-mono font-bold mb-4">01</div>
-                    <h3 class="font-bold text-lg mb-2 text-slate-900 dark:text-white">1. Launch SLR IDE</h3>
-                    <p class="text-xs text-slate-600 dark:text-slate-400 mb-4">Desktop execution engine & Gemini LLM pipeline.</p>
+                    <div class="w-10 h-10 rounded-lg bg-brand-500/20 text-brand-600 dark:text-brand-400 flex items-center justify-center mb-4">
+                        <i data-lucide="laptop" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="font-bold text-lg mb-2 text-slate-900 dark:text-white">SLR IDE</h3>
+                    <p class="text-xs text-slate-600 dark:text-slate-400 mb-4">Local Next.js workspace and SQLite database.</p>
                     <pre class="bg-slate-100 text-slate-800 dark:bg-slate-950 dark:text-brand-300 p-3 rounded-lg text-xs font-mono border border-slate-200 dark:border-slate-800/80 overflow-x-auto">cd slr-ide
 npm install
 npm run dev</pre>
@@ -401,9 +466,11 @@ npm run dev</pre>
 
                 <!-- Card 2 -->
                 <div class="glass-panel p-6 rounded-2xl border border-slate-200 dark:border-slate-800">
-                    <div class="w-10 h-10 rounded-lg bg-purple-500/20 text-purple-600 dark:text-purple-400 flex items-center justify-center font-mono font-bold mb-4">02</div>
-                    <h3 class="font-bold text-lg mb-2 text-slate-900 dark:text-white">2. Inter-Rater SPA</h3>
-                    <p class="text-xs text-slate-600 dark:text-slate-400 mb-4">Offline blinded human review workspace.</p>
+                    <div class="w-10 h-10 rounded-lg bg-purple-500/20 text-purple-600 dark:text-purple-400 flex items-center justify-center mb-4">
+                        <i data-lucide="users" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="font-bold text-lg mb-2 text-slate-900 dark:text-white">Inter-Rater Tool</h3>
+                    <p class="text-xs text-slate-600 dark:text-slate-400 mb-4">Offline-capable blinded human review workspace.</p>
                     <pre class="bg-slate-100 text-slate-800 dark:bg-slate-950 dark:text-purple-300 p-3 rounded-lg text-xs font-mono border border-slate-200 dark:border-slate-800/80 overflow-x-auto">cd inter-rater
 npm install
 npm run dev</pre>
@@ -411,14 +478,20 @@ npm run dev</pre>
 
                 <!-- Card 3 -->
                 <div class="glass-panel p-6 rounded-2xl border border-slate-200 dark:border-slate-800">
-                    <div class="w-10 h-10 rounded-lg bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-mono font-bold mb-4">03</div>
-                    <h3 class="font-bold text-lg mb-2 text-slate-900 dark:text-white">3. SLR Viewer</h3>
-                    <p class="text-xs text-slate-600 dark:text-slate-400 mb-4">Offline snapshot analysis & ECharts visualizer.</p>
+                    <div class="w-10 h-10 rounded-lg bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-4">
+                        <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="font-bold text-lg mb-2 text-slate-900 dark:text-white">SLR Viewer</h3>
+                    <p class="text-xs text-slate-600 dark:text-slate-400 mb-4">Read-only snapshot explorer and ECharts visualizer.</p>
                     <pre class="bg-slate-100 text-slate-800 dark:bg-slate-950 dark:text-emerald-300 p-3 rounded-lg text-xs font-mono border border-slate-200 dark:border-slate-800/80 overflow-x-auto">cd slr-viewer
 npm install
 npm run dev</pre>
                 </div>
             </div>
+
+            <p class="text-center text-xs text-slate-500 dark:text-slate-400 mt-8">
+                Setup for the optional Python virtual environment (local PDF cache matching, vector indexing, LLM worker scripts, and supervised retrieval) is documented in <a href="README.md" class="underline hover:text-brand-600 dark:hover:text-brand-400">README.md</a>.
+            </p>
         </section>
     </main>
 
@@ -426,16 +499,18 @@ npm run dev</pre>
     <footer class="border-t border-slate-200 dark:border-slate-800/80 bg-slate-100 dark:bg-slate-950 py-10 px-4 text-center text-slate-600 dark:text-slate-400 text-sm">
         <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
             <div class="flex items-center space-x-2 font-mono">
-                <i data-lucide="sparkles" class="w-4 h-4 text-brand-600 dark:text-brand-400"></i>
+                <i data-lucide="book-marked" class="w-4 h-4 text-brand-600 dark:text-brand-400"></i>
                 <span class="font-bold text-slate-800 dark:text-slate-200">SLR Magic</span>
                 <span>&bull; MIT License</span>
             </div>
             <div>
-                &copy; 2026 iwas108 &bull; Open-Source Systematic Review Platform
+                &copy; 2026 iwas108 &bull; Open-Source Systematic Literature Review Toolkit
             </div>
-            <div class="flex items-center space-x-4">
+            <div class="flex flex-wrap items-center justify-center gap-4">
                 <a href="https://github.com/iwas108/SLR-Magic" class="hover:text-slate-900 dark:hover:text-white transition-colors">GitHub Repository</a>
                 <a href="architecture.md" class="hover:text-slate-900 dark:hover:text-white transition-colors">Architecture</a>
+                <a href="methodology.md" class="hover:text-slate-900 dark:hover:text-white transition-colors">Methodology</a>
+                <a href="RESPONSIBLE_USE.md" class="hover:text-slate-900 dark:hover:text-white transition-colors">Responsible Use</a>
             </div>
         </div>
     </footer>
@@ -474,80 +549,80 @@ npm run dev</pre>
 
         const modulesData = {
             'slr-ide': {
-                title: 'SLR IDE Sub-module (Next.js 15 Desktop App)',
-                desc: 'The central command center for the entire SLR pipeline. Manages SQLite database, smart PDF caching, 4-stage Gemini LLM queue processing, encrypted vault key storage, and Turbovec vector search.',
-                badge: 'Desktop Execution Engine',
+                title: 'SLR IDE (Local Next.js Application)',
+                desc: 'Local web application for managing reference metadata in SQLite, matching existing local PDF collections, coordinating optional staged LLM-assisted screening, storing locally encrypted API keys, and running local semantic similarity search.',
+                badge: 'Local Workspace',
                 img: './docs/ss/01-slr-ide-dashboard.jpg',
-                features: ['CSV Ingestion Hub & Deduplication', 'Smart PDF Cache Matcher & Headless Scraper', '4-Stage Gemini LLM Queue (Fast Filter, Gatekeeper, Scientist, Miner)', 'Turbovec RPC Vector Search Daemon', 'Encrypted AES-256 Key Vault'],
-                demoUrl: 'https://iwas108.github.io/SLR-Magic/'
+                features: ['Bibliographic CSV import and duplicate review', 'Local PDF cache matching and optional, supervised PDF Retrieval Assistant', 'Staged Gemini-assisted screening workflow (title/abstract, full-text, QA, extraction)', 'Local semantic similarity indexing (Python RPC worker)', 'Locally encrypted API key storage (AES-256-GCM)'],
+                demoUrl: null
             },
             'inter-rater': {
-                title: 'Inter-Rater SPA (Blinded Review & Calibration)',
-                desc: 'Offline React 19 SPA enabling independent human reviewers to evaluate assigned paper pools without visibility into AI or peer rater choices.',
-                badge: 'Double-Blind Reviewer SPA',
+                title: 'Inter-Rater Tool (Blinded Review & Calibration)',
+                desc: 'Client-side React application enabling independent reviewers to evaluate assigned paper pools without displaying AI outputs or co-reviewer decisions.',
+                badge: 'Blinded Reviewer Tool',
                 img: './docs/ss/32-inter-rater-blinded-inter-rater-review-workspace-1.jpg',
-                features: ['Blinded Evaluation Mode', "Cohen's Kappa (κ) Agreement Engine", 'Offline localStorage Session Persistence', 'Native .slr JSON Schema Exchange', 'QA Score Alignment Sliders'],
+                features: ['Blinded abstract and full-text evaluation mode', "Cohen's kappa (κ) agreement computation", 'Offline browser localStorage session persistence', 'Portable .slr JSON/GZIP schema exchange', 'Configurable quality-assessment scoring inputs'],
                 demoUrl: 'https://iwas108.github.io/SLR-Magic/inter-rater/dist/'
             },
             'slr-viewer': {
-                title: 'SLR Viewer (IndexedDB & ECharts Analytics)',
-                desc: 'Standalone read-only React SPA for exploring .slr-viewer dataset snapshots, rendering interactive 2D PRISMA 2020 flowcharts, and visualizing 17 scientific charts.',
-                badge: 'Read-Only Visual Dashboard',
+                title: 'SLR Viewer (Read-Only Snapshot Explorer)',
+                desc: 'Standalone read-only React application for inspecting exported .slr-viewer dataset snapshots, interactive PRISMA 2020 flowcharts, and descriptive ECharts visualizations offline.',
+                badge: 'Read-Only Snapshot Tool',
                 img: './docs/ss/40-slr-viewer-scientific-rigor-calibration-to-validation-dashboard.jpg',
-                features: ['Offline Dexie.js (IndexedDB) Persistence', '2D Interactive PRISMA 2020 Canvas', '17 Scientific ECharts Panels (Sankey, Radar, Stacked Bar)', 'API Spend & Accounting Breakdown', 'Vector SVG & High-DPI PNG Exporter'],
+                features: ['Offline Dexie.js (IndexedDB) browser persistence', 'Interactive PRISMA 2020 flowchart canvas', 'Descriptive ECharts panels (Sankey, radar, stacked bar, and more)', 'Recorded API token and cost summary log', 'Vector SVG and PNG figure export'],
                 demoUrl: 'https://iwas108.github.io/SLR-Magic/slr-viewer/dist/'
             }
         };
 
         const galleryImages = [
-            { src: './docs/ss/01-slr-ide-dashboard.jpg', title: '01 SLR IDE Dashboard', cat: 'ingestion' },
-            { src: './docs/ss/02-slr-ide-ingestion-hub.jpg', title: '02 SLR IDE Ingestion Hub', cat: 'ingestion' },
-            { src: './docs/ss/03-slr-ide-raw-data.jpg', title: '03 SLR IDE Raw Data', cat: 'ingestion' },
-            { src: './docs/ss/04-slr-ide-pre-calibration-statistics.jpg', title: '04 Pre-Calibration Statistics', cat: 'calibration' },
-            { src: './docs/ss/05-slr-ide-pre-calibration-papers.jpg', title: '05 Pre-Calibration Papers', cat: 'calibration' },
-            { src: './docs/ss/06-slr-ide-pre-calibration-assign-papers-to-calibration-pools-semantic-search.jpg', title: '06 Assign Pools Semantic Search', cat: 'calibration' },
-            { src: './docs/ss/07-slr-ide-pre-calibration-assign-papers-to-calibration-pools-semantic-paper-details-metadata.jpg', title: '07 Paper Details Metadata', cat: 'calibration' },
-            { src: './docs/ss/08-slr-ide-pre-calibration-inter-rater-dashboard-pool-a.jpg', title: '08 Inter-Rater Dashboard Pool A', cat: 'calibration' },
-            { src: './docs/ss/09-slr-ide-pre-calibration-inter-rater-dashboard-pool-c-calibration-adjudication.jpg', title: '09 Pool C Calibration Adjudication', cat: 'calibration' },
-            { src: './docs/ss/10-slr-ide-pipeline-execution-data-aquisition-pipeline-cloud-sync.jpg', title: '10 Data Acquisition & Cloud Sync', cat: 'ingestion' },
-            { src: './docs/ss/11-slr-ide-pipeline-execution-llm-operations-pipeline-vault-unlock.jpg', title: '11 Vault Unlock Workspace', cat: 'llm' },
-            { src: './docs/ss/12-slr-ide-pipeline-execution-llm-operations-prompt-library.jpg', title: '12 Prompt Library', cat: 'llm' },
-            { src: './docs/ss/13-slr-ide-pipeline-execution-llm-operations-prompt-edit.jpg', title: '13 Prompt Editor Workspace', cat: 'llm' },
-            { src: './docs/ss/14-slr-ide-pipeline-execution-llm-operations-api-call-execution.jpg', title: '14 LLM API Call Execution', cat: 'llm' },
-            { src: './docs/ss/15-slr-ide-pipeline-execution-llm-operations-audit-trail.jpg', title: '15 LLM Operations Audit Trail', cat: 'llm' },
-            { src: './docs/ss/16-slr-ide-pipeline-execution-manual-screening-workspace.jpg', title: '16 Manual Screening Workspace', cat: 'llm' },
-            { src: './docs/ss/17-slr-ide-pipeline-execution-Remote-Workers-PDFs-Scraper.jpg', title: '17 Remote Worker Scraper', cat: 'ingestion' },
-            { src: './docs/ss/18-slr-ide-post-validation-umbrellanizer-workspace.jpg', title: '18 Umbrellanizer Workspace', cat: 'llm' },
-            { src: './docs/ss/19-slr-ide-post-validation-rolling-batch-audit-workspace.jpg', title: '19 Rolling Batch Audit Workspace', cat: 'calibration' },
-            { src: './docs/ss/20-slr-ide-insight-and-export-accounting-dashboard.jpg', title: '20 Accounting Spend Dashboard', cat: 'prisma' },
-            { src: './docs/ss/21-slr-ide-insight-and-export-scientific-rigor-prisma-2020-auto-generated.jpg', title: '21 Auto PRISMA 2020 Flowchart', cat: 'prisma' },
-            { src: './docs/ss/22-slr-ide-insight-and-export-scientific-rigor-pre-calibration-until-post-validation-dashboard.jpg', title: '22 Scientific Rigor Dashboard', cat: 'prisma' },
-            { src: './docs/ss/23-slr-ide-insight-and-export-scientific-rigor-final-cohort-table.jpg', title: '23 Final Cohort Synthesis Table', cat: 'prisma' },
-            { src: './docs/ss/24-slr-ide-insight-and-export-scientific-rigor-final-cohort-visualizer-wizard-1.jpg', title: '24 Visualizer Wizard Setup', cat: 'prisma' },
-            { src: './docs/ss/25-slr-ide-insight-and-export-scientific-rigor-final-cohort-visualizer-wizard-2.jpg', title: '25 Visualizer Wizard Charts', cat: 'prisma' },
-            { src: './docs/ss/26-slr-ide-insight-and-export-scientific-rigor-final-cohort-visualizer-wizard-3.jpg', title: '26 Visualizer Wizard Config', cat: 'prisma' },
-            { src: './docs/ss/27-slr-ide-insight-and-export-scientific-rigor-final-cohort-visualizer-wizard-4.jpg', title: '27 Visualizer Wizard Sankey', cat: 'prisma' },
-            { src: './docs/ss/28-slr-ide-insight-and-export-scientific-rigor-final-cohort-visualizer-wizard-5.jpg', title: '28 Visualizer Export Panel', cat: 'prisma' },
-            { src: './docs/ss/29-slr-ide-insight-and-export-scientific-rigor-FAIR-Data-Export.jpg', title: '29 FAIR Data CSV Exporter', cat: 'prisma' },
-            { src: './docs/ss/30-slr-ide-insight-and-export-scientific-rigor-cloud-gold-mine.jpg', title: '30 Cloud Gold Mine Sync', cat: 'prisma' },
-            { src: './docs/ss/31-inter-rater-imported-project-dashboard.jpg', title: '31 Inter-Rater Project Dashboard', cat: 'calibration' },
-            { src: './docs/ss/32-inter-rater-blinded-inter-rater-review-workspace-1.jpg', title: '32 Blinded Inter-Rater Review 1', cat: 'calibration' },
-            { src: './docs/ss/33-inter-rater-blinded-inter-rater-review-workspace-2.jpg', title: '33 Blinded Inter-Rater Review 2', cat: 'calibration' },
-            { src: './docs/ss/34-slr-viewer-session-board-with-import-slr-viewer-file.jpg', title: '34 SLR Viewer Session Board', cat: 'prisma' },
-            { src: './docs/ss/35-slr-viewer-research-workflow-dashboard-1.jpg', title: '35 SLR Viewer Dashboard 1', cat: 'prisma' },
-            { src: './docs/ss/36-slr-viewer-research-workflow-dashboard-2.jpg', title: '36 SLR Viewer Dashboard 2', cat: 'prisma' },
-            { src: './docs/ss/37-slr-viewer-research-workflow-dashboard-3.jpg', title: '37 SLR Viewer Dashboard 3', cat: 'prisma' },
-            { src: './docs/ss/38-slr-viewer-research-workflow-dashboard-4.jpg', title: '38 SLR Viewer Dashboard 4', cat: 'prisma' },
-            { src: './docs/ss/39-slr-viewer-scientific-rigor-prisma-2020-flowchart-auto-generated.jpg', title: '39 SLR Viewer PRISMA 2020 Flowchart', cat: 'prisma' },
-            { src: './docs/ss/40-slr-viewer-scientific-rigor-calibration-to-validation-dashboard.jpg', title: '40 SLR Viewer Validation Dashboard', cat: 'prisma' },
-            { src: './docs/ss/41-slr-viewer-final-data-cohort-table.jpg', title: '41 SLR Viewer Final Cohort Table', cat: 'prisma' },
-            { src: './docs/ss/42-slr-viewer-final-data-cohort-visualizer-1.jpg', title: '42 SLR Viewer Visualizer 1', cat: 'prisma' },
-            { src: './docs/ss/43-slr-viewer-final-data-cohort-visualizer-2.jpg', title: '43 SLR Viewer Visualizer 2', cat: 'prisma' },
-            { src: './docs/ss/44-slr-viewer-final-data-cohort-visualizer-3.jpg', title: '44 SLR Viewer Visualizer 3', cat: 'prisma' },
-            { src: './docs/ss/45-slr-viewer-final-data-cohort-visualizer-4.jpg', title: '45 SLR Viewer Visualizer 4', cat: 'prisma' },
-            { src: './docs/ss/46-slr-viewer-final-data-cohort-visualizer-5.jpg', title: '46 SLR Viewer Visualizer 5', cat: 'prisma' },
-            { src: './docs/ss/47-slr-viewer-accounting-dashboard.jpg', title: '47 SLR Viewer Spend Dashboard', cat: 'prisma' },
-            { src: './docs/ss/48-slr-viewer-fair-data-export.jpg', title: '48 SLR Viewer FAIR Export', cat: 'prisma' }
+            { src: './docs/ss/01-slr-ide-dashboard.jpg', title: 'SLR IDE Dashboard', cat: 'ingestion' },
+            { src: './docs/ss/02-slr-ide-ingestion-hub.jpg', title: 'SLR IDE Ingestion Hub', cat: 'ingestion' },
+            { src: './docs/ss/03-slr-ide-raw-data.jpg', title: 'SLR IDE Raw Data', cat: 'ingestion' },
+            { src: './docs/ss/04-slr-ide-pre-calibration-statistics.jpg', title: 'Pre-Calibration Statistics', cat: 'calibration' },
+            { src: './docs/ss/05-slr-ide-pre-calibration-papers.jpg', title: 'Pre-Calibration Papers', cat: 'calibration' },
+            { src: './docs/ss/06-slr-ide-pre-calibration-assign-papers-to-calibration-pools-semantic-search.jpg', title: 'Assign Pools Semantic Search', cat: 'calibration' },
+            { src: './docs/ss/07-slr-ide-pre-calibration-assign-papers-to-calibration-pools-semantic-paper-details-metadata.jpg', title: 'Paper Details Metadata', cat: 'calibration' },
+            { src: './docs/ss/08-slr-ide-pre-calibration-inter-rater-dashboard-pool-a.jpg', title: 'Inter-Rater Dashboard Pool A', cat: 'calibration' },
+            { src: './docs/ss/09-slr-ide-pre-calibration-inter-rater-dashboard-pool-c-calibration-adjudication.jpg', title: 'Pool C Calibration Adjudication', cat: 'calibration' },
+            { src: './docs/ss/10-slr-ide-pipeline-execution-data-aquisition-pipeline-cloud-sync.jpg', title: 'Data Acquisition & Cloud Sync', cat: 'ingestion' },
+            { src: './docs/ss/11-slr-ide-pipeline-execution-llm-operations-pipeline-vault-unlock.jpg', title: 'Vault Unlock Workspace', cat: 'llm' },
+            { src: './docs/ss/12-slr-ide-pipeline-execution-llm-operations-prompt-library.jpg', title: 'Prompt Library', cat: 'llm' },
+            { src: './docs/ss/13-slr-ide-pipeline-execution-llm-operations-prompt-edit.jpg', title: 'Prompt Editor Workspace', cat: 'llm' },
+            { src: './docs/ss/14-slr-ide-pipeline-execution-llm-operations-api-call-execution.jpg', title: 'LLM API Call Execution', cat: 'llm' },
+            { src: './docs/ss/15-slr-ide-pipeline-execution-llm-operations-audit-trail.jpg', title: 'LLM Operations Audit Trail', cat: 'llm' },
+            { src: './docs/ss/16-slr-ide-pipeline-execution-manual-screening-workspace.jpg', title: 'Manual Screening Workspace', cat: 'llm' },
+            { src: './docs/ss/17-slr-ide-pipeline-execution-Remote-Workers-PDFs-Scraper.jpg', title: 'Companion PDF Retrieval Nodes (Optional)', cat: 'ingestion' },
+            { src: './docs/ss/18-slr-ide-post-validation-umbrellanizer-workspace.jpg', title: 'Umbrellanizer Workspace', cat: 'llm' },
+            { src: './docs/ss/19-slr-ide-post-validation-rolling-batch-audit-workspace.jpg', title: 'Rolling Batch Audit Workspace', cat: 'calibration' },
+            { src: './docs/ss/20-slr-ide-insight-and-export-accounting-dashboard.jpg', title: 'Accounting Spend Dashboard', cat: 'prisma' },
+            { src: './docs/ss/21-slr-ide-insight-and-export-scientific-rigor-prisma-2020-auto-generated.jpg', title: 'PRISMA 2020 Flowchart Canvas', cat: 'prisma' },
+            { src: './docs/ss/22-slr-ide-insight-and-export-scientific-rigor-pre-calibration-until-post-validation-dashboard.jpg', title: 'Calibration to Validation Overview', cat: 'prisma' },
+            { src: './docs/ss/23-slr-ide-insight-and-export-scientific-rigor-final-cohort-table.jpg', title: 'Final Cohort Synthesis Table', cat: 'prisma' },
+            { src: './docs/ss/24-slr-ide-insight-and-export-scientific-rigor-final-cohort-visualizer-wizard-1.jpg', title: 'Visualizer Setup', cat: 'prisma' },
+            { src: './docs/ss/25-slr-ide-insight-and-export-scientific-rigor-final-cohort-visualizer-wizard-2.jpg', title: 'Visualizer Charts', cat: 'prisma' },
+            { src: './docs/ss/26-slr-ide-insight-and-export-scientific-rigor-final-cohort-visualizer-wizard-3.jpg', title: 'Visualizer Config', cat: 'prisma' },
+            { src: './docs/ss/27-slr-ide-insight-and-export-scientific-rigor-final-cohort-visualizer-wizard-4.jpg', title: 'Visualizer Sankey', cat: 'prisma' },
+            { src: './docs/ss/28-slr-ide-insight-and-export-scientific-rigor-final-cohort-visualizer-wizard-5.jpg', title: 'Visualizer Export Panel', cat: 'prisma' },
+            { src: './docs/ss/29-slr-ide-insight-and-export-scientific-rigor-FAIR-Data-Export.jpg', title: 'FAIR Data CSV Exporter', cat: 'prisma' },
+            { src: './docs/ss/30-slr-ide-insight-and-export-scientific-rigor-cloud-gold-mine.jpg', title: 'Cloud Sync Export View', cat: 'prisma' },
+            { src: './docs/ss/31-inter-rater-imported-project-dashboard.jpg', title: 'Inter-Rater Project Dashboard', cat: 'calibration' },
+            { src: './docs/ss/32-inter-rater-blinded-inter-rater-review-workspace-1.jpg', title: 'Blinded Inter-Rater Review', cat: 'calibration' },
+            { src: './docs/ss/33-inter-rater-blinded-inter-rater-review-workspace-2.jpg', title: 'Blinded Inter-Rater Review Details', cat: 'calibration' },
+            { src: './docs/ss/34-slr-viewer-session-board-with-import-slr-viewer-file.jpg', title: 'SLR Viewer Session Board', cat: 'prisma' },
+            { src: './docs/ss/35-slr-viewer-research-workflow-dashboard-1.jpg', title: 'SLR Viewer Workflow View', cat: 'prisma' },
+            { src: './docs/ss/36-slr-viewer-research-workflow-dashboard-2.jpg', title: 'SLR Viewer Screening Ledger', cat: 'prisma' },
+            { src: './docs/ss/37-slr-viewer-research-workflow-dashboard-3.jpg', title: 'SLR Viewer Audit Details', cat: 'prisma' },
+            { src: './docs/ss/38-slr-viewer-research-workflow-dashboard-4.jpg', title: 'SLR Viewer Taxonomy Summary', cat: 'prisma' },
+            { src: './docs/ss/39-slr-viewer-scientific-rigor-prisma-2020-flowchart-auto-generated.jpg', title: 'SLR Viewer PRISMA 2020 Flowchart', cat: 'prisma' },
+            { src: './docs/ss/40-slr-viewer-scientific-rigor-calibration-to-validation-dashboard.jpg', title: 'SLR Viewer Validation Overview', cat: 'prisma' },
+            { src: './docs/ss/41-slr-viewer-final-data-cohort-table.jpg', title: 'SLR Viewer Final Cohort Table', cat: 'prisma' },
+            { src: './docs/ss/42-slr-viewer-final-data-cohort-visualizer-1.jpg', title: 'SLR Viewer Visualizer Setup', cat: 'prisma' },
+            { src: './docs/ss/43-slr-viewer-final-data-cohort-visualizer-2.jpg', title: 'SLR Viewer Visualizer Charts', cat: 'prisma' },
+            { src: './docs/ss/44-slr-viewer-final-data-cohort-visualizer-3.jpg', title: 'SLR Viewer Visualizer Config', cat: 'prisma' },
+            { src: './docs/ss/45-slr-viewer-final-data-cohort-visualizer-4.jpg', title: 'SLR Viewer Visualizer Sankey', cat: 'prisma' },
+            { src: './docs/ss/46-slr-viewer-final-data-cohort-visualizer-5.jpg', title: 'SLR Viewer Visualizer Export', cat: 'prisma' },
+            { src: './docs/ss/47-slr-viewer-accounting-dashboard.jpg', title: 'SLR Viewer Spend Summary', cat: 'prisma' },
+            { src: './docs/ss/48-slr-viewer-fair-data-export.jpg', title: 'SLR Viewer FAIR Export', cat: 'prisma' }
         ];
 
         // Initialize App State
@@ -604,10 +679,15 @@ npm run dev</pre>
                         </div>
                         ${mod.demoUrl ? `
                             <a href="${mod.demoUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center space-x-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-brand-600 hover:bg-brand-500 text-white shadow-md transition-all">
-                                <span>Launch Live Application</span>
+                                <span>Open Hosted Web Tool</span>
                                 <i data-lucide="external-link" class="w-4 h-4"></i>
                             </a>
-                        ` : ''}
+                        ` : `
+                            <button onclick="scrollToSection('quickstart')" class="inline-flex items-center space-x-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-brand-600 hover:bg-brand-500 text-white shadow-md transition-all">
+                                <span>Runs locally &mdash; see Setup</span>
+                                <i data-lucide="arrow-down" class="w-4 h-4"></i>
+                            </button>
+                        `}
                     </div>
                     <div class="relative group cursor-pointer" onclick="openLightbox('${mod.img}', '${mod.title}')">
                         <img src="${mod.img}" alt="${mod.title}" class="rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700/60 object-cover w-full transform group-hover:scale-[1.02] transition-all duration-300">
@@ -672,14 +752,21 @@ npm run dev</pre>
             const contentDiv = document.getElementById('doc-content');
             if (contentDiv.dataset.loaded) return;
 
-            fetch('https://raw.githubusercontent.com/iwas108/SLR-Magic/main/README.md')
-                .then(r => r.text())
+            fetch('./README.md')
+                .then(r => {
+                    if (!r.ok) throw new Error('Local README unavailable');
+                    return r.text();
+                })
+                .catch(() => fetch('https://raw.githubusercontent.com/iwas108/SLR-Magic/main/README.md').then(r => {
+                    if (!r.ok) throw new Error('Remote README unavailable');
+                    return r.text();
+                }))
                 .then(text => {
                     contentDiv.innerHTML = marked.parse(text);
                     contentDiv.dataset.loaded = "true";
                 })
                 .catch(() => {
-                    contentDiv.innerHTML = '<p class="text-red-600 dark:text-red-400">Failed to load online README. Showing local version.</p>';
+                    contentDiv.innerHTML = '<p class="text-slate-600 dark:text-slate-300">Unable to load README.md automatically in this browser context. View it directly at <a href="https://github.com/iwas108/SLR-Magic/blob/main/README.md" target="_blank" rel="noopener noreferrer" class="text-brand-600 dark:text-brand-400 underline">github.com/iwas108/SLR-Magic</a>.</p>';
                 });
         }
         function closeDocDrawer(e) {

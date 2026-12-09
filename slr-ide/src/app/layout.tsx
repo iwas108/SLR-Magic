@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "SLR IDE - Literature Review Workspace Hub",
-  description: "Offline database, scraper engine, and cloud sync gateway for SLR Magic projects",
+  description: "Local SQLite workspace, optional PDF retrieval assistant, and cloud sync tools for systematic literature reviews",
 };
 
 export default function RootLayout({

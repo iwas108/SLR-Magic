@@ -157,7 +157,7 @@ export default function NetworkSettingsTab({ showToast }: NetworkSettingsTabProp
               </span>
             </h3>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Control whether SLR Magic listens on all local network interfaces (LAN/Wi-Fi) to allow remote worker scrapers and peer reviewers to connect.
+              Control whether SLR Magic listens on all local network interfaces (LAN/Wi-Fi) to allow companion retrieval nodes and peer reviewers to connect.
             </p>
           </div>
         </div>
@@ -198,7 +198,7 @@ export default function NetworkSettingsTab({ showToast }: NetworkSettingsTabProp
               </span>
             </div>
             <p className="text-[11px] text-muted-foreground leading-relaxed">
-              Enables team members, mobile browsers, and remote Python scraper nodes on the same Wi-Fi/LAN to access SLR-IDE.
+              Enables team members, mobile browsers, and companion retrieval nodes on the same Wi-Fi/LAN to access SLR-IDE.
             </p>
           </div>
 
@@ -322,7 +322,7 @@ export default function NetworkSettingsTab({ showToast }: NetworkSettingsTabProp
 
           {/* Worker Server */}
           <div className="p-3 rounded-lg bg-card border border-border space-y-1.5">
-            <span className="text-[11px] font-semibold text-foreground block">Worker Scraper</span>
+            <span className="text-[11px] font-semibold text-foreground block">Companion Retrieval Node</span>
             <input
               type="number"
               value={ports.worker_server}

@@ -59,7 +59,7 @@ export default function MetricSummaryCards({ activeProject }: MetricSummaryCards
             <span className="font-mono text-amber-500 font-bold">{stageData.inc_no_doi} ({noDoiPct}%)</span>
           </div>
           <div className="flex justify-between items-center bg-secondary/40 px-2 py-1 rounded border border-border/40">
-            <span className="truncate">Scrape Failed</span>
+            <span className="truncate">Retrieval Failed</span>
             <span className="font-mono text-rose-500 font-bold">{stageData.inc_pdf_failed} ({failedPdfPct}%)</span>
           </div>
         </div>

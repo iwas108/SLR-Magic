@@ -28,7 +28,7 @@ export function WorkerCard({ worker, onRemove, onToggle, onPair, onResume, onCan
   const getStatusLabel = (status: string) => {
     switch (status) {
       case 'IDLE': return 'Idle';
-      case 'SCRAPING': return 'Scraping';
+      case 'SCRAPING': return 'Retrieving';
       case 'WAITING_LOGIN': return 'Waiting for Login';
       case 'ERROR': return 'Error';
       default: return 'Offline';

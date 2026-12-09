@@ -82,7 +82,7 @@ export default function ViewEditPaperModal({
         showToast('Paper PDF acquired successfully!', 'success');
       } else if (parsed.event === 'paper_fail') {
         setPdfProgress(100);
-        showToast(`Scrape failed: ${parsed.error}`, 'error');
+        showToast(`PDF retrieval failed: ${parsed.error}`, 'error');
       } else if (parsed.event === 'complete') {
         setPdfProgress(100);
         setPdfStatusText(parsed.message);
@@ -568,7 +568,7 @@ export default function ViewEditPaperModal({
                   <AlertTriangle className="w-14 h-14 text-amber-500 mb-4 animate-pulse" />
                   <h4 className="font-bold text-base mb-1.5 text-foreground">Local PDF Not Found</h4>
                   <p className="text-xs text-muted-foreground max-w-md leading-relaxed mb-6">
-                    This paper reference does not have a local PDF yet. Trigger smart cache matching and crawler scraping specifically for this paper reference.
+                    This paper reference does not have a local PDF yet. Run local cache matching and, if missing, launch the optional supervised PDF Retrieval Assistant for this authorized record.
                   </p>
 
                   <div className="flex flex-wrap items-center justify-center gap-3">
@@ -583,7 +583,7 @@ export default function ViewEditPaperModal({
                       }`}
                     >
                       {pdfIsRunning ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4 fill-current" />}
-                      {pdfIsRunning ? 'Acquiring PDF...' : 'Get PDF via Cache Matching & Scraping'}
+                      {pdfIsRunning ? 'Acquiring PDF...' : 'Match Cache & Retrieve PDF'}
                     </button>
 
                     {pdfIsRunning && (

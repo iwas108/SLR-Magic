@@ -10,7 +10,7 @@
 
 ## 👥 Overview
 
-The **Inter-Rater SPA** is a standalone, offline-capable React Single-Page Application (SPA) engineered for independent **Blinded Human Reviews** and inter-rater agreement calibration. It guarantees un-biased evaluation by isolating human raters from peer choices and AI pipeline decisions.
+The **Inter-Rater SPA** is a standalone, offline-capable React Single-Page Application (SPA) engineered for independent **Blinded Human Reviews** and inter-rater agreement calibration. It supports blinded evaluation by hiding peer choices and AI pipeline decisions from human raters.
 
 | Blinded Review Workspace | Cohen's Kappa Agreement Dashboard |
 | :---: | :---: |
@@ -32,7 +32,7 @@ The **Inter-Rater SPA** is a standalone, offline-capable React Single-Page Appli
 
 | Layer | Technology | Description |
 | :--- | :--- | :--- |
-| **Framework** | React 19 + Vite 8 | Ultra-fast client-side rendering SPA |
+| **Framework** | React 19 + Vite 8 | Client-side rendered SPA |
 | **Styling** | Tailwind CSS 4 | Modern utility-first CSS styling |
 | **Icons** | Lucide React | High-contrast icon kit |
 | **Portability** | Standalone SPA | Zero Next.js server dependencies |

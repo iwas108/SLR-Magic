@@ -525,7 +525,7 @@ export default function RollingBatchAdjudicationModal({
                                 className="flex-1 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg text-xs flex items-center justify-center gap-1.5 animate-pulse"
                               >
                                 <Play className="w-3.5 h-3.5 fill-current animate-pulse" />
-                                Resume Scraper
+                                Resume Retrieval
                               </button>
                             )}
                           </div>

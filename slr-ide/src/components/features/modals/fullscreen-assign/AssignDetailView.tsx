@@ -647,7 +647,7 @@ export default function AssignDetailView({
                   <AlertTriangle className="w-14 h-14 text-amber-500 mb-4 animate-pulse" />
                   <h4 className="font-bold text-base mb-1.5 text-foreground">Local PDF Not Found</h4>
                   <p className="text-xs text-muted-foreground max-w-md leading-relaxed mb-6">
-                    Pool B and Pool C require full-text literature screening. Trigger smart cache matching and crawler scraping specifically for this paper reference.
+                    Pool B and Pool C require full-text literature screening. Run local cache matching and, if missing, launch the optional supervised PDF Retrieval Assistant for this authorized record.
                   </p>
                   
                   <div className="flex flex-wrap items-center justify-center gap-3">
@@ -661,7 +661,7 @@ export default function AssignDetailView({
                       }`}
                     >
                       {assignIsRunning ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4 fill-current" />}
-                      {assignIsRunning ? 'Acquiring PDF...' : 'Get PDF via Cache Matching & Scraping'}
+                      {assignIsRunning ? 'Acquiring PDF...' : 'Match Cache & Retrieve PDF'}
                     </button>
 
                     {assignIsRunning && (

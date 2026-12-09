@@ -1,3 +1,14 @@
+## #574 - Scientific Reframing & Responsible-Use Safeguards for PDF Retrieval Assistant (2026-12-09)
+- **Goal**: Reframe repository landing page, documentation, and in-app UI copy with measured scientific terminology, remove statistic numbering from `index.html`, and add transparent responsible-use guidance and inline caution notices for the optional PDF Retrieval Assistant and Companion Retrieval Nodes.
+- **Architectural Implementation**:
+  1. **Responsible-Use Policy (`RESPONSIBLE_USE.md`) & Landing Page (`index.html`)**:
+     - Created root `RESPONSIBLE_USE.md` detailing the local-first/TDM-API acquisition hierarchy, actual Python retrieval safeguards and technical caveats, operator compliance responsibilities, companion-node pacing cautions, copyright/cloud-sync boundaries, and LLM governance.
+     - Refactored `index.html` to remove buzzwords, overclaims, and statistic numbering (`4 Stages`, `100%`, `17 Charts`, `0 OAuth`, `All (48)`, numeric stage target chips), added a 4-card `#responsible-use` section, fixed module count (`three`), and updated `openDocDrawer()` to check `r.ok` and try `./README.md` before GitHub fallback.
+  2. **Documentation & In-App UI Copy Alignment**:
+     - Updated `README.md`, `slr-ide/README.md`, `inter-rater/README.md`, `slr-viewer/README.md`, and `architecture.md` to eliminate `"Stealth"` / `"bypass"` phrasing and link `RESPONSIBLE_USE.md`.
+     - Updated `ScraperSettingsTab.tsx`, `PipelineExecutionView.tsx`, `RemoteWorkersView.tsx`, `RemoteWorkerSettingsPanel.tsx`, `WorkerCard.tsx`, `SettingsModal.tsx`, `Sidebar.tsx`, `NetworkSettingsTab.tsx`, `ViewEditPaperModal.tsx`, `AssignDetailView.tsx`, `PaperMetadataView.tsx`, `MetricSummaryCards.tsx`, `AdjudicationWorkspaceModal.tsx`, `RollingBatchAdjudicationModal.tsx`, `app/layout.tsx`, and `ecosystem-data` across `slr-ide`, `slr-viewer`, and `inter-rater` (preserving all internal API routes, config keys, state keys, and enum values).
+- **Verification**: Verified with repo-wide high-risk phrase grep, `index.html` statistic-numbering check, `node --check` on extracted inline script and `ecosystem-data.js`, and diff hygiene checks (`npm run typecheck` was skipped because `node_modules` / `tsc` is not installed in this checkout).
+
 ## #573 - Complete Deprecation & Removal of Legacy app-script, Dynamic Live Port Discovery, and GitHub Pages Static Route Resolution (2026-09-15)
 - **Goal**: Entirely remove the legacy `app-script/` module (Google Apps Script) and its workspace references, implement dynamic live port discovery via Next.js `/api/network-info` to automatically bind user-configured runtime ports, and support GitHub Pages static route resolution for hosted SPAs.
 - **Architectural Implementation**:

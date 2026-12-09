@@ -1,4 +1,5 @@
 import React from 'react';
+import { AlertTriangle } from 'lucide-react';
 
 interface ScraperSettingsTabProps {
   configs: Record<string, string>;
@@ -11,8 +12,18 @@ export default function ScraperSettingsTab({
 }: ScraperSettingsTabProps) {
   return (
     <div className="space-y-4 text-xs animate-in fade-in duration-200">
+      <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-300 flex items-start gap-2.5">
+        <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+        <div className="space-y-1 text-[11px] leading-relaxed">
+          <p className="font-bold">Responsible &amp; Authorized Use</p>
+          <p>
+            Use the optional PDF Retrieval Assistant only for open-access articles or publications covered by your authorized institutional access. Prefer local cache matching, manual downloads, or publisher-approved TDM APIs first. Verify institutional license agreements, publisher Terms of Service, and <code className="font-mono">robots.txt</code> before running automated sessions, keep inter-request delays conservative to avoid disrupting shared library proxies or publisher servers, and stop immediately if rate-limited or challenged.
+          </p>
+        </div>
+      </div>
+
       <div className="space-y-1.5">
-        <label className="block text-xs font-semibold text-muted-foreground">EzProxy Base Login URL</label>
+        <label className="block text-xs font-semibold text-muted-foreground">Institutional Library Proxy Prefix (e.g., EZproxy)</label>
         <input
           type="text"
           className="w-full bg-secondary border border-border rounded-lg px-3 py-2 text-foreground focus:outline-none focus:border-primary font-mono text-[11px]"
@@ -20,12 +31,12 @@ export default function ScraperSettingsTab({
           onChange={(e) => handleChange('SCRAPER_PROXY_BASE_URL', e.target.value)}
           placeholder="https://ezproxy.library.domain.com/login?url=https://doi.org/"
         />
-        <p className="text-[10px] text-muted-foreground">The proxy redirection URL used to bypass publisher paywalls during automated scraping.</p>
+        <p className="text-[10px] text-muted-foreground">Optional authenticated institutional proxy URL prefix used to route DOIs through your organization&apos;s licensed access (requires manual sign-in). Do not use to bypass paywalls or access controls.</p>
       </div>
 
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-1.5">
-          <label className="block text-xs font-semibold text-muted-foreground">Scraper Base Delay (Seconds)</label>
+          <label className="block text-xs font-semibold text-muted-foreground">Base Delay Between Requests (Seconds)</label>
           <input
             type="number"
             className="w-full bg-secondary border border-border rounded-lg px-3 py-2 text-foreground focus:outline-none focus:border-primary font-mono text-[11px]"
@@ -33,11 +44,11 @@ export default function ScraperSettingsTab({
             onChange={(e) => handleChange('SCRAPER_DELAY_SECONDS', e.target.value)}
             min="1"
           />
-          <p className="text-[10px] text-muted-foreground">Delay duration applied after each download to respect rate limits.</p>
+          <p className="text-[10px] text-muted-foreground">Sequential pause applied after each lookup to keep request rates conservative and respect host limits.</p>
         </div>
 
         <div className="space-y-1.5">
-          <label className="block text-xs font-semibold text-muted-foreground">Scraper Random Jitter (Seconds)</label>
+          <label className="block text-xs font-semibold text-muted-foreground">Random Delay Jitter (Seconds)</label>
           <input
             type="number"
             className="w-full bg-secondary border border-border rounded-lg px-3 py-2 text-foreground focus:outline-none focus:border-primary font-mono text-[11px]"
@@ -45,7 +56,7 @@ export default function ScraperSettingsTab({
             onChange={(e) => handleChange('SCRAPER_JITTER_SECONDS', e.target.value)}
             min="0"
           />
-          <p className="text-[10px] text-muted-foreground">Adds a random value between 0 and this number to the delay to mimic human behavior.</p>
+          <p className="text-[10px] text-muted-foreground">Adds a randomized offset between 0 and this value between sequential requests to avoid burst traffic.</p>
         </div>
       </div>
 
@@ -93,7 +104,7 @@ export default function ScraperSettingsTab({
               </span>
             </label>
           </div>
-          <p className="text-[10px] text-muted-foreground">Headed mode is recommended if manual login or captcha solving is required.</p>
+          <p className="text-[10px] text-muted-foreground">The retrieval assistant opens a visible Chrome window when manual proxy login is required. Resolve any access or verification prompt manually, and stop the run if automated retrieval is restricted.</p>
         </div>
 
         <div className="space-y-1.5">

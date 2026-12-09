@@ -218,7 +218,7 @@ export default function PaperMetadataView({
                     onClick={onTriggerPdfAcquisition}
                     disabled={isPdfRunning}
                     className="ml-2 px-2 py-0.5 bg-primary/10 hover:bg-primary/20 text-primary text-[10px] font-bold rounded border border-primary/20 transition-colors flex items-center gap-1 cursor-pointer disabled:opacity-50"
-                    title="Acquire PDF via Cache Matching & Web Scraping"
+                    title="Match local cache or launch supervised PDF Retrieval Assistant"
                   >
                     {isPdfRunning ? <RefreshCw className="w-3 h-3 animate-spin" /> : <Play className="w-3 h-3 fill-current" />}
                     <span>{isPdfRunning ? 'Acquiring...' : 'Acquire PDF'}</span>

@@ -9,7 +9,7 @@ This document defines the global architectural design, data models, and module i
 The SLR Magic workspace coordinates systematic literature reviews (SLRs) through a local, laptop-first architecture. It prioritizes offline-capable local processes and file-based exchanges over complex network configurations (dropping requirements for custom VPN configurations, HAProxy reverse proxies, or centralized cloud databases).
 
 The workspace comprises three active, complementary modules:
-1. **Local Desktop Workspace Hub (`slr-ide/`)**: A local Next.js + SQLite application acting as the **one-stop solution** for the entire workflow. It handles project setup, reference ingestion, Python-based PDF matching/crawling, cloud syncing, 4-stage Gemini LLM screening, calibration pool assignment, and consensus Kappa metric calculation.
+1. **Local Desktop Workspace Hub (`slr-ide/`)**: A local Next.js + SQLite application acting as the **one-stop solution** for the entire workflow. It handles project setup, reference ingestion, optional Python-based PDF cache matching and supervised browser retrieval, cloud syncing, 4-stage Gemini LLM screening, calibration pool assignment, and consensus Kappa metric calculation.
 2. **Blinded Review Client (`inter-rater/`)**: An offline-capable React SPA that **facilitates blinded inter-rater review** sessions. Reviewers import rating packages, score papers independently using keyboard shortcuts, and export results back without seeing AI ratings or co-reviewer selections.
 3. **Read-Only Snapshot Visualizer (`slr-viewer/`)**: An offline React SPA operating on Dexie.js (IndexedDB). It imports `.slr-viewer` snapshot datasets to render interactive 2D PRISMA 2020 flowcharts, 17 scientific ECharts panels, and LLM accounting breakdowns.
 
@@ -43,7 +43,7 @@ graph TD
 *   **Role**: The one-stop control hub for the systematic review lifecycle.
 *   **Frontend Core**: Next.js App Router, React, and Tailwind CSS v4. Operates through a clean modular architecture separating functional Views (`DashboardView`, `PipelineExecutionView`, `InsightExportView`, etc.) and Custom Hooks (`useProjects`, `usePapers`, `usePipeline`, etc.) from the main `page.tsx` entry point.
 *   **Persistence**: SQLite database (`db/slr.db`) for multi-project segmentation and paper metadata. Integrates with `prompt_templates` to store global/project prompts and JSON Schemas, `llm_pricing` to compute token costs, and `api_key_vault` for encrypted credential storage.
-*   **Pipeline & Execution Engine**: Spawns Python Engine subprocesses for scraping, matching, vector indexing, and 4-stage Gemini LLM screening. Hosts a Centralized Pipeline Dashboard orchestrating Web Scraping (`scrape_pdfs.py`), Turbovec vector searches (`vector_worker.py`), Cloud Syncing (`rclone`), and Semantic LLM Screening (using Google Gemini's stateful Interactions API) via live SSE terminal streams and process recovery endpoints.
+*   **Pipeline & Execution Engine**: Spawns Python Engine subprocesses for cache matching, optional PDF retrieval, vector indexing, and 4-stage Gemini LLM screening. Hosts a Centralized Pipeline Dashboard orchestrating Optional PDF Retrieval Assistant (`scrape_pdfs.py`; see [RESPONSIBLE_USE.md](RESPONSIBLE_USE.md)), Turbovec vector searches (`vector_worker.py`), Cloud Syncing (`rclone`), and Semantic LLM Screening (using Google Gemini's stateful Interactions API) via live SSE terminal streams and process recovery endpoints.
 *   **Credential Vault & Audit Logs**: API keys are encrypted at rest via AES-256-GCM + PBKDF2 derived from a user-provided master password cached in-memory. Every model execution writes to an immutable database audit log table capturing interaction IDs, telemetry costs, and raw payloads.
 *   **Cloud Gateway**: Subprocess execution of `rclone` to compress and upload local PDFs to project-scoped Drive/OneDrive folders and retrieve shareable file links.
 
@@ -51,7 +51,7 @@ graph TD
 *For details, refer to the module blueprint: [inter-rater/architecture.md](inter-rater/architecture.md)*
 
 *   **Role**: Facilitates double-blind human rating reviews of calibration pools.
-*   **Principles**: Offline-First & Serverless React Core using `localStorage` for browser-level persistence. Reviewer name variables and AI ratings are completely stripped from workflows to guarantee blinding.
+*   **Principles**: Offline-First & Serverless React Core using `localStorage` for browser-level persistence. Reviewer name variables and AI ratings are stripped from workflows to support blinding.
 *   **Interface**: Page-level scrolling layouts locking keyboard shortcuts (`I` / `E` / rules `1`-`9` / page navigation) alongside dynamic QA scoring fields and description templates.
 *   **Standardized Schema**: Enforces whitelisted paper keys (including Abstract) and snake_case project metadata naming rules specifically for `CAL_Pool_A` sessions.
 
@@ -85,13 +85,13 @@ Literature reference data exchanges are synchronized using localized file-based 
 
 ## 4. File-Based Network & Multi-Interface Listening Protocol
 
-To enable seamless multi-device collaboration on local area networks (LAN / Wi-Fi) and allow remote worker PDF scraping nodes to connect, SLR Magic implements unified file-based network configuration:
+To enable seamless multi-device collaboration on local area networks (LAN / Wi-Fi) and allow optional companion PDF retrieval nodes on a trusted local network to connect (see [RESPONSIBLE_USE.md](RESPONSIBLE_USE.md) for responsible-use and single-host pacing cautions), SLR Magic implements unified file-based network configuration:
 
 1. **Configuration Hierarchy**:
    - `slr-magic.config.json` / `slr.config.json` (Workspace root)
    - `.env.local` / `.env`
    - System Environment Variables (`HOSTNAME`, `PORT`, `SLR_IDE_HOST`, `SLR_IDE_PORT`, `INTER_RATER_HOST`, `INTER_RATER_PORT`, `SLR_VIEWER_HOST`, `SLR_VIEWER_PORT`, `WORKER_SERVER_HOST`, `WORKER_SERVER_PORT`)
-   - Default: `0.0.0.0` (All Network Interfaces) across ports `3000` (SLR-IDE), `3001` (Inter-Rater), `3002` (SLR-Viewer), `7291` (Worker Server).
+   - Default: `0.0.0.0` (All Network Interfaces) across ports `3000` (SLR-IDE), `3001` (Inter-Rater), `3002` (SLR-Viewer), `7291` (Worker Server) (switch to `127.0.0.1` / localhost-only when LAN collaboration is not actively needed).
 
 2. **Network Discovery & UI Management**:
    - The Next.js backend detects available LAN IPv4 addresses using `os.networkInterfaces()` and serves them via `GET /api/network-info`.

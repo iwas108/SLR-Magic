@@ -12,9 +12,9 @@
 
 **SLR Viewer** is a standalone, read-only React 19 Single-Page Application (SPA) designed to visualize, analyze, and publish `.slr-viewer` snapshot datasets exported from `slr-ide`.
 
-Operating 100% offline via **Dexie.js (IndexedDB)**, it provides researchers, peer reviewers, and stakeholders with an interactive environment to explore scientific rigor metrics, PRISMA 2020 flowcharts, cohort synthesis tables, 17 ECharts analytics panels, and LLM spend breakdowns without needing access to `slr-ide` or a backend server.
+Operating 100% offline via **Dexie.js (IndexedDB)**, it provides researchers, peer reviewers, and stakeholders with an interactive environment to explore calibration, agreement, and reporting metrics, PRISMA 2020 flowcharts, cohort synthesis tables, multi-panel ECharts visualizations, and LLM spend breakdowns without needing access to `slr-ide` or a backend server.
 
-| 2D PRISMA 2020 Canvas | 17 Scientific ECharts Panels |
+| 2D PRISMA 2020 Canvas | Multi-Panel ECharts Visualizations |
 | :---: | :---: |
 | ![PRISMA Canvas](../docs/ss/39-slr-viewer-scientific-rigor-prisma-2020-flowchart-auto-generated.jpg) | ![SLR Viewer Analytics](../docs/ss/40-slr-viewer-scientific-rigor-calibration-to-validation-dashboard.jpg) |
 | *Figure 1: Interactive 2D PRISMA flowchart.* | *Figure 2: Multi-level Sankey diagrams & radar graphs.* |
@@ -31,9 +31,9 @@ Operating 100% offline via **Dexie.js (IndexedDB)**, it provides researchers, pe
 - Interactive 2D canvas depicting identification, screening, eligibility, and inclusion numbers.
 - High-resolution SVG & PNG vector export options.
 
-### 3. Final Cohort Visualizer & 17 ECharts Analytics
+### 3. Final Cohort Visualizer & ECharts Analytics
 - Wide cohort synthesis table with inline tooltip logic traces.
-- **17 Scientific Visualizations:** Sankey flow diagrams, Stacked Bar charts, Radar graphs, Line plots, and Pie charts.
+- **Descriptive ECharts Visualizations:** Sankey flow diagrams, Stacked Bar charts, Radar graphs, Line plots, and Pie charts.
 
 ### 4. Accounting & LLM Spend Grid
 - Cumulative API spend log, per-stage token counters, and model cost distribution.

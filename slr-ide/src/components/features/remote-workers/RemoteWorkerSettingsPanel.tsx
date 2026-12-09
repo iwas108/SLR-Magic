@@ -80,9 +80,9 @@ export function RemoteWorkerSettingsPanel({ settings, onUpdate, disabled }: Sett
 
         <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
           <div className="flex-1">
-            <label className="text-sm font-medium text-foreground block mb-1">Run local scraper in parallel</label>
+            <label className="text-sm font-medium text-foreground block mb-1">Also run local retrieval assistant</label>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Also scrape on this machine while remote workers are active. Turn off to dedicate this machine only to orchestration.
+              Run the local retrieval assistant alongside companion nodes. Leave this disabled when sharing a single institutional proxy or targeting the same publisher host.
             </p>
           </div>
           <div className="flex items-center h-8">
@@ -93,7 +93,7 @@ export function RemoteWorkerSettingsPanel({ settings, onUpdate, disabled }: Sett
                 settings.local_scraper_enabled ? 'bg-primary' : 'bg-input'
               }`}
             >
-              <span className="sr-only">Toggle local scraper</span>
+              <span className="sr-only">Toggle local retrieval assistant</span>
               <span
                 className={`pointer-events-none block h-4 w-4 rounded-full bg-background shadow-lg ring-0 transition-transform ${
                   settings.local_scraper_enabled ? 'translate-x-2' : '-translate-x-2'

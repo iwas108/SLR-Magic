@@ -7,10 +7,10 @@ export const ECOSYSTEM_MODULES = [
     name: 'SLR-IDE Desktop Hub',
     shortName: 'SLR-IDE',
     role: 'Central Desktop Control Hub & AI Orchestrator',
-    tagline: 'The all-in-one local cockpit orchestrating the entire systematic review lifecycle.',
+    tagline: 'Local workspace coordinating SQLite storage, screening workflows, and calibration pools.',
     description:
-      'Hosts the local SQLite database, PDF cache matcher and crawlers, automated LaTeX citation syncer, 4-stage Google Gemini screening pipeline, calibration pooling, and post-pipeline token umbrellanizer.',
-    techStack: ['Next.js 15', 'React 19', 'SQLite 3', 'Tailwind CSS v4', 'Python 3', 'Google Gemini API'],
+      'Hosts the local SQLite database, PDF cache matcher and optional supervised PDF retrieval assistant, automated LaTeX citation syncer, 4-stage Google Gemini screening pipeline, calibration pooling, and post-pipeline token umbrellanizer.',
+    techStack: ['Next.js 16', 'React 19', 'SQLite 3', 'Tailwind CSS v4', 'Python 3', 'Google Gemini API'],
     defaultPort: 3000,
     badgeText: 'Central Hub',
     badgeVariant: 'primary',
@@ -26,8 +26,8 @@ export const ECOSYSTEM_MODULES = [
         desc: 'Scans LaTeX (.tex) manuscripts, resolves citations against db/references.bib, flags plain-text or broken keys, and exports synchronized files.'
       },
       {
-        title: 'Full-Text PDF Engine & Scrapers',
-        desc: 'Matches cached PDFs by Title/DOI and triggers headless crawlers to retrieve missing open-access research papers.'
+        title: 'Local PDF Cache Matching & Retrieval Assistant',
+        desc: 'Matches existing local PDFs by Title/DOI and can launch an optional, user-supervised browser retrieval assistant for authorized open-access or institutionally licensed articles.'
       },
       {
         title: '4-Stage Gemini AI Screening Pipeline',
@@ -65,7 +65,7 @@ export const ECOSYSTEM_MODULES = [
     capabilities: [
       {
         title: 'Strict Double-Blind Review Sandboxing',
-        desc: 'Completely strips AI ratings, previous model rationales, and co-reviewer names to guarantee unbiased evaluation.'
+        desc: 'Completely strips AI ratings, previous model rationales, and co-reviewer names to support independent blinded evaluation.'
       },
       {
         title: 'Rapid Keyboard Ergonomics',
@@ -95,7 +95,7 @@ export const ECOSYSTEM_MODULES = [
     name: 'SLR-Viewer Snapshot Visualizer',
     shortName: 'SLR-Viewer',
     role: 'Read-Only Publication Presentation & Evaluation Client',
-    tagline: 'Client-side visualizer rendering PRISMA 2020 flowcharts, 19 scientific charts, and spend telemetry.',
+    tagline: 'Client-side visualizer rendering PRISMA 2020 flowcharts, descriptive ECharts panels, and spend telemetry.',
     description:
       'Operates 100% offline in client browsers using Dexie.js (IndexedDB) to inspect exported dataset snapshots without requiring an active database connection or backend server.',
     techStack: ['React 19', 'Vite', 'Dexie.js (IndexedDB)', 'Apache ECharts 6', 'Tailwind CSS v4', 'Self-Hosted WOFF2'],
@@ -110,12 +110,12 @@ export const ECOSYSTEM_MODULES = [
         desc: 'Renders complete PRISMA 2020 flow diagrams with live stage counts, sub-criteria breakdowns, SVG vector export, and high-DPI PNG generation.'
       },
       {
-        title: 'Visualizer Studio (19 Scientific Chart Types)',
-        desc: 'Generate publication-grade Sankey flows, Treemaps, Sunbursts, Radar diagrams, Clustered Bars, and Heatmaps with 76 Academic Color Palettes.'
+        title: 'Visualizer Studio (Descriptive ECharts Panels)',
+        desc: 'Generate publication-grade Sankey flows, Treemaps, Sunbursts, Radar diagrams, Clustered Bars, and Heatmaps with academic color palettes.'
       },
       {
         title: 'Screened Corpus & Screening History Ledger',
-        desc: 'Transparently audits all 1,800+ candidate papers across every screening stage with exclusion triggers and Gemini LLM reasoning history.'
+        desc: 'Transparently audits candidate papers across every screening stage with exclusion triggers and Gemini LLM reasoning history.'
       },
       {
         title: 'LLM Accounting & Cost Telemetry',
@@ -134,13 +134,13 @@ export const ECOSYSTEM_MODULES = [
   },
   {
     id: 'worker-server',
-    name: 'Distributed Remote Worker Node',
-    shortName: 'Scraper Node',
-    role: 'Distributed Headless Crawling & PDF Retrieval Node',
-    tagline: 'Lightweight background server to offload intensive crawling tasks across local network nodes.',
+    name: 'Companion PDF Retrieval Node (Optional)',
+    shortName: 'Retrieval Node',
+    role: 'Optional Local-Network PDF Retrieval Helper',
+    tagline: 'Optional Flask companion server for delegating supervised PDF retrieval to an authorized LAN machine.',
     description:
-      'Runs headless Selenium/ChromeDriver workers on LAN nodes to scrape open-access PDFs and bypass IP rate limits without consuming local workstation CPU/RAM.',
-    techStack: ['Python 3', 'FastAPI / Uvicorn', 'Undetected-ChromeDriver', 'Selenium'],
+      'Runs an interactive Selenium browser retrieval worker on an authorized computer on your trusted local network (e.g., a machine connected to campus library access). Maintain conservative delays and avoid concurrent requests against the same publisher host or institutional proxy. See RESPONSIBLE_USE.md before use.',
+    techStack: ['Python 3', 'Flask', 'Selenium', 'undetected-chromedriver'],
     defaultPort: 7291,
     badgeText: 'Worker Node',
     badgeVariant: 'sky',
@@ -148,12 +148,12 @@ export const ECOSYSTEM_MODULES = [
     iconName: 'Cpu',
     capabilities: [
       {
-        title: 'LAN Distributed PDF Acquisition',
-        desc: 'Distributes parallel PDF downloading queues across secondary laptops or home-lab servers on the same local Wi-Fi or LAN.'
+        title: 'Trusted-LAN Session Delegation',
+        desc: 'Delegates sequential PDF retrieval to an authorized workstation on the same trusted local network; avoid parallel bursts against a single publisher host or institutional proxy.'
       },
       {
-        title: 'Anti-Detection Browser Automation',
-        desc: 'Executes stealth browser sessions to locate unpaywalled full-text publications across institutional repositories.'
+        title: 'Supervised Browser Navigation',
+        desc: 'Executes interactive browser sessions with manual proxy sign-in to locate open-access or institutionally licensed full texts. Operators must verify publisher Terms of Service and library license terms.'
       },
       {
         title: 'Strict Project Scoping & Isolation',
@@ -188,7 +188,7 @@ export const ECOSYSTEM_WORKFLOW_STEPS = [
     fileFormat: '.slr (JSON / GZIP)',
     description:
       'SLR-IDE packages a stratified sample of papers (CAL_Pool_A/B/C) into an uncompressed or GZIP-compressed .slr file with all AI ratings and reviewer names stripped.',
-    privacyGuarantee: 'Zero LLM decision leakage; guarantees unbiased independent human evaluation.'
+    privacyGuarantee: 'LLM decisions are excluded to support independent blinded evaluation.'
   },
   {
     step: 3,
@@ -240,7 +240,7 @@ export const ECOSYSTEM_FILE_SPECS = [
     fullName: 'SLR Magic Dataset Snapshot Bundle',
     primaryProducer: 'SLR-IDE (Insight & Export)',
     primaryConsumer: 'SLR-Viewer SPA (Dexie.js / IndexedDB)',
-    purpose: 'Complete self-contained bundle for offline presentation, PRISMA flowcharts, and 19 scientific charts.',
+    purpose: 'Complete self-contained bundle for offline presentation, PRISMA flowcharts, and descriptive ECharts visualizations.',
     formatDescription: 'Standardized JSON structure (Schema v1.3.0) containing project metadata, final cohort, screened corpus ledger, and LLM telemetry.',
     privacyNote: 'API keys, database credentials, and local system paths are strictly excluded.'
   },

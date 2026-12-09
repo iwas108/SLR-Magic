@@ -1,5 +1,5 @@
-# SLR Magic ✨
-### *Enterprise Local-First, AI-Assisted Systematic Literature Review Platform*
+# SLR Magic
+### *Local-First Toolkit for Human-Audited, AI-Assisted Systematic Literature Reviews*
 
 [![Landing Page](https://img.shields.io/badge/%F0%9F%8C%90%20Live%20Platform-SLR%20Magic%20Docs-2563eb.svg?style=for-the-badge&logo=githubpages&logoColor=white)](https://iwas108.github.io/SLR-Magic/)
 [![Live Inter-Rater SPA](https://img.shields.io/badge/%F0%9F%91%A5%20Live%20SPA-Inter--Rater%20Reviewer-purple.svg?style=for-the-badge&logo=react&logoColor=white)](https://iwas108.github.io/SLR-Magic/inter-rater/dist/)
@@ -50,23 +50,23 @@ For readers, peer reviewers, and meta-analysts who want to inspect published stu
 
 ---
 
-## 🌟 Executive Overview
+## 🌟 Overview
 
-**SLR Magic** is an advanced, local-first platform designed to accelerate, calibrate, and standardize **Systematic Literature Reviews (SLRs)** for modern scientific research. By integrating stateful Large Language Model (LLM) automation with strict human-in-the-loop double-blind calibration, SLR Magic automates high-volume research tasks—such as multi-stage abstract screening, full-text validation, quality assessment, and structured taxonomy extraction—without compromising methodological rigor or data privacy.
+**SLR Magic** is a local-first toolkit designed to organize, calibrate, and document **Systematic Literature Reviews (SLRs)**. By pairing staged Large Language Model (LLM) assistance with blinded human calibration pools, SLR Magic supports high-volume review workflows—such as title/abstract screening, full-text eligibility checks, quality appraisal, and structured extraction—while keeping study databases and review artifacts on your local machine. Model outputs remain probabilistic aids and are calibrated and audited against human reviewer decisions.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────────────┐
 │                             SLR MAGIC PLATFORM ARCHITECTURE                     │
 ├───────────────────────────────────┬──────────────────────────────────────────────┤
 │  🚀 SLR IDE (slr-ide/)            │  👥 INTER-RATER SPA (inter-rater/)           │
-│  - Next.js 15 + SQLite Desktop    │  - Standalone Offline React 19 SPA           │
-│  - 4-Stage Gemini LLM Pipeline    │  - Blinded Human Reviewer Isolation          │
+│  - Next.js + SQLite Desktop App   │  - Standalone Offline React SPA              │
+│  - Staged Gemini LLM Pipeline     │  - Blinded Human Reviewer Isolation          │
 │  - Turbovec Semantic Vector RPC   │  - Cohen's Kappa (κ) Agreement Engine        │
 ├───────────────────────────────────┼──────────────────────────────────────────────┤
 │  📊 SLR VIEWER (slr-viewer/)      │  🌐 OPEN SCIENCE REPOS (Zenodo / OSF)        │
 │  - Read-Only Snapshot Visualizer │  - Standard RFC 4180 CSV & JSON Artifacts    │
 │  - Interactive PRISMA 2020 Canvas │  - FAIR Data Compliant Open Archiving        │
-│  - 17 Scientific ECharts Panels   │  - Zero Proprietary Lock-In Format           │
+│  - Descriptive ECharts Panels     │  - Zero Proprietary Lock-In Format           │
 └───────────────────────────────────┴──────────────────────────────────────────────┘
 ```
 
@@ -84,13 +84,13 @@ Import paper collections from major bibliographic databases (Scopus, Web of Scie
 
 ---
 
-### 2. PDF Acquisition & Smart Cache Matching
-Local PDF acquisition via multi-tier caching (MD5, DOI, title similarity, OCR page-1 matching) and headless scraper integration.
+### 2. Local PDF Cache Matching & Optional Retrieval Assistant
+Local PDF acquisition via multi-tier local cache matching (MD5, DOI, title similarity, OCR page-1 matching) and an optional, user-supervised browser retrieval assistant.
 
-| Automated PDF Acquisition | Stealth Web Scraper Engine |
+| Local PDF Cache & Cloud Sync | Optional Companion Retrieval Nodes |
 | :---: | :---: |
-| ![10 PDF Acquisition](./docs/ss/10-slr-ide-pipeline-execution-data-aquisition-pipeline-cloud-sync.jpg) | ![17 PDF Scraper](./docs/ss/17-slr-ide-pipeline-execution-Remote-Workers-PDFs-Scraper.jpg) |
-| *Figure 2.1: Local PDF repository caching and cloud rclone sync.* | *Figure 2.2: Automated headless browser web scraper worker.* |
+| ![10 PDF Acquisition](./docs/ss/10-slr-ide-pipeline-execution-data-aquisition-pipeline-cloud-sync.jpg) | ![17 PDF Retrieval](./docs/ss/17-slr-ide-pipeline-execution-Remote-Workers-PDFs-Scraper.jpg) |
+| *Figure 2.1: Local PDF repository caching and cloud rclone sync.* | *Figure 2.2: User-supervised sequential Chrome helper with manual institutional proxy sign-in (use only with authorized access; see [`RESPONSIBLE_USE.md`](./RESPONSIBLE_USE.md)).* |
 
 ---
 
@@ -119,34 +119,34 @@ Blind human reviewers evaluate assigned paper pools independently to calculate s
 
 ---
 
-### 5. PRISMA 2020 Canvas & Scientific Visualizations
-Generate publication-ready 2D PRISMA 2020 flowcharts alongside 17 interactive ECharts analytics panels.
+### 5. PRISMA 2020 Canvas & Descriptive Visualizations
+Generate interactive PRISMA 2020 flowcharts alongside multi-panel ECharts visualizations.
 
-| Interactive PRISMA 2020 Canvas | Scientific Rigor & ECharts Analytics |
+| Interactive PRISMA 2020 Canvas | Calibration & ECharts Analytics |
 | :---: | :---: |
 | ![39 PRISMA Canvas](./docs/ss/39-slr-viewer-scientific-rigor-prisma-2020-flowchart-auto-generated.jpg) | ![40 SLR Viewer Analytics](./docs/ss/40-slr-viewer-scientific-rigor-calibration-to-validation-dashboard.jpg) |
-| *Figure 5.1: 2D interactive PRISMA flowchart with SVG export.* | *Figure 5.2: Multi-level Sankey diagrams, radar charts, and spend grids.* |
+| *Figure 5.1: Interactive PRISMA flowchart with SVG export.* | *Figure 5.2: Multi-level Sankey diagrams, radar charts, and spend grids.* |
 
 ---
 
-### 6. FAIR Data Export & Google Sheets Endpoint
-Export structured research datasets into FAIR-compliant `.csv` tables, `.slr-viewer` offline snapshots, or cloud-synced Google Sheets.
+### 6. FAIR Data & Snapshot Exports
+Export structured research metadata and extracted variables into FAIR-compliant `.csv` tables and `.slr-viewer` offline snapshots (do not redistribute copyrighted full-text PDFs in public exports or public cloud links).
 
-| FAIR Data Tabular Exporter | Google Sheets Endpoint |
+| FAIR Data Tabular Exporter | Cloud Export View |
 | :---: | :---: |
-| ![29 FAIR Data Export](./docs/ss/29-slr-ide-insight-and-export-scientific-rigor-FAIR-Data-Export.jpg) | ![30 Cloud Gold Mine](./docs/ss/30-slr-ide-insight-and-export-scientific-rigor-cloud-gold-mine.jpg) |
-| *Figure 6.1: 100% complete CSV exporter with inline logic traces.* | *Figure 6.2: Synchronized FAIR database endpoint for collaborative review.* |
+| ![29 FAIR Data Export](./docs/ss/29-slr-ide-insight-and-export-scientific-rigor-FAIR-Data-Export.jpg) | ![30 Cloud Export](./docs/ss/30-slr-ide-insight-and-export-scientific-rigor-cloud-gold-mine.jpg) |
+| *Figure 6.1: Tabular CSV exporter with inline logic traces.* | *Figure 6.2: Cloud-synced export overview for study metadata.* |
 
 ---
 
 ## 🏛️ Platform Architecture & Active Modules
 
-The SLR Magic workspace consists of four modular applications:
+The SLR Magic workspace consists of three active software modules alongside open-science export formats:
 
 ### 1. 🚀 [SLR IDE (`slr-ide/`)](./slr-ide)
-- **Role:** Main desktop IDE & execution pipeline container.
-- **Tech Stack:** Next.js 15 (App Router), SQLite (`slr.db`), Python 3.10 Daemon, `google-genai`, Rclone.
-- **Key Features:** CSV Ingestion Hub, Smart PDF Cache Matcher, 4-Stage Gemini Screening Queue, Encrypted Key Vault, Turbovec RPC Vector Daemon, Pre-Calibration Sandbox, Wide Cohort Exporter.
+- **Role:** Main desktop workspace & workflow coordinator.
+- **Tech Stack:** Next.js 16 (App Router), SQLite (`slr.db`), Python 3.10+, `google-genai`, Rclone.
+- **Key Features:** CSV Ingestion Hub, Local PDF Cache Matcher & Optional Retrieval Assistant, 4-Stage Gemini Screening Queue, Encrypted Key Vault, Turbovec RPC Vector Daemon, Pre-Calibration Sandbox, Wide Cohort Exporter.
 
 ### 2. 👥 [Inter-Rater SPA (`inter-rater/`)](./inter-rater) &bull; [Live SPA](https://iwas108.github.io/SLR-Magic/inter-rater/dist/)
 - **Role:** Blinded human review & calibration web tool.
@@ -156,23 +156,23 @@ The SLR Magic workspace consists of four modular applications:
 ### 3. 📊 [SLR Viewer (`slr-viewer/`)](./slr-viewer) &bull; [Live SPA](https://iwas108.github.io/SLR-Magic/slr-viewer/dist/)
 - **Role:** Standalone offline dashboard for dataset snapshot analysis.
 - **Tech Stack:** React 19, Vite 8, Dexie.js (IndexedDB), Apache ECharts 6.
-- **Key Features:** Offline `.slr-viewer` snapshot import, interactive 2D PRISMA 2020 canvas, 17 scientific charts (Sankey, Radar, Stacked Bar), per-stage LLM spend grid.
+- **Key Features:** Offline `.slr-viewer` snapshot import, interactive PRISMA 2020 canvas, multi-panel ECharts visualizations (Sankey, Radar, Stacked Bar), per-stage LLM spend grid.
 
 ### 4. 🌐 Open Science & FAIR Compliance Publishing
-- **Role:** Direct archive publishing to global repositories (Zenodo, OSF, Dataverse).
+- **Role:** Metadata and extracted-variable archiving for repositories (Zenodo, OSF, Dataverse).
 - **Standards:** RFC 4180 CSV, structured JSON snapshot packages, PRISMA 2020 SVG/PNG vector flowcharts.
-- **Key Features:** Zero vendor lock-in, fully reproducible literature review trails, FAIR (Findable, Accessible, Interoperable, Reusable) data compliance without external cloud database dependencies.
+- **Key Features:** Open file formats, reproducible literature review trails, and FAIR (Findable, Accessible, Interoperable, Reusable) data compliance without external cloud database dependencies.
 
 ---
 
-## 🔬 Mathematical Calibration & Screening Rigor
+## 🔬 Reference Calibration & Agreement Targets
 
-SLR Magic enforces strict statistical validation targets defined in [`methodology.md`](./methodology.md):
+SLR Magic provides configurable reference calibration targets documented in [`methodology.md`](./methodology.md):
 
-| Screening Stage | Focus Area | Validation Target | Target Metric |
+| Screening Stage | Focus Area | Reference Target | Goal |
 | :--- | :--- | :--- | :--- |
-| **Stage 1 (Fast Filter)** | Title & Abstract Screening | $Recall \ge 100\%$, $F_1 \ge 85\%$ | Zero false negatives |
-| **Stage 2 (Gatekeeper)** | Full-Text Inclusion Verification | $Precision \ge 85\%$, $Recall \ge 90\%$ | Methodological soundness |
+| **Stage 1 (Fast Filter)** | Title & Abstract Screening | $Recall \ge 100\%$, $F_1 \ge 85\%$ | High sensitivity on calibration sample |
+| **Stage 2 (Gatekeeper)** | Full-Text Inclusion Verification | $Precision \ge 85\%$, $Recall \ge 90\%$ | Eligibility alignment |
 | **Stage 3 (Scientist)** | Quality Assessment (QA) | $Critical\ Miss\ Rate = 0\%$ | Ordinal tolerance $\le 0.5$ |
 | **Stage 4 (Miner)** | Structured Data Extraction | $Schema\ Integrity = 100\%$ | 0 missing JSON keys |
 
@@ -186,7 +186,16 @@ $$\kappa = \frac{P_o - P_e}{1 - P_e}$$
 
 - **Zero Database Leakage:** SQLite files (`slr.db`), downloaded PDFs, and local vector indexes are excluded from version control via strict `.gitignore` rules.
 - **Encrypted Vault:** LLM credentials are encrypted with AES-256-GCM + PBKDF2 inside local SQLite.
-- **Offline Capable:** All core SPAs (`inter-rater/`, `slr-viewer/`) run entirely offline in client browsers without sending data to external tracking servers.
+- **Local-First Execution:** All core SPAs (`inter-rater/`, `slr-viewer/`) run offline in client browsers without sending data to tracking servers; external requests occur only for user-initiated LLM API calls, optional Crossref metadata lookups, `rclone` sync, or optional supervised PDF retrieval.
+
+---
+
+## ⚠️ Responsible, Ethical & Lawful Use
+
+> [!CAUTION]
+> **Optional PDF Retrieval Assistant & Companion Nodes:** Prefer local cache matching, open-access repositories, and publisher-sanctioned TDM APIs first. Use browser-assisted retrieval only for open-access works or publications covered by your authorized institutional access. Never use this software to bypass paywalls, DRM, or CAPTCHA/anti-bot challenges; maintain conservative inter-request delays; do not run concurrent companion nodes aggressively against a single publisher host or shared proxy; and do not publish public `rclone` share links to copyrighted PDFs.
+
+Read the complete guidance and technical caveats in **[`RESPONSIBLE_USE.md`](./RESPONSIBLE_USE.md)** before enabling automated retrieval or sharing datasets.
 
 ---
 
@@ -257,6 +266,7 @@ Open **`http://localhost:3002`** in your browser.
 
 ## 📘 Documentation Index
 
+- ⚠️ **[Responsible, Ethical & Lawful Use (`RESPONSIBLE_USE.md`)](./RESPONSIBLE_USE.md)**
 - 📐 **[System Architecture Blueprint (`architecture.md`)](./architecture.md)**
 - 🎯 **[Methodology & Calibration Standards (`methodology.md`)](./methodology.md)**
 - 📜 **[System Improvements History (`improvements.md`)](./improvements.md)**
