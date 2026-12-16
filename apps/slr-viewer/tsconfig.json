@@ -1,0 +1,30 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "useDefineForClassFields": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": false,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "noFallthroughCasesInSwitch": true,
+    "baseUrl": ".",
+    "paths": {
+      "@viewer/*": ["./src/*"],
+      "@/*": ["../slr-ide/src/*"],
+      "next/dynamic": ["../slr-ide/src/explorer/stubs/next-dynamic.tsx"],
+      "next/link": ["../slr-ide/src/explorer/stubs/next-link.tsx"],
+      "next/navigation": ["../slr-ide/src/explorer/stubs/next-navigation.ts"],
+      "@slr-magic/contracts": ["../../packages/slr-contracts/src/index.ts"],
+      "@slr-magic/visual": ["../../packages/slr-visual/src/index.ts"]
+    }
+  },
+  "include": ["src"]
+}

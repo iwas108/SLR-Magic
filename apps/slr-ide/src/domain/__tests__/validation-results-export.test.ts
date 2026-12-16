@@ -1,0 +1,258 @@
+import { describe, expect, it } from 'vitest';
+import {
+  generateValidationResultsCsv,
+  type ValidationResultsExportInput,
+} from '../reporting/validation-results-export';
+
+describe('domain/reporting/validation-results-export', () => {
+  const dummyMatrix = { tp: 10, fp: 2, fn: 1, tn: 20, total: 33 };
+
+  it('generates complete validation_results.csv with all metrics, CIs, and notes', () => {
+    const wb: ValidationResultsExportInput = {
+      samples: [
+        {
+          id: 's-1',
+          projectId: 'p-1',
+          stage: 'STAGE_1',
+          sampleType: 'STAGE1_EXCLUSION_AUDIT',
+          targetSize: 100,
+          populationSize: 1000,
+          seed: 'seed-s1',
+          createdAt: '2026-10-20T10:00:00Z',
+        },
+        {
+          id: 's-2',
+          projectId: 'p-1',
+          stage: 'STAGE_2',
+          sampleType: 'STAGE2_EXCLUSION_AUDIT',
+          targetSize: 30,
+          populationSize: 500,
+          seed: 'seed-s2',
+          createdAt: '2026-10-20T11:00:00Z',
+        },
+      ],
+      selectedSample: {
+        id: 's-1',
+        projectId: 'p-1',
+        stage: 'STAGE_1',
+        sampleType: 'STAGE1_EXCLUSION_AUDIT',
+        targetSize: 100,
+        populationSize: 1000,
+        seed: 'seed-s1',
+        createdAt: '2026-10-20T10:00:00Z',
+      },
+      exclusionAuditReport: {
+        sampleId: 's-1',
+        seed: 'seed-s1',
+        targetSize: 100,
+        completedCount: 100,
+        pendingCount: 0,
+        isComplete: true,
+        falseNegativeCount: 0,
+        trueNegativeCount: 100,
+        estimatedFnRate: 0,
+        estimatedFnRateCi95: { lower: 0, upper: 0.0295 },
+        exactUpper95: 0.0295,
+        falseNegativeRecordIds: [],
+      },
+      benchmarkRecall: {
+        totalBenchmarks: 46,
+        databaseBenchmarksCount: 40,
+        citationChasingRecoveredCount: 6,
+        stage1Included: 39,
+        stage1Excluded: 1,
+        stage1Unscreened: 0,
+        stage1Recall: 0.975,
+        stage1RecallCi95: { lower: 0.87, upper: 0.99 },
+        stage1PassTarget: true,
+        falseNegativeRecordIds: ['fn-1'],
+        items: [],
+      },
+      aiVsHumanStage1: {
+        matrix: dummyMatrix,
+        percentAgreement: 90.9,
+        percentAgreementCi95: { lower: 75, upper: 97 },
+        cohensKappa: 0.81,
+        cohensKappaCi95: { lower: 0.6, upper: 0.95 },
+        pabak: 0.85,
+        gwetsAc1: 0.84,
+        sensitivityRecall: 0.9,
+        sensitivityRecallCi95: { lower: 0.7, upper: 0.98 },
+        specificity: 0.91,
+        precisionPpv: 0.83,
+        npv: 0.95,
+        f1Score: 0.87,
+      },
+      aiVsHumanStage2: {
+        matrix: dummyMatrix,
+        percentAgreement: 90,
+        percentAgreementCi95: { lower: 70, upper: 95 },
+        cohensKappa: 0.75,
+        pabak: 0.8,
+        gwetsAc1: 0.78,
+        sensitivityRecall: 0.85,
+        sensitivityRecallCi95: { lower: 0.6, upper: 0.95 },
+        specificity: 0.92,
+        precisionPpv: 0.8,
+        npv: 0.94,
+        f1Score: 0.82,
+      },
+      intraRaterStage1: {
+        matrix: dummyMatrix,
+        percentAgreement: 95,
+        percentAgreementCi95: { lower: 80, upper: 99 },
+        cohensKappa: 0.89,
+        pabak: 0.9,
+        gwetsAc1: 0.88,
+        sensitivityRecall: 0.95,
+        sensitivityRecallCi95: { lower: 0.75, upper: 0.99 },
+        specificity: 0.95,
+        precisionPpv: 0.9,
+        npv: 0.97,
+        f1Score: 0.92,
+      },
+      repeatRunStage1: {
+        matrix: dummyMatrix,
+        percentAgreement: 93.9,
+        percentAgreementCi95: { lower: 80, upper: 98 },
+        cohensKappa: 0.85,
+        cohensKappaCi95: { lower: 0.7, upper: 0.95 },
+        pabak: 0.88,
+        gwetsAc1: 0.86,
+        sensitivityRecall: 0.91,
+        sensitivityRecallCi95: { lower: 0.7, upper: 0.98 },
+        specificity: 0.95,
+        precisionPpv: 0.88,
+        npv: 0.96,
+        f1Score: 0.89,
+      },
+      repeatRunCriteriaStage1: [
+        {
+          criterion: 'EC-1',
+          agreement: {
+            matrix: dummyMatrix,
+            percentAgreement: 96,
+            percentAgreementCi95: { lower: 85, upper: 99 },
+            cohensKappa: 0.9,
+            pabak: 0.92,
+            gwetsAc1: 0.91,
+            sensitivityRecall: 0.96,
+            sensitivityRecallCi95: { lower: 0.8, upper: 0.99 },
+            specificity: 0.96,
+            precisionPpv: 0.92,
+            npv: 0.98,
+            f1Score: 0.94,
+          },
+        },
+      ],
+      v1ComparisonStage1: {
+        stage: 'STAGE_1',
+        agreement: {
+          matrix: dummyMatrix,
+          percentAgreement: 92,
+          percentAgreementCi95: { lower: 78, upper: 97 },
+          cohensKappa: 0.82,
+          pabak: 0.85,
+          gwetsAc1: 0.83,
+          sensitivityRecall: 0.9,
+          sensitivityRecallCi95: { lower: 0.7, upper: 0.98 },
+          specificity: 0.93,
+          precisionPpv: 0.85,
+          npv: 0.95,
+          f1Score: 0.87,
+        },
+        disagreementCounts: {
+          PROMPT_ERROR: 1,
+          INTENDED_D1_D5: 1,
+          V1_ERROR: 0,
+          UNCLASSIFIED: 0,
+        },
+        items: [],
+      },
+      v1ComparisonStage2: {
+        stage: 'STAGE_2',
+        agreement: {
+          matrix: dummyMatrix,
+          percentAgreement: 88,
+          percentAgreementCi95: { lower: 72, upper: 95 },
+          cohensKappa: 0.73,
+          pabak: 0.78,
+          gwetsAc1: 0.76,
+          sensitivityRecall: 0.85,
+          sensitivityRecallCi95: { lower: 0.65, upper: 0.95 },
+          specificity: 0.9,
+          precisionPpv: 0.8,
+          npv: 0.93,
+          f1Score: 0.82,
+        },
+        disagreementCounts: {
+          PROMPT_ERROR: 2,
+          INTENDED_D1_D5: 1,
+          V1_ERROR: 1,
+          UNCLASSIFIED: 0,
+        },
+        items: [
+          {
+            recordId: 'r-1',
+            title: 'Sample paper',
+            stage: 'STAGE_2',
+            v1Decision: 'INCLUDE',
+            v1ExclusionCode: null,
+            v2Decision: 'EXCLUDE',
+            v2PrimaryCode: 'EC-1',
+            isAgreement: false,
+            disagreementLabel: 'PROMPT_ERROR',
+            notes: 'Changed interpretation',
+          },
+        ],
+      },
+      codingCheckReport: {
+        totalPapers: 10,
+        totalFieldInstances: 100,
+        totalCorrections: 2,
+        percentFieldsCorrected: 2,
+        fieldInstanceAgreement: 98,
+        overallAgreement: 98,
+        items: [
+          {
+            fieldId: 'f-1',
+            fieldLabel: 'System Type',
+            section: 'Architecture',
+            fieldType: 'enum',
+            doubleCodedCount: 10,
+            agreedCount: 9,
+            agreementRate: 90,
+            cohensKappa: 0.85,
+            correctionsCount: 1,
+            status: 'VERIFIED',
+          },
+          {
+            fieldId: 'f-2',
+            fieldLabel: 'Free Text Note',
+            section: 'Notes',
+            fieldType: 'text',
+            doubleCodedCount: 5,
+            agreedCount: 5,
+            agreementRate: 100,
+            cohensKappa: null,
+            correctionsCount: 0,
+            status: 'VERIFIED',
+          },
+        ],
+      },
+    };
+
+    const csv = generateValidationResultsCsv(wb);
+    expect(csv).toContain('Category,Metric,Cohort,N,K,Estimate,CI_Lower,CI_Upper,CI_Type,Clopper_Pearson_Upper_95,Notes');
+    expect(csv).toContain('Databases Stage 1 Recall');
+    expect(csv).toContain('Citation Chasing Recovery');
+    expect(csv).toContain('Total Benchmark Recall (Full Set)');
+    expect(csv).toContain('Stage 1 Exclusion Audit,False Negative Rate (Exclusion Audit)');
+    expect(csv).toContain('Wilson 95% (two-sided),0.0295');
+    expect(csv).toContain('Stage 2 Pilot Agreement');
+    expect(csv).toContain('Stage 2 Exclusion Audit');
+    expect(csv).toContain('Blind Coding Check');
+    expect(csv).toContain('prompt_error=2');
+  });
+});
+

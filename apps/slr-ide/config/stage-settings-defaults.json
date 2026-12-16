@@ -1,0 +1,23 @@
+{
+  "STAGE_1": {
+    "modelId": "gemini-3.8-flash",
+    "serviceTier": "flex",
+    "thinkingLevel": "HIGH",
+    "maxOutputTokens": 16384,
+    "stream": false
+  },
+  "STAGES_2_4": {
+    "modelId": "gemini-4-argon",
+    "serviceTier": "flex",
+    "thinkingLevel": "HIGH",
+    "maxOutputTokens": 32768,
+    "stream": false
+  },
+  "STAGE_4": {
+    "modelId": "gemini-4-argon",
+    "serviceTier": "flex",
+    "thinkingLevel": "HIGH",
+    "maxOutputTokens": 65536,
+    "stream": true
+  }
+}

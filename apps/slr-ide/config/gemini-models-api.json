@@ -1,0 +1,72 @@
+[
+  {
+    "modelId": "gemini-4-argon",
+    "name": "models/gemini-4-argon",
+    "displayName": "Gemini 4 Argon",
+    "description": "Next-gen frontier model",
+    "supportedGenerationMethods": ["generateContent", "countTokens", "batchGenerateContent"],
+    "inputTokenLimit": 1048576,
+    "outputTokenLimit": 32768,
+    "streamingOutputTokenLimit": 65536,
+    "thinking": true,
+    "temperature": 1.0,
+    "maxTemperature": 2.0
+  },
+  {
+    "modelId": "gemini-3.8-flash",
+    "name": "models/gemini-3.8-flash",
+    "displayName": "Gemini 3.8 Flash",
+    "description": "Fast and versatile multimodal model",
+    "supportedGenerationMethods": ["generateContent", "countTokens", "createCachedContent"],
+    "inputTokenLimit": 1048576,
+    "outputTokenLimit": 65536,
+    "thinking": true,
+    "temperature": 1.0,
+    "maxTemperature": 2.0
+  },
+  {
+    "modelId": "gemini-3.6-flash",
+    "name": "models/gemini-3.6-flash",
+    "displayName": "Gemini 3.6 Flash",
+    "description": "High-speed model",
+    "supportedGenerationMethods": ["generateContent", "countTokens", "createCachedContent"],
+    "inputTokenLimit": 1048576,
+    "outputTokenLimit": 65536
+  },
+  {
+    "modelId": "gemini-3.5-flash-lite",
+    "name": "models/gemini-3.5-flash-lite",
+    "displayName": "Gemini 3.5 Flash-Lite",
+    "description": "Lightweight model",
+    "supportedGenerationMethods": ["generateContent", "countTokens"],
+    "inputTokenLimit": 1048576,
+    "outputTokenLimit": 65536
+  },
+  {
+    "modelId": "gemini-3.1-flash-lite",
+    "name": "models/gemini-3.1-flash-lite",
+    "displayName": "Gemini 3.1 Flash-Lite",
+    "description": "Previous-gen lightweight model",
+    "supportedGenerationMethods": ["generateContent", "countTokens"],
+    "inputTokenLimit": 1048576,
+    "outputTokenLimit": 65536
+  },
+  {
+    "modelId": "gemini-3.1-pro-preview",
+    "name": "models/gemini-3.1-pro-preview",
+    "displayName": "Gemini 3.1 Pro Preview",
+    "description": "Mid-size multimodal model",
+    "supportedGenerationMethods": ["generateContent", "countTokens", "createCachedContent"],
+    "inputTokenLimit": 2097152,
+    "outputTokenLimit": 65536
+  },
+  {
+    "modelId": "gemini-3-flash-preview",
+    "name": "models/gemini-3-flash-preview",
+    "displayName": "Gemini 3 Flash Preview",
+    "description": "Flash preview model",
+    "supportedGenerationMethods": ["generateContent", "countTokens"],
+    "inputTokenLimit": 1048576,
+    "outputTokenLimit": 65536
+  }
+]

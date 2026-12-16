@@ -1,0 +1,12 @@
+{
+  "criteria": {
+    "EC1": {
+      "reasoning": "",
+      "status": "MAYBE_VIOLATED",
+      "quote": 123
+    }
+  },
+  "twin_label": "INVALID_LABEL",
+  "abstract_missing": "no",
+  "confidence": "MEDIUM"
+}

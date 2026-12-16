@@ -1,0 +1,78 @@
+{
+  "criteria": {
+    "EC1": {
+      "reasoning": "The paper is a primary research study reporting the empirical evaluation of a greenhouse digital twin.",
+      "status": "NOT_VIOLATED",
+      "quotes": [
+        {
+          "quote": "executable state-estimation model and model predictive controller for greenhouse irrigation",
+          "location": "Section I"
+        }
+      ],
+      "needs_human": false
+    },
+    "EC4": {
+      "reasoning": "The system implements a Kalman state-estimation and model predictive controller for greenhouse climate and irrigation.",
+      "status": "NOT_VIOLATED",
+      "quotes": [
+        {
+          "quote": "executable state-estimation model and model predictive controller for greenhouse irrigation",
+          "location": "Section III, p. 3"
+        }
+      ],
+      "needs_human": false
+    },
+    "EC5": {
+      "reasoning": "The twin running on the edge microcontroller is connected in closed loop to a physical laboratory greenhouse testbed.",
+      "status": "NOT_VIOLATED",
+      "quotes": [
+        {
+          "quote": "validated in closed loop on a physical greenhouse testbed with real-time soil moisture sensors",
+          "location": "Section IV, p. 5"
+        }
+      ],
+      "needs_human": false
+    },
+    "EC6": {
+      "reasoning": "The authors report inference cycle latency of 125 us and memory footprint of 48 KB on the target microcontroller.",
+      "status": "NOT_VIOLATED",
+      "quotes": [
+        {
+          "quote": "inference cycle latency of 125 us and SRAM footprint of 48 KB on the target",
+          "location": "Table II, p. 6"
+        }
+      ],
+      "needs_human": false
+    },
+    "EC7": {
+      "reasoning": "The edge hardware is explicitly identified as an STM32H743 microcontroller with Cortex-M7 at 480 MHz and 1 MB RAM.",
+      "status": "NOT_VIOLATED",
+      "quotes": [
+        {
+          "quote": "deployed on an STM32H743 microcontroller (ARM Cortex-M7, 480 MHz, 1 MB SRAM)",
+          "location": "Section IV-A, p. 5"
+        }
+      ],
+      "needs_human": false
+    },
+    "EC8": {
+      "reasoning": "Both the state estimator and the MPC optimization solver execute directly on the STM32H743 microcontroller during operation.",
+      "status": "NOT_VIOLATED",
+      "quotes": [
+        {
+          "quote": "state estimation and MPC control law execute on-board the STM32H743 every control step",
+          "location": "Section IV-A, p. 5"
+        }
+      ],
+      "needs_human": false
+    },
+    "EC9": {
+      "reasoning": "A complete prototype is implemented and its state-space equations and solver parameters are fully described.",
+      "status": "NOT_VIOLATED",
+      "quotes": [],
+      "needs_human": false
+    }
+  },
+  "twin_label": "DT_SELF",
+  "hil": false
+}

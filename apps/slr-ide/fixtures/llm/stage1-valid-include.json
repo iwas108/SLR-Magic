@@ -1,0 +1,22 @@
+{
+  "criteria": {
+    "EC1": {
+      "reasoning": "The record is an original empirical engineering article written in English.",
+      "status": "NOT_VIOLATED",
+      "quote": ""
+    },
+    "EC2": {
+      "reasoning": "The twin models a greenhouse irrigation and ventilation asset in controlled-environment agriculture.",
+      "status": "NOT_VIOLATED",
+      "quote": ""
+    },
+    "EC3": {
+      "reasoning": "The abstract describes an executable state-estimation and model predictive control twin running on edge hardware.",
+      "status": "NOT_VIOLATED",
+      "quote": ""
+    }
+  },
+  "twin_label": "DT_SELF",
+  "abstract_missing": false,
+  "confidence": "HIGH"
+}

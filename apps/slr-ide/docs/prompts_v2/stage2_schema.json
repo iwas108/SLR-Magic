@@ -1,0 +1,351 @@
+{
+ "type": "object",
+ "properties": {
+  "criteria": {
+   "type": "object",
+   "properties": {
+    "EC1": {
+     "type": "object",
+     "properties": {
+      "reasoning": {
+       "type": "string",
+       "description": "1-2 sentences, written before the status"
+      },
+      "status": {
+       "type": "string",
+       "enum": [
+        "VIOLATED",
+        "NOT_VIOLATED"
+       ]
+      },
+      "quotes": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "quote": {
+          "type": "string",
+          "description": "Verbatim excerpt, max 40 words"
+         },
+         "location": {
+          "type": "string",
+          "description": "Section, table or figure; no page number"
+         }
+        },
+        "required": [
+         "quote",
+         "location"
+        ]
+       }
+      },
+      "needs_human": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "reasoning",
+      "status",
+      "quotes",
+      "needs_human"
+     ]
+    },
+    "EC4": {
+     "type": "object",
+     "properties": {
+      "reasoning": {
+       "type": "string",
+       "description": "1-2 sentences, written before the status"
+      },
+      "status": {
+       "type": "string",
+       "enum": [
+        "VIOLATED",
+        "NOT_VIOLATED"
+       ]
+      },
+      "quotes": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "quote": {
+          "type": "string",
+          "description": "Verbatim excerpt, max 40 words"
+         },
+         "location": {
+          "type": "string",
+          "description": "Section, table or figure; no page number"
+         }
+        },
+        "required": [
+         "quote",
+         "location"
+        ]
+       }
+      },
+      "needs_human": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "reasoning",
+      "status",
+      "quotes",
+      "needs_human"
+     ]
+    },
+    "EC5": {
+     "type": "object",
+     "properties": {
+      "reasoning": {
+       "type": "string",
+       "description": "1-2 sentences, written before the status"
+      },
+      "status": {
+       "type": "string",
+       "enum": [
+        "VIOLATED",
+        "NOT_VIOLATED"
+       ]
+      },
+      "quotes": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "quote": {
+          "type": "string",
+          "description": "Verbatim excerpt, max 40 words"
+         },
+         "location": {
+          "type": "string",
+          "description": "Section, table or figure; no page number"
+         }
+        },
+        "required": [
+         "quote",
+         "location"
+        ]
+       }
+      },
+      "needs_human": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "reasoning",
+      "status",
+      "quotes",
+      "needs_human"
+     ]
+    },
+    "EC6": {
+     "type": "object",
+     "properties": {
+      "reasoning": {
+       "type": "string",
+       "description": "1-2 sentences, written before the status"
+      },
+      "status": {
+       "type": "string",
+       "enum": [
+        "VIOLATED",
+        "NOT_VIOLATED"
+       ]
+      },
+      "quotes": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "quote": {
+          "type": "string",
+          "description": "Verbatim excerpt, max 40 words"
+         },
+         "location": {
+          "type": "string",
+          "description": "Section, table or figure; no page number"
+         }
+        },
+        "required": [
+         "quote",
+         "location"
+        ]
+       }
+      },
+      "needs_human": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "reasoning",
+      "status",
+      "quotes",
+      "needs_human"
+     ]
+    },
+    "EC7": {
+     "type": "object",
+     "properties": {
+      "reasoning": {
+       "type": "string",
+       "description": "1-2 sentences, written before the status"
+      },
+      "status": {
+       "type": "string",
+       "enum": [
+        "VIOLATED",
+        "NOT_VIOLATED"
+       ]
+      },
+      "quotes": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "quote": {
+          "type": "string",
+          "description": "Verbatim excerpt, max 40 words"
+         },
+         "location": {
+          "type": "string",
+          "description": "Section, table or figure; no page number"
+         }
+        },
+        "required": [
+         "quote",
+         "location"
+        ]
+       }
+      },
+      "needs_human": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "reasoning",
+      "status",
+      "quotes",
+      "needs_human"
+     ]
+    },
+    "EC8": {
+     "type": "object",
+     "properties": {
+      "reasoning": {
+       "type": "string",
+       "description": "1-2 sentences, written before the status"
+      },
+      "status": {
+       "type": "string",
+       "enum": [
+        "VIOLATED",
+        "NOT_VIOLATED"
+       ]
+      },
+      "quotes": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "quote": {
+          "type": "string",
+          "description": "Verbatim excerpt, max 40 words"
+         },
+         "location": {
+          "type": "string",
+          "description": "Section, table or figure; no page number"
+         }
+        },
+        "required": [
+         "quote",
+         "location"
+        ]
+       }
+      },
+      "needs_human": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "reasoning",
+      "status",
+      "quotes",
+      "needs_human"
+     ]
+    },
+    "EC9": {
+     "type": "object",
+     "properties": {
+      "reasoning": {
+       "type": "string",
+       "description": "1-2 sentences, written before the status"
+      },
+      "status": {
+       "type": "string",
+       "enum": [
+        "VIOLATED",
+        "NOT_VIOLATED"
+       ]
+      },
+      "quotes": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "quote": {
+          "type": "string",
+          "description": "Verbatim excerpt, max 40 words"
+         },
+         "location": {
+          "type": "string",
+          "description": "Section, table or figure; no page number"
+         }
+        },
+        "required": [
+         "quote",
+         "location"
+        ]
+       }
+      },
+      "needs_human": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "reasoning",
+      "status",
+      "quotes",
+      "needs_human"
+     ]
+    }
+   },
+   "required": [
+    "EC1",
+    "EC4",
+    "EC5",
+    "EC6",
+    "EC7",
+    "EC8",
+    "EC9"
+   ]
+  },
+  "twin_label": {
+   "type": "string",
+   "enum": [
+    "DT_SELF",
+    "DT_FUNCTIONAL",
+    "NO_TWIN"
+   ]
+  },
+  "hil": {
+   "type": "boolean",
+   "description": "true if the physical counterpart is a real-time HIL plant emulator"
+  }
+ },
+ "required": [
+  "criteria",
+  "twin_label",
+  "hil"
+ ]
+}

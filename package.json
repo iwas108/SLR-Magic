@@ -1,0 +1,44 @@
+{
+  "name": "slr-magic-monorepo",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Systematic Literature Review Magic v2.0 - Local-first SLR-IDE, SLR-Viewer & Inter-Rater monorepo",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "setup": "node scripts/install-launcher.mjs",
+    "setup:hooks": "git config core.hooksPath .githooks",
+    "dev": "npm --workspace=@slr-magic/ide run dev",
+    "dev:ide": "npm --workspace=@slr-magic/ide run dev",
+    "dev:viewer": "npm --workspace=@slr-magic/viewer run dev",
+    "dev:inter-rater": "npm --workspace=@slr-magic/inter-rater run dev",
+    "worker:ide": "npm --workspace=@slr-magic/ide run worker",
+    "build:contracts": "npm --workspace=@slr-magic/contracts run build",
+    "build:visual": "npm --workspace=@slr-magic/visual run build",
+    "build:ide": "npm --workspace=@slr-magic/ide run build:safe",
+    "build:viewer": "npm --workspace=@slr-magic/viewer run build",
+    "build:launcher-assets": "npm --workspace=@slr-magic/viewer run build:launcher && node scripts/sync-launcher-dist.mjs",
+    "build:inter-rater": "npm --workspace=@slr-magic/inter-rater run build",
+    "build:all": "npm run build:contracts && npm run build:visual && npm run build:ide && npm run build:viewer && npm run build:inter-rater",
+    "build:standalone:viewer": "npm --workspace=@slr-magic/viewer run build:standalone",
+    "build:standalone:inter-rater": "npm --workspace=@slr-magic/inter-rater run build:standalone",
+    "build:standalone:all": "npm run build:standalone:viewer && npm run build:standalone:inter-rater",
+    "build:dist-bin": "node scripts/build-standalone-dist.mjs",
+    "typecheck": "npm --workspace=@slr-magic/contracts run typecheck && npm --workspace=@slr-magic/visual run typecheck && npm --workspace=@slr-magic/ide run typecheck && npm --workspace=@slr-magic/viewer run typecheck",
+    "lint": "npm --workspace=@slr-magic/ide run lint && npm --workspace=@slr-magic/inter-rater run lint",
+    "test": "npm --workspace=@slr-magic/contracts run test && npm --workspace=@slr-magic/visual run test && npm --workspace=@slr-magic/ide run test && npm --workspace=@slr-magic/inter-rater run test && npm --workspace=@slr-magic/viewer run test",
+    "test:coverage": "npm --workspace=@slr-magic/ide run test:coverage",
+    "check": "node scripts/check-invariants.mjs && npm run typecheck && npm run lint && npm test"
+  },
+  "keywords": [
+    "systematic-literature-review",
+    "slr",
+    "prisma",
+    "echarts",
+    "research"
+  ],
+  "author": "SLR Magic Team",
+  "license": "MIT"
+}

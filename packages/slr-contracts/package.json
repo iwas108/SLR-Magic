@@ -1,0 +1,28 @@
+{
+  "name": "@slr-magic/contracts",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared v2.0 Zod contracts for SLR-Magic protocols, HITL decisions, portable formats, and opt-in PDFish HTTP API.",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.2",
+    "vitest": "^3.0.7"
+  }
+}

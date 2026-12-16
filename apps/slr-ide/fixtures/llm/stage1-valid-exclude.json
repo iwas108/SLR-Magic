@@ -1,0 +1,22 @@
+{
+  "criteria": {
+    "EC1": {
+      "reasoning": "The paper is a primary study in English.",
+      "status": "NOT_VIOLATED",
+      "quote": ""
+    },
+    "EC2": {
+      "reasoning": "The digital twin models a 6G vehicular edge computing network for task offloading rather than a physical or biological asset.",
+      "status": "VIOLATED",
+      "quote": "digital twin of the 6G vehicular edge computing network for task offloading"
+    },
+    "EC3": {
+      "reasoning": "The predicted quantity is computing network offloading latency rather than the state of a physical asset.",
+      "status": "VIOLATED",
+      "quote": "predicts task offloading delay across mobile edge servers"
+    }
+  },
+  "twin_label": "DT_SELF",
+  "abstract_missing": false,
+  "confidence": "HIGH"
+}

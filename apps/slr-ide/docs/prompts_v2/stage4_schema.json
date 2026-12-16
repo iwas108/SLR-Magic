@@ -1,0 +1,1099 @@
+{
+ "type": "object",
+ "properties": {
+  "evidence": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "quote": {
+      "type": "string"
+     },
+     "location": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "quote",
+     "location"
+    ]
+   }
+  },
+  "fields": {
+   "type": "object",
+   "properties": {
+    "twin_label": {
+     "type": "object",
+     "properties": {
+      "codes": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "enum": [
+         "DT_SELF",
+         "DT_FUNCTIONAL"
+        ]
+       }
+      },
+      "other_text": {
+       "type": "string"
+      },
+      "evidence_ids": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "confidence": {
+       "type": "string",
+       "enum": [
+        "HIGH",
+        "MEDIUM",
+        "LOW"
+       ]
+      },
+      "needs_review": {
+       "type": "boolean"
+      },
+      "note": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "codes",
+      "other_text",
+      "evidence_ids",
+      "confidence",
+      "needs_review"
+     ]
+    },
+    "domain": {
+     "type": "object",
+     "properties": {
+      "codes": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "enum": [
+         "MANUF",
+         "ENERGY",
+         "MOBILITY",
+         "AERO",
+         "CITY",
+         "CIVIL",
+         "AGRI_CEA",
+         "AGRI_OTHER",
+         "HEALTH",
+         "OTHER"
+        ]
+       }
+      },
+      "other_text": {
+       "type": "string"
+      },
+      "evidence_ids": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "confidence": {
+       "type": "string",
+       "enum": [
+        "HIGH",
+        "MEDIUM",
+        "LOW"
+       ]
+      },
+      "needs_review": {
+       "type": "boolean"
+      },
+      "note": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "codes",
+      "other_text",
+      "evidence_ids",
+      "confidence",
+      "needs_review"
+     ]
+    },
+    "hardware_units": {
+     "type": "object",
+     "properties": {
+      "status": {
+       "type": "string",
+       "enum": [
+        "CODED",
+        "NR"
+       ]
+      },
+      "items": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "model_verbatim": {
+          "type": "string"
+         },
+         "tier": {
+          "type": "string",
+          "enum": [
+           "MCU",
+           "SBC",
+           "ACCEL",
+           "FPGA_SOC",
+           "IPC_PLC",
+           "MOBILE",
+           "EDGE_SERVER",
+           "RT_SIM",
+           "CLOUD",
+           "NR"
+          ]
+         },
+         "role": {
+          "type": "string",
+          "enum": [
+           "TWIN_HOST",
+           "GATEWAY",
+           "SENSING",
+           "PLANT_EMULATOR",
+           "TRAINING_ONLY",
+           "NR"
+          ]
+         },
+         "evidence_ids": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         }
+        },
+        "required": [
+         "model_verbatim",
+         "tier",
+         "role",
+         "evidence_ids"
+        ]
+       }
+      },
+      "confidence": {
+       "type": "string",
+       "enum": [
+        "HIGH",
+        "MEDIUM",
+        "LOW"
+       ]
+      },
+      "needs_review": {
+       "type": "boolean"
+      },
+      "note": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "status",
+      "items",
+      "confidence",
+      "needs_review"
+     ]
+    },
+    "topology": {
+     "type": "object",
+     "properties": {
+      "codes": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "enum": [
+         "EDGE_ONLY",
+         "EDGE_FOG",
+         "EDGE_CLOUD",
+         "FOG_CENTRED",
+         "NR"
+        ]
+       }
+      },
+      "other_text": {
+       "type": "string"
+      },
+      "evidence_ids": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "confidence": {
+       "type": "string",
+       "enum": [
+        "HIGH",
+        "MEDIUM",
+        "LOW"
+       ]
+      },
+      "needs_review": {
+       "type": "boolean"
+      },
+      "note": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "codes",
+      "other_text",
+      "evidence_ids",
+      "confidence",
+      "needs_review"
+     ]
+    },
+    "runtime_measurements": {
+     "type": "object",
+     "properties": {
+      "status": {
+       "type": "string",
+       "enum": [
+        "CODED",
+        "NR"
+       ]
+      },
+      "items": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "dimension": {
+          "type": "string",
+          "enum": [
+           "LATENCY",
+           "MEMORY",
+           "ENERGY",
+           "THERMAL",
+           "NETWORK",
+           "COMPUTE_UTIL",
+           "SIZE_MASS"
+          ]
+         },
+         "metric_verbatim": {
+          "type": "string"
+         },
+         "value": {
+          "type": "string"
+         },
+         "unit": {
+          "type": "string"
+         },
+         "measured_on": {
+          "type": "string",
+          "enum": [
+           "TARGET",
+           "HOST",
+           "SIMULATED",
+           "NR"
+          ]
+         },
+         "phase": {
+          "type": "string",
+          "enum": [
+           "RUNTIME",
+           "TRAINING",
+           "NR"
+          ]
+         },
+         "location": {
+          "type": "string"
+         },
+         "evidence_ids": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         }
+        },
+        "required": [
+         "dimension",
+         "metric_verbatim",
+         "value",
+         "unit",
+         "measured_on",
+         "phase",
+         "location",
+         "evidence_ids"
+        ]
+       }
+      },
+      "confidence": {
+       "type": "string",
+       "enum": [
+        "HIGH",
+        "MEDIUM",
+        "LOW"
+       ]
+      },
+      "needs_review": {
+       "type": "boolean"
+      },
+      "note": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "status",
+      "items",
+      "confidence",
+      "needs_review"
+     ]
+    },
+    "resource_budget": {
+     "type": "object",
+     "properties": {
+      "status": {
+       "type": "string",
+       "enum": [
+        "CODED",
+        "NR"
+       ]
+      },
+      "items": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "resource": {
+          "type": "string"
+         },
+         "limit_value": {
+          "type": "string"
+         },
+         "unit": {
+          "type": "string"
+         },
+         "evidence_ids": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         }
+        },
+        "required": [
+         "resource",
+         "limit_value",
+         "unit",
+         "evidence_ids"
+        ]
+       }
+      },
+      "confidence": {
+       "type": "string",
+       "enum": [
+        "HIGH",
+        "MEDIUM",
+        "LOW"
+       ]
+      },
+      "needs_review": {
+       "type": "boolean"
+      },
+      "note": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "status",
+      "items",
+      "confidence",
+      "needs_review"
+     ]
+    },
+    "power_source": {
+     "type": "object",
+     "properties": {
+      "codes": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "enum": [
+         "MAINS",
+         "VEHICLE",
+         "BATTERY",
+         "HARVEST",
+         "MIXED",
+         "NR"
+        ]
+       }
+      },
+      "other_text": {
+       "type": "string"
+      },
+      "evidence_ids": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "confidence": {
+       "type": "string",
+       "enum": [
+        "HIGH",
+        "MEDIUM",
+        "LOW"
+       ]
+      },
+      "needs_review": {
+       "type": "boolean"
+      },
+      "note": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "codes",
+      "other_text",
+      "evidence_ids",
+      "confidence",
+      "needs_review"
+     ]
+    },
+    "test_setting": {
+     "type": "object",
+     "properties": {
+      "codes": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "enum": [
+         "LAB",
+         "HIL",
+         "SCALED",
+         "FIELD",
+         "MIXED",
+         "NR"
+        ]
+       }
+      },
+      "other_text": {
+       "type": "string"
+      },
+      "evidence_ids": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "confidence": {
+       "type": "string",
+       "enum": [
+        "HIGH",
+        "MEDIUM",
+        "LOW"
+       ]
+      },
+      "needs_review": {
+       "type": "boolean"
+      },
+      "note": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "codes",
+      "other_text",
+      "evidence_ids",
+      "confidence",
+      "needs_review"
+     ]
+    },
+    "trial_duration": {
+     "type": "object",
+     "properties": {
+      "value": {
+       "type": "string"
+      },
+      "unit": {
+       "type": "string"
+      },
+      "single_run": {
+       "type": "boolean"
+      },
+      "evidence_ids": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "status": {
+       "type": "string",
+       "enum": [
+        "CODED",
+        "NR"
+       ]
+      },
+      "confidence": {
+       "type": "string",
+       "enum": [
+        "HIGH",
+        "MEDIUM",
+        "LOW"
+       ]
+      },
+      "needs_review": {
+       "type": "boolean"
+      },
+      "note": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "value",
+      "unit",
+      "single_run",
+      "evidence_ids",
+      "status",
+      "confidence",
+      "needs_review"
+     ]
+    },
+    "physical_twin_type": {
+     "type": "object",
+     "properties": {
+      "codes": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "enum": [
+         "REAL",
+         "EMULATED",
+         "SCALED",
+         "MIXED",
+         "NR"
+        ]
+       }
+      },
+      "other_text": {
+       "type": "string"
+      },
+      "evidence_ids": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "confidence": {
+       "type": "string",
+       "enum": [
+        "HIGH",
+        "MEDIUM",
+        "LOW"
+       ]
+      },
+      "needs_review": {
+       "type": "boolean"
+      },
+      "note": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "codes",
+      "other_text",
+      "evidence_ids",
+      "confidence",
+      "needs_review"
+     ]
+    },
+    "enclosure": {
+     "type": "object",
+     "properties": {
+      "codes": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "enum": [
+         "SIZE_MASS",
+         "ENCLOSURE_ONLY",
+         "NR"
+        ]
+       }
+      },
+      "other_text": {
+       "type": "string"
+      },
+      "evidence_ids": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "confidence": {
+       "type": "string",
+       "enum": [
+        "HIGH",
+        "MEDIUM",
+        "LOW"
+       ]
+      },
+      "needs_review": {
+       "type": "boolean"
+      },
+      "note": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "codes",
+      "other_text",
+      "evidence_ids",
+      "confidence",
+      "needs_review"
+     ]
+    },
+    "models": {
+     "type": "object",
+     "properties": {
+      "status": {
+       "type": "string",
+       "enum": [
+        "CODED",
+        "NR"
+       ]
+      },
+      "items": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "name_verbatim": {
+          "type": "string"
+         },
+         "family": {
+          "type": "string",
+          "enum": [
+           "PHYSICS",
+           "ROM",
+           "ESTIMATOR",
+           "CLASSICAL_ML",
+           "NN_MLP",
+           "NN_CNN",
+           "NN_RNN",
+           "NN_TRANSFORMER",
+           "NN_OTHER",
+           "HYBRID",
+           "RL_POLICY",
+           "OTHER"
+          ]
+         },
+         "role": {
+          "type": "string",
+          "enum": [
+           "DEPLOYED",
+           "BASELINE"
+          ]
+         },
+         "host": {
+          "type": "string",
+          "enum": [
+           "EDGE",
+           "FOG",
+           "CLOUD",
+           "NR"
+          ]
+         },
+         "asset_nature": {
+          "type": "string",
+          "enum": [
+           "PHYSICAL",
+           "BIOLOGICAL",
+           "HYBRID"
+          ]
+         },
+         "evidence_ids": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         }
+        },
+        "required": [
+         "name_verbatim",
+         "family",
+         "role",
+         "host",
+         "asset_nature",
+         "evidence_ids"
+        ]
+       }
+      },
+      "confidence": {
+       "type": "string",
+       "enum": [
+        "HIGH",
+        "MEDIUM",
+        "LOW"
+       ]
+      },
+      "needs_review": {
+       "type": "boolean"
+      },
+      "note": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "status",
+      "items",
+      "confidence",
+      "needs_review"
+     ]
+    },
+    "optimisation": {
+     "type": "object",
+     "properties": {
+      "codes": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "enum": [
+         "QUANT",
+         "PRUNE",
+         "DISTIL",
+         "COMPILER",
+         "LIGHT_ARCH",
+         "MODEL_REDUCTION",
+         "OFFLOAD",
+         "NONE",
+         "OTHER"
+        ]
+       }
+      },
+      "other_text": {
+       "type": "string"
+      },
+      "evidence_ids": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "confidence": {
+       "type": "string",
+       "enum": [
+        "HIGH",
+        "MEDIUM",
+        "LOW"
+       ]
+      },
+      "needs_review": {
+       "type": "boolean"
+      },
+      "note": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "codes",
+      "other_text",
+      "evidence_ids",
+      "confidence",
+      "needs_review"
+     ]
+    },
+    "actuation": {
+     "type": "object",
+     "properties": {
+      "codes": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "enum": [
+         "AUTO",
+         "HUMAN",
+         "ADVISORY",
+         "NR"
+        ]
+       }
+      },
+      "other_text": {
+       "type": "string"
+      },
+      "evidence_ids": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "confidence": {
+       "type": "string",
+       "enum": [
+        "HIGH",
+        "MEDIUM",
+        "LOW"
+       ]
+      },
+      "needs_review": {
+       "type": "boolean"
+      },
+      "note": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "codes",
+      "other_text",
+      "evidence_ids",
+      "confidence",
+      "needs_review"
+     ]
+    },
+    "control_paradigm": {
+     "type": "object",
+     "properties": {
+      "codes": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "enum": [
+         "PID",
+         "MPC",
+         "RL",
+         "RULE",
+         "STATE_FB",
+         "SMC",
+         "OTHER",
+         "NR",
+         "NA"
+        ]
+       }
+      },
+      "other_text": {
+       "type": "string"
+      },
+      "evidence_ids": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "confidence": {
+       "type": "string",
+       "enum": [
+        "HIGH",
+        "MEDIUM",
+        "LOW"
+       ]
+      },
+      "needs_review": {
+       "type": "boolean"
+      },
+      "note": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "codes",
+      "other_text",
+      "evidence_ids",
+      "confidence",
+      "needs_review"
+     ]
+    },
+    "protocols": {
+     "type": "object",
+     "properties": {
+      "status": {
+       "type": "string",
+       "enum": [
+        "CODED",
+        "NR"
+       ]
+      },
+      "items": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "name_verbatim": {
+          "type": "string"
+         },
+         "layer": {
+          "type": "string",
+          "enum": [
+           "LINK",
+           "TRANSPORT",
+           "APPLICATION"
+          ]
+         },
+         "evidence_ids": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         }
+        },
+        "required": [
+         "name_verbatim",
+         "layer",
+         "evidence_ids"
+        ]
+       }
+      },
+      "confidence": {
+       "type": "string",
+       "enum": [
+        "HIGH",
+        "MEDIUM",
+        "LOW"
+       ]
+      },
+      "needs_review": {
+       "type": "boolean"
+      },
+      "note": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "status",
+      "items",
+      "confidence",
+      "needs_review"
+     ]
+    },
+    "data_model": {
+     "type": "object",
+     "properties": {
+      "codes": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "enum": [
+         "ONTOLOGY",
+         "AAS",
+         "OPCUA_IM",
+         "TEXT_SCHEMA",
+         "BINARY_SCHEMA",
+         "RAW",
+         "OTHER",
+         "NR"
+        ]
+       }
+      },
+      "other_text": {
+       "type": "string"
+      },
+      "evidence_ids": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "confidence": {
+       "type": "string",
+       "enum": [
+        "HIGH",
+        "MEDIUM",
+        "LOW"
+       ]
+      },
+      "needs_review": {
+       "type": "boolean"
+      },
+      "note": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "codes",
+      "other_text",
+      "evidence_ids",
+      "confidence",
+      "needs_review"
+     ]
+    },
+    "barriers": {
+     "type": "object",
+     "properties": {
+      "codes": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "enum": [
+         "NETWORK",
+         "COMPUTE",
+         "ENERGY",
+         "THERMAL_ENV",
+         "COST",
+         "INTEROP",
+         "SENSOR",
+         "MODEL_DRIFT",
+         "SECURITY",
+         "OTHER",
+         "NR"
+        ]
+       }
+      },
+      "other_text": {
+       "type": "string"
+      },
+      "evidence_ids": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "confidence": {
+       "type": "string",
+       "enum": [
+        "HIGH",
+        "MEDIUM",
+        "LOW"
+       ]
+      },
+      "needs_review": {
+       "type": "boolean"
+      },
+      "note": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "codes",
+      "other_text",
+      "evidence_ids",
+      "confidence",
+      "needs_review"
+     ]
+    }
+   },
+   "required": [
+    "twin_label",
+    "domain",
+    "hardware_units",
+    "topology",
+    "runtime_measurements",
+    "resource_budget",
+    "power_source",
+    "test_setting",
+    "trial_duration",
+    "physical_twin_type",
+    "enclosure",
+    "models",
+    "optimisation",
+    "actuation",
+    "control_paradigm",
+    "protocols",
+    "data_model",
+    "barriers"
+   ]
+  }
+ },
+ "required": [
+  "evidence",
+  "fields"
+ ]
+}

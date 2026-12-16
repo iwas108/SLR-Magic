@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SLR-Magic v2.0 | Local-First Systematic Literature Review Toolkit</title>
+    <meta name="description" content="SLR-Magic v2.0.0: open-source, local-first toolkit for human-audited, AI-assisted systematic literature reviews with frozen protocols, dynamic codebooks, blinded human review, and PRISMA 2020 reporting.">
+    <meta name="google-site-verification" content="o61hJFPHjDjZrlpnlt_UpGqmh0dE_iqd4dBTXVkQp2s" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style type="text/tailwindcss">
+        @custom-variant dark (&:where(.dark, .dark *));
+        @theme {
+            --font-sans: "Inter", sans-serif;
+            --font-mono: "JetBrains Mono", monospace;
+            --color-brand-50: #f0f6ff;
+            --color-brand-100: #e0edff;
+            --color-brand-400: #60a5fa;
+            --color-brand-500: #3b82f6;
+            --color-brand-600: #2563eb;
+            --color-brand-700: #1d4ed8;
+            --color-brand-900: #1e3a8a;
+            --color-brand-950: #0f172a;
+            --color-darkbg: #0f1115;
+            --color-lightbg: #f6f7f9;
+        }
+    </style>
+
+    <style>
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            color: #0f172a;
+        }
+        .dark .glass-panel {
+            background: rgba(19, 27, 46, 0.8);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: #f8fafc;
+        }
+        .gradient-text {
+            background: linear-gradient(135deg, #1d4ed8 0%, #6d28d9 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .dark .gradient-text {
+            background: linear-gradient(135deg, #60a5fa 0%, #a78bfa 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.35); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.6); }
+    </style>
+</head>
+<body class="bg-lightbg dark:bg-darkbg text-slate-800 dark:text-slate-100 font-sans text-[14px] antialiased transition-colors duration-300 min-h-screen flex flex-col selection:bg-brand-500 selection:text-white">
+
+    <!-- Subtle Ambient Background -->
+    <div class="fixed inset-0 pointer-events-none overflow-hidden -z-10">
+        <div class="absolute -top-40 -left-40 w-96 h-96 bg-brand-500/10 dark:bg-brand-600/15 rounded-full blur-[128px]"></div>
+        <div class="absolute top-1/3 -right-40 w-96 h-96 bg-indigo-500/10 dark:bg-indigo-600/15 rounded-full blur-[128px]"></div>
+    </div>
+
+    <!-- Header -->
+    <header class="sticky top-0 z-40 glass-panel border-b transition-colors duration-300">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-brand-600 to-indigo-600 flex items-center justify-center shadow-sm">
+                    <i data-lucide="book-marked" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <span class="text-lg font-bold tracking-tight font-mono text-slate-900 dark:text-white">SLR<span class="gradient-text">Magic</span></span>
+                    <span class="hidden sm:inline-block ml-2 px-2 py-0.5 text-xs font-medium rounded-full bg-brand-500/10 text-brand-700 dark:text-brand-300 border border-brand-500/20">v2.0.0</span>
+                </div>
+            </div>
+
+            <nav class="hidden md:flex items-center space-x-6 text-sm font-medium text-slate-600 dark:text-slate-300">
+                <a href="#workflow" class="hover:text-brand-600 dark:hover:text-brand-400 transition-colors">Workflow</a>
+                <a href="#ecosystem" class="hover:text-brand-600 dark:hover:text-brand-400 transition-colors">Applications</a>
+                <a href="#gallery" class="hover:text-brand-600 dark:hover:text-brand-400 transition-colors">Screenshots</a>
+                <a href="#methodology" class="hover:text-brand-600 dark:hover:text-brand-400 transition-colors">Methodology</a>
+                <a href="#responsible-use" class="hover:text-brand-600 dark:hover:text-brand-400 transition-colors">Responsible Use</a>
+                <a href="#quickstart" class="hover:text-brand-600 dark:hover:text-brand-400 transition-colors">Setup</a>
+            </nav>
+
+            <div class="flex items-center space-x-2">
+                <button id="theme-toggle" type="button" aria-label="Toggle color theme" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer">
+                    <i data-lucide="moon" class="w-3.5 h-3.5 dark:hidden"></i>
+                    <i data-lucide="sun" class="w-3.5 h-3.5 hidden dark:inline"></i>
+                    <span id="theme-label">Dark</span>
+                </button>
+                <a href="https://github.com/iwas108/SLR-Magic" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90 transition-opacity">
+                    <i data-lucide="github" class="w-3.5 h-3.5"></i>
+                    <span>GitHub</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1">
+        <!-- Hero Section -->
+        <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-10">
+            <div class="max-w-3xl">
+                <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-brand-500/10 text-brand-700 dark:text-brand-300 border border-brand-500/20 mb-4">
+                    <i data-lucide="flask-conical" class="w-3 h-3"></i>
+                    <span>Release v2.0.0 — Clean-break local-first monorepo</span>
+                </div>
+                <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight mb-4">
+                    Local-first toolkit for <span class="gradient-text">human-audited</span> systematic literature reviews
+                </h1>
+                <p class="text-sm sm:text-[15px] text-slate-600 dark:text-slate-300 leading-relaxed mb-6">
+                    SLR-Magic v2.0 helps researchers organize, calibrate, screen, extract, and report systematic and scoping reviews across clinical, engineering, and social-science domains. Protocols and typed codebooks are frozen up front, language models emit non-authoritative proposals only, and every authoritative decision rests with human reviewers.
+                </p>
+                <div class="flex flex-wrap gap-2.5">
+                    <a href="#workflow" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-xs transition-colors">
+                        <span>Explore Researcher Workflow</span>
+                        <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
+                    </a>
+                    <a href="#gallery" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold transition-colors">
+                        <i data-lucide="images" class="w-3.5 h-3.5 text-brand-600 dark:text-brand-400"></i>
+                        <span>View Interface Gallery (14 Screens)</span>
+                    </a>
+                    <a href="#quickstart" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold transition-colors">
+                        <i data-lucide="terminal" class="w-3.5 h-3.5 text-slate-500"></i>
+                        <span>Run Locally</span>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- End-to-End Researcher Workflow -->
+        <section id="workflow" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 border-t border-slate-200 dark:border-slate-800">
+            <div class="mb-8">
+                <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">End-to-End Researcher Workflow</h2>
+                <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 mt-2 max-w-3xl">
+                    Every review follows seven traceable stages. Optional stages (such as Stage 3 quality appraisal or citation snowballing) can be toggled per project in the workflow configuration.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="glass-panel rounded-2xl p-6 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-brand-500/10 text-brand-700 dark:text-brand-300">01 · PROTOCOL</span>
+                        <i data-lucide="lock" class="w-4 h-4 text-brand-600 dark:text-brand-400"></i>
+                    </div>
+                    <h3 class="font-bold text-slate-900 dark:text-white">Define &amp; Freeze Codebook</h3>
+                    <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                        Configure eligibility criteria, quality appraisal rubrics, and typed extraction fields (enum, multi-enum, numeric, boolean, free text, measurement, item list), then freeze with a SHA-256 content hash.
+                    </p>
+                </div>
+
+                <div class="glass-panel rounded-2xl p-6 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-brand-500/10 text-brand-700 dark:text-brand-300">02 · IDENTIFY</span>
+                        <i data-lucide="database" class="w-4 h-4 text-brand-600 dark:text-brand-400"></i>
+                    </div>
+                    <h3 class="font-bold text-slate-900 dark:text-white">Import &amp; Deduplicate</h3>
+                    <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                        Import RIS, BibTeX, or CSV exports across 19+ bibliographic databases with PRISMA-S search logs and deterministic DOI / normalized title-year deduplication.
+                    </p>
+                </div>
+
+                <div class="glass-panel rounded-2xl p-6 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-brand-500/10 text-brand-700 dark:text-brand-300">03 · CALIBRATE</span>
+                        <i data-lucide="cpu" class="w-4 h-4 text-brand-600 dark:text-brand-400"></i>
+                    </div>
+                    <h3 class="font-bold text-slate-900 dark:text-white">Local Models &amp; Prompt Lab</h3>
+                    <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                        Connect local Ollama, llama-server, LM Studio, or vLLM endpoints (or optional cloud APIs), benchmark prompts against human ground truth, and inspect inter-model agreement.
+                    </p>
+                </div>
+
+                <div class="glass-panel rounded-2xl p-6 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-brand-500/10 text-brand-700 dark:text-brand-300">04 · SCREEN</span>
+                        <i data-lucide="users" class="w-4 h-4 text-brand-600 dark:text-brand-400"></i>
+                    </div>
+                    <h3 class="font-bold text-slate-900 dark:text-white">HITL Track A / Track B</h3>
+                    <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                        Screen titles/abstracts and full texts with either blinded multi-human consensus (Track A via Inter-Rater) or single-human calibration + multi-model adjudication (Track B).
+                    </p>
+                </div>
+
+                <div class="glass-panel rounded-2xl p-6 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-700 dark:text-indigo-300">05 · EXTRACT</span>
+                        <i data-lucide="file-search" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
+                    </div>
+                    <h3 class="font-bold text-slate-900 dark:text-white">Codebook &amp; [Page N] Quotes</h3>
+                    <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                        Extract structured evidence into Stage 4 forms with deterministic verbatim quote checks anchored to page-tagged full text and local PDF preview highlighting.
+                    </p>
+                </div>
+
+                <div class="glass-panel rounded-2xl p-6 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-700 dark:text-indigo-300">06 · SYNTHESIZE</span>
+                        <i data-lucide="bar-chart-3" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
+                    </div>
+                    <h3 class="font-bold text-slate-900 dark:text-white">PRISMA 2020 &amp; Visual Studio</h3>
+                    <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                        Generate count-conserved PRISMA 2020 SVG/PDF diagrams, 19 codebook-driven ECharts panels (Prevalence &amp; Hare-Hamilton Tag Share), and 3D scene projections.
+                    </p>
+                </div>
+
+                <div class="glass-panel rounded-2xl p-6 space-y-2 md:col-span-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">07 · PUBLISH &amp; AUDIT</span>
+                        <i data-lucide="package-check" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i>
+                    </div>
+                    <h3 class="font-bold text-slate-900 dark:text-white">Offline Snapshot &amp; FAIR Data Export</h3>
+                    <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                        Export self-contained <code class="font-mono">.slr-viewer</code> v2.0 snapshots and RFC 4180 CSV datasets so peer reviewers and readers can inspect every PRISMA count, coded variable, and local PDF evidence quote offline in <code class="font-mono">SLR-Viewer</code>.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Three-Application Ecosystem -->
+        <section id="ecosystem" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 border-t border-slate-200 dark:border-slate-800">
+            <div class="mb-8">
+                <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Three-Application Monorepo</h2>
+                <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 mt-2 max-w-3xl">
+                    Shared Zod contracts (<code class="font-mono text-xs">@slr-magic/contracts</code>) and visualizers (<code class="font-mono text-xs">@slr-magic/visual</code>) keep data structures and charts consistent across all three apps.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="glass-panel rounded-2xl p-7 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="w-10 h-10 rounded-xl bg-blue-600/10 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                                <i data-lucide="layers" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-slate-900 dark:text-white">SLR-IDE</h3>
+                                <p class="text-xs font-mono text-slate-500 dark:text-slate-400">apps/slr-ide · Local Next.js + SQLite</p>
+                            </div>
+                        </div>
+                        <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-4">
+                            The primary researcher workbench. Manages multi-project SQLite databases (<code class="font-mono text-xs">slr.db</code> + <code class="font-mono text-xs">slr_texts.db</code>), frozen protocols, local/cloud model profiles, Prompt Lab, screening queues, Stage 4 coding, and archive exports.
+                        </p>
+                    </div>
+                    <div class="text-xs font-mono text-slate-500 dark:text-slate-400 pt-3 border-t border-slate-200 dark:border-slate-800">
+                        Default loopback: http://127.0.0.1:3000
+                    </div>
+                </div>
+
+                <div class="glass-panel rounded-2xl p-7 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="w-10 h-10 rounded-xl bg-purple-600/10 text-purple-600 dark:text-purple-400 flex items-center justify-center">
+                                <i data-lucide="user-check" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-slate-900 dark:text-white">SLR-Inter-Rater</h3>
+                                <p class="text-xs font-mono text-slate-500 dark:text-slate-400">apps/inter-rater · Offline React SPA</p>
+                            </div>
+                        </div>
+                        <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-4">
+                            Designed for blinded Track A evaluation across 2 or more human reviewers. Loads SHA-256-verified <code class="font-mono text-xs">.slr-review</code> v2.0 bundles without AI outputs, supports local PDF viewing, and computes inter-rater agreement for consensus signing.
+                        </p>
+                    </div>
+                    <div class="text-xs font-mono text-slate-500 dark:text-slate-400 pt-3 border-t border-slate-200 dark:border-slate-800">
+                        Stages 1–4 blinded review &amp; IRR merge
+                    </div>
+                </div>
+
+                <div class="glass-panel rounded-2xl p-7 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="w-10 h-10 rounded-xl bg-emerald-600/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                                <i data-lucide="eye" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-slate-900 dark:text-white">SLR-Viewer</h3>
+                                <p class="text-xs font-mono text-slate-500 dark:text-slate-400">apps/slr-viewer + launcher/ · Read-Only</p>
+                            </div>
+                        </div>
+                        <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-4">
+                            A read-only companion mirroring SLR-IDE's explorer, PRISMA 2020 diagram, 19-Chart Studio, and 3D scene projection from <code class="font-mono text-xs">.slr-viewer</code> v2.0 snapshots, distributed via a Go loopback launcher or single-HTML <code class="font-mono text-xs">file:///</code> fallback.
+                        </p>
+                    </div>
+                    <div class="text-xs font-mono text-slate-500 dark:text-slate-400 pt-3 border-t border-slate-200 dark:border-slate-800">
+                        Includes built-in sample v2.0 snapshot
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Screenshot Gallery -->
+        <section id="gallery" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 border-t border-slate-200 dark:border-slate-800">
+            <div class="flex flex-wrap items-end justify-between gap-4 mb-8">
+                <div>
+                    <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Interface Showcase (v2.0)</h2>
+                    <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 mt-2 max-w-3xl">
+                        Captured at 1440&times;900 (2&times; HiDPI, 2880&times;1800) from live local runs using clinical PICO, scoping review, and 1,050-record benchmark projects. Click any screenshot to inspect full resolution.
+                    </p>
+                </div>
+                <span class="text-xs font-mono px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                    12 Light Primary &middot; 2 Dark Sample
+                </span>
+            </div>
+
+            <!-- Light Primary Grid (12) -->
+            <div id="gallery-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <figure class="glass-panel rounded-2xl overflow-hidden group cursor-pointer" data-shot-idx="0">
+                    <div class="aspect-video bg-slate-100 dark:bg-slate-900 overflow-hidden border-b border-slate-200 dark:border-slate-800">
+                        <img src="docs/ss/v2/01-ide-project-hub.png" alt="SLR-IDE Project Hub listing Clinical PICO, Scoping Review, and 1,050-record benchmark projects" loading="lazy" class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300" />
+                    </div>
+                    <figcaption class="p-5">
+                        <div class="text-xs font-mono text-brand-600 dark:text-brand-400 mb-1">01 &middot; SLR-IDE &middot; Project Hub</div>
+                        <p class="text-xs text-slate-600 dark:text-slate-300">Isolated multi-project workspace showing Clinical PICO, Scoping Review, and 1,050-record scale corpus.</p>
+                    </figcaption>
+                </figure>
+
+                <figure class="glass-panel rounded-2xl overflow-hidden group cursor-pointer" data-shot-idx="1">
+                    <div class="aspect-video bg-slate-100 dark:bg-slate-900 overflow-hidden border-b border-slate-200 dark:border-slate-800">
+                        <img src="docs/ss/v2/02-ide-protocol-codebook.png" alt="Frozen Protocol v1.0.0 with SHA-256 content hash and typed Stage 4 Codebook fields" loading="lazy" class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300" />
+                    </div>
+                    <figcaption class="p-5">
+                        <div class="text-xs font-mono text-brand-600 dark:text-brand-400 mb-1">02 &middot; SLR-IDE &middot; Frozen Protocol &amp; Codebook</div>
+                        <p class="text-xs text-slate-600 dark:text-slate-300">Content-hashed frozen protocol (v1.0.0) and typed extraction codebook with verbatim [Page N] rules.</p>
+                    </figcaption>
+                </figure>
+
+                <figure class="glass-panel rounded-2xl overflow-hidden group cursor-pointer" data-shot-idx="2">
+                    <div class="aspect-video bg-slate-100 dark:bg-slate-900 overflow-hidden border-b border-slate-200 dark:border-slate-800">
+                        <img src="docs/ss/v2/03-ide-ingestion-dedupe.png" alt="PRISMA-S Search Log, multi-database RIS/BibTeX ingestion, and DOI deduplication accounting" loading="lazy" class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300" />
+                    </div>
+                    <figcaption class="p-5">
+                        <div class="text-xs font-mono text-brand-600 dark:text-brand-400 mb-1">03 &middot; SLR-IDE &middot; Ingestion &amp; Deduplication</div>
+                        <p class="text-xs text-slate-600 dark:text-slate-300">PRISMA 2020 identification accounting across PubMed/MEDLINE and Embase with DOI duplicate reconciliation.</p>
+                    </figcaption>
+                </figure>
+
+                <figure class="glass-panel rounded-2xl overflow-hidden group cursor-pointer" data-shot-idx="3">
+                    <div class="aspect-video bg-slate-100 dark:bg-slate-900 overflow-hidden border-b border-slate-200 dark:border-slate-800">
+                        <img src="docs/ss/v2/04-ide-model-hub-local.png" alt="Local-first Model Hub connected to LAN Ollama server and direct sample prompt test" loading="lazy" class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300" />
+                    </div>
+                    <figcaption class="p-5">
+                        <div class="text-xs font-mono text-brand-600 dark:text-brand-400 mb-1">04 &middot; SLR-IDE &middot; Local-First Model Hub</div>
+                        <p class="text-xs text-slate-600 dark:text-slate-300">Local Ollama profile (gemma4:12b on LAN) with direct connection test and per-stage assignment controls.</p>
+                    </figcaption>
+                </figure>
+
+                <figure class="glass-panel rounded-2xl overflow-hidden group cursor-pointer" data-shot-idx="4">
+                    <div class="aspect-video bg-slate-100 dark:bg-slate-900 overflow-hidden border-b border-slate-200 dark:border-slate-800">
+                        <img src="docs/ss/v2/05-ide-prompt-lab-consistency.png" alt="Edge-Case and Consistency Workbench for boundary traps, R-run, K-model, and Rolling QC" loading="lazy" class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300" />
+                    </div>
+                    <figcaption class="p-5">
+                        <div class="text-xs font-mono text-brand-600 dark:text-brand-400 mb-1">05 &middot; SLR-IDE &middot; Consistency &amp; QC Workbench</div>
+                        <p class="text-xs text-slate-600 dark:text-slate-300">Boundary trap finder, intra-model R-run stability, inter-model K-model agreement, and Rolling QC drift checks.</p>
+                    </figcaption>
+                </figure>
+
+                <figure class="glass-panel rounded-2xl overflow-hidden group cursor-pointer" data-shot-idx="5">
+                    <div class="aspect-video bg-slate-100 dark:bg-slate-900 overflow-hidden border-b border-slate-200 dark:border-slate-800">
+                        <img src="docs/ss/v2/06-ide-screening-pdf-highlight.png" alt="Stage 2 Full-Text Review Queue with embedded PDF preview and human inclusion decision" loading="lazy" class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300" />
+                    </div>
+                    <figcaption class="p-5">
+                        <div class="text-xs font-mono text-brand-600 dark:text-brand-400 mb-1">06 &middot; SLR-IDE &middot; Full-Text Screening &amp; PDF</div>
+                        <p class="text-xs text-slate-600 dark:text-slate-300">Stage 2 eligibility queue with local PDF rendering, exclusion criteria checklist, and human verification.</p>
+                    </figcaption>
+                </figure>
+
+                <figure class="glass-panel rounded-2xl overflow-hidden group cursor-pointer" data-shot-idx="6">
+                    <div class="aspect-video bg-slate-100 dark:bg-slate-900 overflow-hidden border-b border-slate-200 dark:border-slate-800">
+                        <img src="docs/ss/v2/07-ide-coding-studio.png" alt="Stage 4 Coding Studio showing [Page 1] extracted text alongside structured clinical codebook fields" loading="lazy" class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300" />
+                    </div>
+                    <figcaption class="p-5">
+                        <div class="text-xs font-mono text-brand-600 dark:text-brand-400 mb-1">07 &middot; SLR-IDE &middot; Stage 4 Coding Studio</div>
+                        <p class="text-xs text-slate-600 dark:text-slate-300">Side-by-side [Page N] full text and structured clinical codebook fields with validation feedback.</p>
+                    </figcaption>
+                </figure>
+
+                <figure class="glass-panel rounded-2xl overflow-hidden group cursor-pointer" data-shot-idx="7">
+                    <div class="aspect-video bg-slate-100 dark:bg-slate-900 overflow-hidden border-b border-slate-200 dark:border-slate-800">
+                        <img src="docs/ss/v2/08-ide-prisma-2020.png" alt="PRISMA 2020 Flow Diagram with count-conservation reconciliation badge" loading="lazy" class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300" />
+                    </div>
+                    <figcaption class="p-5">
+                        <div class="text-xs font-mono text-brand-600 dark:text-brand-400 mb-1">08 &middot; SLR-IDE &middot; PRISMA 2020 Reporting</div>
+                        <p class="text-xs text-slate-600 dark:text-slate-300">Count-conserved PRISMA 2020 flow diagram with SVG and vector PDF export.</p>
+                    </figcaption>
+                </figure>
+
+                <figure class="glass-panel rounded-2xl overflow-hidden group cursor-pointer" data-shot-idx="8">
+                    <div class="aspect-video bg-slate-100 dark:bg-slate-900 overflow-hidden border-b border-slate-200 dark:border-slate-800">
+                        <img src="docs/ss/v2/09-ide-analytics-studio.png" alt="19-Chart ECharts Studio displaying Unique Paper Prevalence and Hare-Hamilton Tag Share" loading="lazy" class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300" />
+                    </div>
+                    <figcaption class="p-5">
+                        <div class="text-xs font-mono text-brand-600 dark:text-brand-400 mb-1">09 &middot; SLR-IDE &middot; 19-Chart Analytics Studio</div>
+                        <p class="text-xs text-slate-600 dark:text-slate-300">Dynamic codebook chart comparing Unique Paper Prevalence (%) and Hare-Hamilton Tag Share (%).</p>
+                    </figcaption>
+                </figure>
+
+                <figure class="glass-panel rounded-2xl overflow-hidden group cursor-pointer" data-shot-idx="9">
+                    <div class="aspect-video bg-slate-100 dark:bg-slate-900 overflow-hidden border-b border-slate-200 dark:border-slate-800">
+                        <img src="docs/ss/v2/10-ide-3d-visualizer.png" alt="Interactive Three.js 3D Scene Projection showing study_design pillars" loading="lazy" class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300" />
+                    </div>
+                    <figcaption class="p-5">
+                        <div class="text-xs font-mono text-brand-600 dark:text-brand-400 mb-1">10 &middot; SLR-IDE &middot; 3D Scene Projection</div>
+                        <p class="text-xs text-slate-600 dark:text-slate-300">Interactive Three.js codebook projection (with 2D SVG fallback) and PNG/PDF/JSON export.</p>
+                    </figcaption>
+                </figure>
+
+                <figure class="glass-panel rounded-2xl overflow-hidden group cursor-pointer" data-shot-idx="10">
+                    <div class="aspect-video bg-slate-100 dark:bg-slate-900 overflow-hidden border-b border-slate-200 dark:border-slate-800">
+                        <img src="docs/ss/v2/11-inter-rater-blinded.png" alt="SLR-Inter-Rater blinded pre-screen with SHA-256 verification and frozen criteria" loading="lazy" class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300" />
+                    </div>
+                    <figcaption class="p-5">
+                        <div class="text-xs font-mono text-purple-600 dark:text-purple-400 mb-1">11 &middot; SLR-Inter-Rater &middot; Track A Blinded Review</div>
+                        <p class="text-xs text-slate-600 dark:text-slate-300">Offline Track A pre-screen verifying bundle SHA-256 integrity, frozen criteria, and codebook schema.</p>
+                    </figcaption>
+                </figure>
+
+                <figure class="glass-panel rounded-2xl overflow-hidden group cursor-pointer" data-shot-idx="11">
+                    <div class="aspect-video bg-slate-100 dark:bg-slate-900 overflow-hidden border-b border-slate-200 dark:border-slate-800">
+                        <img src="docs/ss/v2/12-slr-viewer-explorer.png" alt="SLR-Viewer read-only Coding Explorer displaying 36 studies from sample v2.0 snapshot" loading="lazy" class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300" />
+                    </div>
+                    <figcaption class="p-5">
+                        <div class="text-xs font-mono text-emerald-600 dark:text-emerald-400 mb-1">12 &middot; SLR-Viewer &middot; Read-Only Explorer</div>
+                        <p class="text-xs text-slate-600 dark:text-slate-300">Offline read-only snapshot explorer mirroring SLR-IDE's study queue, locked coding fields, and local PDF attach.</p>
+                    </figcaption>
+                </figure>
+            </div>
+
+            <!-- Dark Theme Preview (2) -->
+            <div class="mt-10">
+                <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
+                    <i data-lucide="moon" class="w-4 h-4 text-brand-600 dark:text-brand-400"></i>
+                    <span>Dark Theme Preview</span>
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <figure class="glass-panel rounded-2xl overflow-hidden group cursor-pointer" data-shot-idx="12">
+                        <div class="aspect-video bg-slate-950 overflow-hidden border-b border-slate-200 dark:border-slate-800">
+                            <img src="docs/ss/v2/13-ide-dark-screening.png" alt="SLR-IDE Dark Mode Stage 2 Full-Text Screening with embedded PDF preview" loading="lazy" class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300" />
+                        </div>
+                        <figcaption class="p-5">
+                            <div class="text-xs font-mono text-brand-600 dark:text-brand-400 mb-1">13 &middot; SLR-IDE (Dark) &middot; Full-Text Screening</div>
+                            <p class="text-xs text-slate-600 dark:text-slate-300">Dark-theme screening workspace with embedded PDF preview and criteria panel.</p>
+                        </figcaption>
+                    </figure>
+
+                    <figure class="glass-panel rounded-2xl overflow-hidden group cursor-pointer" data-shot-idx="13">
+                        <div class="aspect-video bg-slate-950 overflow-hidden border-b border-slate-200 dark:border-slate-800">
+                            <img src="docs/ss/v2/14-viewer-dark-analytics.png" alt="SLR-Viewer Dark Mode 19-Chart Studio showing Publication Year and Provenance Trend" loading="lazy" class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300" />
+                        </div>
+                        <figcaption class="p-5">
+                            <div class="text-xs font-mono text-emerald-600 dark:text-emerald-400 mb-1">14 &middot; SLR-Viewer (Dark) &middot; 19-Chart Studio</div>
+                            <p class="text-xs text-slate-600 dark:text-slate-300">Dark-theme analytics view stacked by HITL provenance authority (<code class="font-mono">HUMAN_VERIFIED</code>, <code class="font-mono">HUMAN_SUPERVISED_UNANIMOUS</code>, <code class="font-mono">PENDING</code>).</p>
+                        </figcaption>
+                    </figure>
+                </div>
+            </div>
+        </section>
+
+        <!-- Methodology & Scientific Rigor -->
+        <section id="methodology" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 border-t border-slate-200 dark:border-slate-800">
+            <div class="mb-8">
+                <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Methodology &amp; Scientific Rigor</h2>
+                <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 mt-2 max-w-3xl">
+                    Built around explicit protocol versioning, human decision authority, and auditable reporting invariants.
+                </p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="glass-panel rounded-2xl p-7 space-y-2">
+                    <h3 class="font-bold text-slate-900 dark:text-white">Frozen Protocols &amp; Append-Only Amendments</h3>
+                    <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                        Once frozen, a protocol snapshot is identified by its SHA-256 content hash. Subsequent modifications require creating a new protocol version logged in <code class="font-mono text-xs">protocol_amendments</code> rather than mutating historical criteria or codebooks in place.
+                    </p>
+                </div>
+                <div class="glass-panel rounded-2xl p-7 space-y-2">
+                    <h3 class="font-bold text-slate-900 dark:text-white">Non-Authoritative LLM Proposals</h3>
+                    <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                        Language models write only to <code class="font-mono text-xs">llm_proposals</code> (<code class="font-mono text-xs">PROPOSAL</code>). Static repository checks forbid AI code paths from writing directly to <code class="font-mono text-xs">human_decisions</code>. Multi-model runs report descriptive agreement (Fleiss' &kappa;, Krippendorff's &alpha;) without claiming ground truth.
+                    </p>
+                </div>
+                <div class="glass-panel rounded-2xl p-7 space-y-2">
+                    <h3 class="font-bold text-slate-900 dark:text-white">Prevalence vs. Tag Share Accounting</h3>
+                    <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                        Dynamic codebook analytics distinguish <em>Unique Paper Prevalence</em> (percentage of unique studies mentioning a code) from <em>Hare-Hamilton Tag Share</em> (largest-remainder distribution across tag mentions summing exactly to 100.0%).
+                    </p>
+                </div>
+                <div class="glass-panel rounded-2xl p-7 space-y-2">
+                    <h3 class="font-bold text-slate-900 dark:text-white">13-Invariant PRISMA 2020 Conservation</h3>
+                    <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                        Before rendering or exporting a PRISMA 2020 diagram, the validator checks 13 arithmetic conservation invariants across database identification, other methods (such as snowballing), exclusions, retrieval, and final inclusion.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Responsible Use & Legal Safety -->
+        <section id="responsible-use" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 border-t border-slate-200 dark:border-slate-800">
+            <div class="glass-panel rounded-2xl p-6 sm:p-8 border-l-4 border-l-amber-500">
+                <div class="flex items-start gap-4">
+                    <div class="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 mt-0.5">
+                        <i data-lucide="shield-alert" class="w-5 h-5"></i>
+                    </div>
+                    <div class="space-y-3">
+                        <h2 class="text-xl font-bold text-slate-900 dark:text-white">Responsible Use, Legal Safety &amp; Network Defaults</h2>
+                        <ul class="text-sm text-slate-600 dark:text-slate-300 space-y-2 list-disc list-inside">
+                            <li><strong>No built-in scraping or browser automation:</strong> SLR-Magic contains no publisher scraping or browser-automation dependencies (enforced by static invariants).</li>
+                            <li><strong>Optional external <code class="font-mono text-xs">PDFish</code> connector:</strong> Disabled by default and strictly external to this repository. When explicitly enabled by the user on a trusted local or private endpoint, requests are bounded by size caps, timeouts, and SHA-256 / <code class="font-mono text-xs">%PDF-</code> verification. Users are responsible for respecting publisher licenses, institutional access terms, and robots/rate limits.</li>
+                            <li><strong>Loopback-first privacy:</strong> Local servers bind to <code class="font-mono text-xs">127.0.0.1</code> by default. Review your provider's data-retention policy before sending unpublished or copyrighted full texts to any cloud LLM API.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Quickstart -->
+        <section id="quickstart" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 border-t border-slate-200 dark:border-slate-800">
+            <div class="mb-6">
+                <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Local Setup (Node.js 22+ / 24+)</h2>
+                <p class="text-sm text-slate-600 dark:text-slate-300 mt-1">Clone the <code class="font-mono text-xs">v2.0.0</code> repository and run the monorepo locally.</p>
+            </div>
+            <div class="glass-panel rounded-2xl p-6 font-mono text-xs sm:text-sm overflow-x-auto bg-slate-950 text-slate-100 border border-slate-800">
+<pre class="leading-relaxed"><code>git clone https://github.com/iwas108/SLR-Magic.git
+cd SLR-Magic
+npm install
+
+# Start SLR-IDE (127.0.0.1:3000) + background worker
+npm run dev
+
+# Or start individual apps
+npm run dev:viewer        # SLR-Viewer on 127.0.0.1:5173
+npm run dev:inter-rater   # Inter-Rater SPA on 127.0.0.1:5174
+
+# Verify static invariants, typecheck, lint, and tests
+npm run check
+npm run build:all</code></pre>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-200 dark:border-slate-800 py-8 text-center text-xs text-slate-500 dark:text-slate-400">
+        <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <span>SLR-Magic v2.0.0 (MIT License)</span>
+            <span>Documentation: <a href="README.md" class="underline hover:text-brand-600">README.md</a> &middot; <a href="architecture.md" class="underline hover:text-brand-600">architecture.md</a> &middot; <a href="methodology.md" class="underline hover:text-brand-600">methodology.md</a></span>
+        </div>
+    </footer>
+
+    <!-- Lightbox Modal -->
+    <div id="lightbox" class="fixed inset-0 z-50 hidden bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Screenshot preview">
+        <button id="lb-close" type="button" aria-label="Close preview" class="absolute top-4 right-4 p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer">
+            <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+        <button id="lb-prev" type="button" aria-label="Previous screenshot" class="absolute left-4 p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer">
+            <i data-lucide="chevron-left" class="w-6 h-6"></i>
+        </button>
+        <div class="max-w-6xl w-full flex flex-col items-center">
+            <img id="lb-img" src="" alt="" class="max-h-[82vh] w-auto rounded-xl border border-white/15 shadow-2xl" />
+            <p id="lb-caption" class="mt-3 text-sm text-slate-200 text-center max-w-3xl"></p>
+        </div>
+        <button id="lb-next" type="button" aria-label="Next screenshot" class="absolute right-4 p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer">
+            <i data-lucide="chevron-right" class="w-6 h-6"></i>
+        </button>
+    </div>
+
+    <script>
+        if (window.lucide) {
+            lucide.createIcons();
+        }
+
+        // Theme Toggle (defaults to Light)
+        const htmlEl = document.documentElement;
+        const themeBtn = document.getElementById('theme-toggle');
+        const themeLabel = document.getElementById('theme-label');
+        const syncThemeLabel = () => {
+            themeLabel.textContent = htmlEl.classList.contains('dark') ? 'Light' : 'Dark';
+        };
+        syncThemeLabel();
+        themeBtn.addEventListener('click', () => {
+            htmlEl.classList.toggle('dark');
+            syncThemeLabel();
+        });
+
+        // Lightbox Gallery
+        const figures = Array.from(document.querySelectorAll('figure[data-shot-idx]'));
+        const lb = document.getElementById('lightbox');
+        const lbImg = document.getElementById('lb-img');
+        const lbCaption = document.getElementById('lb-caption');
+        let currentIdx = 0;
+
+        function openLightbox(idx) {
+            currentIdx = (idx + figures.length) % figures.length;
+            const fig = figures[currentIdx];
+            const img = fig.querySelector('img');
+            const cap = fig.querySelector('figcaption');
+            lbImg.src = img.getAttribute('src');
+            lbImg.alt = img.getAttribute('alt') || '';
+            lbCaption.textContent = cap ? cap.innerText.replace(/\s+/g, ' ').trim() : '';
+            lb.classList.remove('hidden');
+        }
+
+        function closeLightbox() {
+            lb.classList.add('hidden');
+        }
+
+        figures.forEach((fig) => {
+            fig.addEventListener('click', () => openLightbox(Number(fig.dataset.shotIdx)));
+        });
+        document.getElementById('lb-close').addEventListener('click', closeLightbox);
+        document.getElementById('lb-prev').addEventListener('click', () => openLightbox(currentIdx - 1));
+        document.getElementById('lb-next').addEventListener('click', () => openLightbox(currentIdx + 1));
+        lb.addEventListener('click', (e) => {
+            if (e.target === lb) closeLightbox();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (lb.classList.contains('hidden')) return;
+            if (e.key === 'Escape') closeLightbox();
+            if (e.key === 'ArrowLeft') openLightbox(currentIdx - 1);
+            if (e.key === 'ArrowRight') openLightbox(currentIdx + 1);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,359 @@
+{
+ "type": "object",
+ "properties": {
+  "items": {
+   "type": "object",
+   "properties": {
+    "QA1": {
+     "type": "object",
+     "properties": {
+      "reasoning": {
+       "type": "string",
+       "description": "max 2 sentences"
+      },
+      "score": {
+       "type": "string",
+       "enum": [
+        "1.0",
+        "0.5",
+        "0.0"
+       ]
+      },
+      "quotes": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "quote": {
+          "type": "string",
+          "description": "Verbatim excerpt, max 40 words"
+         },
+         "location": {
+          "type": "string",
+          "description": "Section, table or figure; no page number"
+         }
+        },
+        "required": [
+         "quote",
+         "location"
+        ]
+       }
+      }
+     },
+     "required": [
+      "reasoning",
+      "score",
+      "quotes"
+     ]
+    },
+    "QA2": {
+     "type": "object",
+     "properties": {
+      "reasoning": {
+       "type": "string",
+       "description": "max 2 sentences"
+      },
+      "score": {
+       "type": "string",
+       "enum": [
+        "1.0",
+        "0.5",
+        "0.0"
+       ]
+      },
+      "quotes": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "quote": {
+          "type": "string",
+          "description": "Verbatim excerpt, max 40 words"
+         },
+         "location": {
+          "type": "string",
+          "description": "Section, table or figure; no page number"
+         }
+        },
+        "required": [
+         "quote",
+         "location"
+        ]
+       }
+      }
+     },
+     "required": [
+      "reasoning",
+      "score",
+      "quotes"
+     ]
+    },
+    "QA3": {
+     "type": "object",
+     "properties": {
+      "reasoning": {
+       "type": "string",
+       "description": "max 2 sentences"
+      },
+      "score": {
+       "type": "string",
+       "enum": [
+        "1.0",
+        "0.5",
+        "0.0"
+       ]
+      },
+      "quotes": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "quote": {
+          "type": "string",
+          "description": "Verbatim excerpt, max 40 words"
+         },
+         "location": {
+          "type": "string",
+          "description": "Section, table or figure; no page number"
+         }
+        },
+        "required": [
+         "quote",
+         "location"
+        ]
+       }
+      }
+     },
+     "required": [
+      "reasoning",
+      "score",
+      "quotes"
+     ]
+    },
+    "QA4": {
+     "type": "object",
+     "properties": {
+      "reasoning": {
+       "type": "string",
+       "description": "max 2 sentences"
+      },
+      "score": {
+       "type": "string",
+       "enum": [
+        "1.0",
+        "0.5",
+        "0.0"
+       ]
+      },
+      "quotes": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "quote": {
+          "type": "string",
+          "description": "Verbatim excerpt, max 40 words"
+         },
+         "location": {
+          "type": "string",
+          "description": "Section, table or figure; no page number"
+         }
+        },
+        "required": [
+         "quote",
+         "location"
+        ]
+       }
+      }
+     },
+     "required": [
+      "reasoning",
+      "score",
+      "quotes"
+     ]
+    },
+    "QA5": {
+     "type": "object",
+     "properties": {
+      "reasoning": {
+       "type": "string",
+       "description": "max 2 sentences"
+      },
+      "score": {
+       "type": "string",
+       "enum": [
+        "1.0",
+        "0.5",
+        "0.0"
+       ]
+      },
+      "quotes": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "quote": {
+          "type": "string",
+          "description": "Verbatim excerpt, max 40 words"
+         },
+         "location": {
+          "type": "string",
+          "description": "Section, table or figure; no page number"
+         }
+        },
+        "required": [
+         "quote",
+         "location"
+        ]
+       }
+      }
+     },
+     "required": [
+      "reasoning",
+      "score",
+      "quotes"
+     ]
+    },
+    "QA6": {
+     "type": "object",
+     "properties": {
+      "reasoning": {
+       "type": "string",
+       "description": "max 2 sentences"
+      },
+      "score": {
+       "type": "string",
+       "enum": [
+        "1.0",
+        "0.5",
+        "0.0"
+       ]
+      },
+      "quotes": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "quote": {
+          "type": "string",
+          "description": "Verbatim excerpt, max 40 words"
+         },
+         "location": {
+          "type": "string",
+          "description": "Section, table or figure; no page number"
+         }
+        },
+        "required": [
+         "quote",
+         "location"
+        ]
+       }
+      }
+     },
+     "required": [
+      "reasoning",
+      "score",
+      "quotes"
+     ]
+    },
+    "QA7": {
+     "type": "object",
+     "properties": {
+      "reasoning": {
+       "type": "string",
+       "description": "max 2 sentences"
+      },
+      "score": {
+       "type": "string",
+       "enum": [
+        "1.0",
+        "0.5",
+        "0.0"
+       ]
+      },
+      "quotes": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "quote": {
+          "type": "string",
+          "description": "Verbatim excerpt, max 40 words"
+         },
+         "location": {
+          "type": "string",
+          "description": "Section, table or figure; no page number"
+         }
+        },
+        "required": [
+         "quote",
+         "location"
+        ]
+       }
+      }
+     },
+     "required": [
+      "reasoning",
+      "score",
+      "quotes"
+     ]
+    },
+    "QA8": {
+     "type": "object",
+     "properties": {
+      "reasoning": {
+       "type": "string",
+       "description": "max 2 sentences"
+      },
+      "score": {
+       "type": "string",
+       "enum": [
+        "1.0",
+        "0.5",
+        "0.0"
+       ]
+      },
+      "quotes": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "quote": {
+          "type": "string",
+          "description": "Verbatim excerpt, max 40 words"
+         },
+         "location": {
+          "type": "string",
+          "description": "Section, table or figure; no page number"
+         }
+        },
+        "required": [
+         "quote",
+         "location"
+        ]
+       }
+      }
+     },
+     "required": [
+      "reasoning",
+      "score",
+      "quotes"
+     ]
+    }
+   },
+   "required": [
+    "QA1",
+    "QA2",
+    "QA3",
+    "QA4",
+    "QA5",
+    "QA6",
+    "QA7",
+    "QA8"
+   ]
+  }
+ },
+ "required": [
+  "items"
+ ]
+}

@@ -1,0 +1,309 @@
+{
+  "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
+  "retrievedAt": "2026-10-21T00:00:00Z",
+  "models": [
+    {
+      "modelId": "gemini-3.8-flash",
+      "allowedThinkingLevels": ["low", "medium", "high"],
+      "defaultThinkingLevel": "medium",
+      "flexSupported": "unknown",
+      "outputAllowanceTokens": 1000,
+      "thinkingAllowanceByLevel": {
+        "low": 500,
+        "medium": 1500,
+        "high": 3000
+      },
+      "sourceUrl": "assumption, editable",
+      "retrievedAt": "2026-10-21",
+      "prices": [
+        {
+          "tier": "standard",
+          "effectiveFrom": "2026-10-21",
+          "inputUsdPerMtok": 0.75,
+          "outputUsdPerMtok": 3.75,
+          "cachedInputUsdPerMtok": 0.075,
+          "tier2ThresholdTokens": null,
+          "tier2InputUsdPerMtok": null,
+          "tier2OutputUsdPerMtok": null,
+          "tier2CachedInputUsdPerMtok": null,
+          "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
+          "retrievedAt": "2026-10-21"
+        },
+        {
+          "tier": "standard",
+          "effectiveFrom": "2027-01-01",
+          "inputUsdPerMtok": 1.50,
+          "outputUsdPerMtok": 7.50,
+          "cachedInputUsdPerMtok": 0.15,
+          "tier2ThresholdTokens": null,
+          "tier2InputUsdPerMtok": null,
+          "tier2OutputUsdPerMtok": null,
+          "tier2CachedInputUsdPerMtok": null,
+          "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
+          "retrievedAt": "2026-10-21"
+        },
+        {
+          "tier": "flex",
+          "effectiveFrom": "2026-10-21",
+          "inputUsdPerMtok": 0.375,
+          "outputUsdPerMtok": 1.875,
+          "cachedInputUsdPerMtok": null,
+          "tier2ThresholdTokens": null,
+          "tier2InputUsdPerMtok": null,
+          "tier2OutputUsdPerMtok": null,
+          "tier2CachedInputUsdPerMtok": null,
+          "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
+          "retrievedAt": "2026-10-21"
+        },
+        {
+          "tier": "flex",
+          "effectiveFrom": "2027-01-01",
+          "inputUsdPerMtok": 0.75,
+          "outputUsdPerMtok": 3.75,
+          "cachedInputUsdPerMtok": null,
+          "tier2ThresholdTokens": null,
+          "tier2InputUsdPerMtok": null,
+          "tier2OutputUsdPerMtok": null,
+          "tier2CachedInputUsdPerMtok": null,
+          "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
+          "retrievedAt": "2026-10-21"
+        }
+      ]
+    },
+    {
+      "modelId": "gemini-3.6-flash",
+      "allowedThinkingLevels": ["minimal", "low", "medium", "high"],
+      "defaultThinkingLevel": "medium",
+      "flexSupported": "unknown",
+      "outputAllowanceTokens": 1000,
+      "thinkingAllowanceByLevel": {
+        "minimal": 0,
+        "low": 500,
+        "medium": 1500,
+        "high": 3000
+      },
+      "sourceUrl": "assumption, editable",
+      "retrievedAt": "2026-10-21",
+      "prices": [
+        {
+          "tier": "standard",
+          "effectiveFrom": "2026-10-21",
+          "inputUsdPerMtok": 0.75,
+          "outputUsdPerMtok": 3.75,
+          "cachedInputUsdPerMtok": 0.075,
+          "tier2ThresholdTokens": null,
+          "tier2InputUsdPerMtok": null,
+          "tier2OutputUsdPerMtok": null,
+          "tier2CachedInputUsdPerMtok": null,
+          "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
+          "retrievedAt": "2026-10-21"
+        },
+        {
+          "tier": "standard",
+          "effectiveFrom": "2027-01-01",
+          "inputUsdPerMtok": 1.50,
+          "outputUsdPerMtok": 7.50,
+          "cachedInputUsdPerMtok": 0.15,
+          "tier2ThresholdTokens": null,
+          "tier2InputUsdPerMtok": null,
+          "tier2OutputUsdPerMtok": null,
+          "tier2CachedInputUsdPerMtok": null,
+          "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
+          "retrievedAt": "2026-10-21"
+        },
+        {
+          "tier": "flex",
+          "effectiveFrom": "2026-10-21",
+          "inputUsdPerMtok": 0.375,
+          "outputUsdPerMtok": 1.875,
+          "cachedInputUsdPerMtok": null,
+          "tier2ThresholdTokens": null,
+          "tier2InputUsdPerMtok": null,
+          "tier2OutputUsdPerMtok": null,
+          "tier2CachedInputUsdPerMtok": null,
+          "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
+          "retrievedAt": "2026-10-21"
+        },
+        {
+          "tier": "flex",
+          "effectiveFrom": "2027-01-01",
+          "inputUsdPerMtok": 0.75,
+          "outputUsdPerMtok": 3.75,
+          "cachedInputUsdPerMtok": null,
+          "tier2ThresholdTokens": null,
+          "tier2InputUsdPerMtok": null,
+          "tier2OutputUsdPerMtok": null,
+          "tier2CachedInputUsdPerMtok": null,
+          "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
+          "retrievedAt": "2026-10-21"
+        }
+      ]
+    },
+    {
+      "modelId": "gemini-3.5-flash-lite",
+      "allowedThinkingLevels": ["minimal", "low", "medium", "high"],
+      "defaultThinkingLevel": "minimal",
+      "flexSupported": "unknown",
+      "outputAllowanceTokens": 1000,
+      "thinkingAllowanceByLevel": {
+        "minimal": 0,
+        "low": 250,
+        "medium": 1000,
+        "high": 2000
+      },
+      "sourceUrl": "assumption, editable",
+      "retrievedAt": "2026-10-21",
+      "prices": [
+        {
+          "tier": "standard",
+          "effectiveFrom": "2026-10-21",
+          "inputUsdPerMtok": 0.30,
+          "outputUsdPerMtok": 2.50,
+          "cachedInputUsdPerMtok": 0.03,
+          "tier2ThresholdTokens": null,
+          "tier2InputUsdPerMtok": null,
+          "tier2OutputUsdPerMtok": null,
+          "tier2CachedInputUsdPerMtok": null,
+          "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
+          "retrievedAt": "2026-10-21"
+        },
+        {
+          "tier": "flex",
+          "effectiveFrom": "2026-10-21",
+          "inputUsdPerMtok": 0.15,
+          "outputUsdPerMtok": 1.25,
+          "cachedInputUsdPerMtok": 0.02,
+          "tier2ThresholdTokens": null,
+          "tier2InputUsdPerMtok": null,
+          "tier2OutputUsdPerMtok": null,
+          "tier2CachedInputUsdPerMtok": null,
+          "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
+          "retrievedAt": "2026-10-21"
+        }
+      ]
+    },
+    {
+      "modelId": "gemini-3.1-flash-lite",
+      "allowedThinkingLevels": null,
+      "defaultThinkingLevel": null,
+      "flexSupported": "yes",
+      "outputAllowanceTokens": 1000,
+      "thinkingAllowanceByLevel": {},
+      "sourceUrl": "assumption, editable",
+      "retrievedAt": "2026-10-21",
+      "prices": [
+        {
+          "tier": "standard",
+          "effectiveFrom": "2026-10-21",
+          "inputUsdPerMtok": 0.25,
+          "outputUsdPerMtok": 1.50,
+          "cachedInputUsdPerMtok": 0.025,
+          "tier2ThresholdTokens": null,
+          "tier2InputUsdPerMtok": null,
+          "tier2OutputUsdPerMtok": null,
+          "tier2CachedInputUsdPerMtok": null,
+          "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
+          "retrievedAt": "2026-10-21"
+        },
+        {
+          "tier": "flex",
+          "effectiveFrom": "2026-10-21",
+          "inputUsdPerMtok": 0.125,
+          "outputUsdPerMtok": 0.75,
+          "cachedInputUsdPerMtok": 0.0125,
+          "tier2ThresholdTokens": null,
+          "tier2InputUsdPerMtok": null,
+          "tier2OutputUsdPerMtok": null,
+          "tier2CachedInputUsdPerMtok": null,
+          "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
+          "retrievedAt": "2026-10-21"
+        }
+      ]
+    },
+    {
+      "modelId": "gemini-3.1-pro-preview",
+      "allowedThinkingLevels": ["low", "medium", "high"],
+      "defaultThinkingLevel": "high",
+      "flexSupported": "yes",
+      "outputAllowanceTokens": 1000,
+      "thinkingAllowanceByLevel": {
+        "low": 1000,
+        "medium": 3000,
+        "high": 8000
+      },
+      "sourceUrl": "assumption, editable",
+      "retrievedAt": "2026-10-21",
+      "prices": [
+        {
+          "tier": "standard",
+          "effectiveFrom": "2026-10-21",
+          "inputUsdPerMtok": 2.00,
+          "outputUsdPerMtok": 12.00,
+          "cachedInputUsdPerMtok": 0.20,
+          "tier2ThresholdTokens": 200000,
+          "tier2InputUsdPerMtok": 4.00,
+          "tier2OutputUsdPerMtok": 18.00,
+          "tier2CachedInputUsdPerMtok": 0.40,
+          "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
+          "retrievedAt": "2026-10-21"
+        },
+        {
+          "tier": "flex",
+          "effectiveFrom": "2026-10-21",
+          "inputUsdPerMtok": 1.00,
+          "outputUsdPerMtok": 6.00,
+          "cachedInputUsdPerMtok": 0.20,
+          "tier2ThresholdTokens": 200000,
+          "tier2InputUsdPerMtok": 2.00,
+          "tier2OutputUsdPerMtok": 9.00,
+          "tier2CachedInputUsdPerMtok": 0.40,
+          "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
+          "retrievedAt": "2026-10-21"
+        }
+      ]
+    },
+    {
+      "modelId": "gemini-3-flash-preview",
+      "allowedThinkingLevels": ["minimal", "low", "medium", "high"],
+      "defaultThinkingLevel": "high",
+      "flexSupported": "yes",
+      "outputAllowanceTokens": 1000,
+      "thinkingAllowanceByLevel": {
+        "minimal": 0,
+        "low": 500,
+        "medium": 1500,
+        "high": 4000
+      },
+      "sourceUrl": "assumption, editable",
+      "retrievedAt": "2026-10-21",
+      "prices": [
+        {
+          "tier": "standard",
+          "effectiveFrom": "2026-10-21",
+          "inputUsdPerMtok": 0.50,
+          "outputUsdPerMtok": 3.00,
+          "cachedInputUsdPerMtok": 0.05,
+          "tier2ThresholdTokens": null,
+          "tier2InputUsdPerMtok": null,
+          "tier2OutputUsdPerMtok": null,
+          "tier2CachedInputUsdPerMtok": null,
+          "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
+          "retrievedAt": "2026-10-21"
+        },
+        {
+          "tier": "flex",
+          "effectiveFrom": "2026-10-21",
+          "inputUsdPerMtok": 0.25,
+          "outputUsdPerMtok": 1.50,
+          "cachedInputUsdPerMtok": null,
+          "tier2ThresholdTokens": null,
+          "tier2InputUsdPerMtok": null,
+          "tier2OutputUsdPerMtok": null,
+          "tier2CachedInputUsdPerMtok": null,
+          "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
+          "retrievedAt": "2026-10-21"
+        }
+      ]
+    }
+  ]
+}

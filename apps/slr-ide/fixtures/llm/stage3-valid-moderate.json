@@ -1,0 +1,84 @@
+{
+  "items": {
+    "QA1": {
+      "reasoning": "Objective, greenhouse asset, and operating power/memory constraints are all explicitly stated.",
+      "score": "1.0",
+      "quotes": [
+        {
+          "quote": "executable state-estimation model and model predictive controller for greenhouse irrigation under 1 MB SRAM constraints",
+          "location": "Section I, p. 1"
+        }
+      ]
+    },
+    "QA2": {
+      "reasoning": "STM32H743 processor/memory and FreeRTOS + CMSIS-DSP software stack are both specified.",
+      "score": "1.0",
+      "quotes": [
+        {
+          "quote": "deployed on an STM32H743 microcontroller (ARM Cortex-M7, 480 MHz, 1 MB SRAM) running FreeRTOS",
+          "location": "Section IV-A, p. 5"
+        }
+      ]
+    },
+    "QA3": {
+      "reasoning": "Twin state estimates are compared quantitatively against physical soil moisture sensors on the testbed.",
+      "score": "1.0",
+      "quotes": [
+        {
+          "quote": "validated in closed loop on a physical greenhouse testbed with real-time soil moisture sensors",
+          "location": "Section IV, p. 5"
+        }
+      ]
+    },
+    "QA4": {
+      "reasoning": "Latency and SRAM values are reported, but without timer method or repetition statistics.",
+      "score": "0.5",
+      "quotes": [
+        {
+          "quote": "inference cycle latency of 125 us and SRAM footprint of 48 KB on the target",
+          "location": "Table II, p. 6"
+        }
+      ]
+    },
+    "QA5": {
+      "reasoning": "Compared against a baseline PID controller on accuracy only, not on runtime metrics.",
+      "score": "0.5",
+      "quotes": [
+        {
+          "quote": "compared with a conventional PID controller across three irrigation cycles",
+          "location": "Section IV-B, p. 6"
+        }
+      ]
+    },
+    "QA6": {
+      "reasoning": "Tested in short laboratory testbed runs with operating conditions described.",
+      "score": "0.5",
+      "quotes": [
+        {
+          "quote": "tested over three 4-hour laboratory irrigation scenarios under varying solar load",
+          "location": "Section IV-B, p. 6"
+        }
+      ]
+    },
+    "QA7": {
+      "reasoning": "Only algorithmic linearisation limitations are discussed; deployment hardware/maintenance limits are omitted.",
+      "score": "0.5",
+      "quotes": [
+        {
+          "quote": "linearised soil model accuracy degrades during rapid saturation events",
+          "location": "Section V, p. 7"
+        }
+      ]
+    },
+    "QA8": {
+      "reasoning": "Code and data are not linked, though model architecture and parameters are described in enough detail to reimplement.",
+      "score": "0.5",
+      "quotes": [
+        {
+          "quote": "state-space matrices A, B, C and Q, R weights are listed in Appendix A",
+          "location": "Appendix A, p. 8"
+        }
+      ]
+    }
+  }
+}

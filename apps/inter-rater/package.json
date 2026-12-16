@@ -1,0 +1,42 @@
+{
+  "name": "@slr-magic/inter-rater",
+  "private": true,
+  "version": "0.0.26",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "prebuild": "node scripts/bump-version.js",
+    "build": "vite build",
+    "build:singlefile": "npm run prebuild && vite build --mode singlefile",
+    "build:standalone": "npm run build:singlefile && node ../../scripts/build-standalone-dist.mjs --module=inter-rater",
+    "lint": "eslint . --max-warnings=0",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@slr-magic/contracts": "*",
+    "dexie": "^4.4.3",
+    "dexie-react-hooks": "^4.4.0",
+    "lucide-react": "^1.46.0",
+    "papaparse": "^5.5.3",
+    "pdfjs-dist": "^6.5.438",
+    "react": "^19.2.5",
+    "react-dom": "^19.2.5"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.4",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.0.1",
+    "eslint": "^9.39.4",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.2",
+    "globals": "^17.5.0",
+    "sass": "^1.99.0",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.0.16",
+    "vite-plugin-singlefile": "^2.3.3",
+    "vitest": "^3.0.7"
+  }
+}

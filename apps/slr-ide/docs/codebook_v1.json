@@ -1,0 +1,1030 @@
+{
+ "codebook_id": "edge-dt-slr",
+ "version": "1.0.0-draft",
+ "status": "DRAFT - researcher review required before use",
+ "unit_of_analysis": "One study = one deployed system. If a paper reports several systems or configurations, code the one the authors present as their final deployed system; list alternatives only where a field allows items (measurements, models).",
+ "global_rules": [
+  "Code only what was built and tested in this paper. Exclude related work, future work and planned extensions.",
+  "NR = searched and not found. NA = the field does not apply (only where the codebook allows NA). Never leave a field empty.",
+  "OTHER requires other_text (1-5 words). Prefer an existing code when its definition fits.",
+  "Every code and every item must cite at least one evidence item (verbatim quote + location). NR and NA need no evidence.",
+  "Do not compute, convert or infer values. Derived variables (R/M/N status, lowest tier, agricultural label) are computed by software from the coded items.",
+  "Set needs_review=true and confidence=LOW when the text is ambiguous."
+ ],
+ "fields": [
+  {
+   "id": "twin_label",
+   "section": "A. Scope",
+   "rq": "RQ1",
+   "type": "single_choice",
+   "question": "How do the authors frame the system?",
+   "codes": [
+    {
+     "code": "DT_SELF",
+     "label": "Self-labelled digital twin",
+     "definition": "The authors call their system a digital twin (or digital replica / virtual twin)."
+    },
+    {
+     "code": "DT_FUNCTIONAL",
+     "label": "Functional twin, not labelled",
+     "definition": "Not called a digital twin, but a model of the physical asset is synchronised with live sensor data and used for prediction or control on the deployed system (Search 2 equivalence rule)."
+    }
+   ],
+   "decision_rules": [
+    "Code from the methods, not the title alone.",
+    "A 'digital model' used only offline, without live data from the asset, is not DT_FUNCTIONAL; flag needs_review."
+   ]
+  },
+  {
+   "id": "domain",
+   "section": "A. Scope",
+   "rq": "RQ1",
+   "type": "multi_choice",
+   "question": "In which application domain(s) is the system deployed or tested?",
+   "codes": [
+    {
+     "code": "MANUF",
+     "label": "Manufacturing / machining / robotics",
+     "definition": "Production machines, CNC, industrial robots, process plants."
+    },
+    {
+     "code": "ENERGY",
+     "label": "Energy and power systems",
+     "definition": "Grids, converters, batteries, PV plants, motors and drives as power assets."
+    },
+    {
+     "code": "MOBILITY",
+     "label": "Automotive, rail and vehicles",
+     "definition": "On-board vehicle, EV, rail, ship systems."
+    },
+    {
+     "code": "AERO",
+     "label": "Aerospace and UAV",
+     "definition": "Aircraft, satellites, drones (non-agricultural use)."
+    },
+    {
+     "code": "CITY",
+     "label": "Traffic, buildings and smart city",
+     "definition": "Traffic control, building HVAC, urban infrastructure."
+    },
+    {
+     "code": "CIVIL",
+     "label": "Structural health and civil infrastructure",
+     "definition": "Bridges, structures, pipelines, water networks."
+    },
+    {
+     "code": "AGRI_CEA",
+     "label": "Agriculture - controlled environment",
+     "definition": "Greenhouse, polyhouse, vertical farm, plant factory, hydroponic or aquaponic system."
+    },
+    {
+     "code": "AGRI_OTHER",
+     "label": "Agriculture - other",
+     "definition": "Open-field crops, livestock, agricultural machinery or UAV used for agriculture."
+    },
+    {
+     "code": "HEALTH",
+     "label": "Healthcare and biomedical",
+     "definition": "Should normally have been excluded at screening (EC-2); flag needs_review."
+    },
+    {
+     "code": "OTHER",
+     "label": "Other (specify)",
+     "definition": "None of the codes fits. Fill other_text with 1-5 words. Reviewed in the codebook-amendment step."
+    }
+   ],
+   "decision_rules": [
+    "Code the domain of the physical asset, not the authors' motivating examples.",
+    "Several codes only if the same system is tested in several domains."
+   ]
+  },
+  {
+   "id": "hardware_units",
+   "section": "B. Hardware",
+   "rq": "RQ1",
+   "type": "item_list",
+   "question": "List every physical computing device used in the reported experiments.",
+   "item_fields": {
+    "model_verbatim": {
+     "type": "text",
+     "definition": "Device name exactly as written, e.g. 'Raspberry Pi 4 Model B (4 GB)'. 'NR' if only the class is given."
+    },
+    "tier": {
+     "type": "single_choice",
+     "codes": [
+      {
+       "code": "MCU",
+       "label": "Microcontroller",
+       "definition": "Bare-metal or RTOS, no full OS; e.g. STM32, ESP32, Arduino, nRF52, MSP430."
+      },
+      {
+       "code": "SBC",
+       "label": "Single-board computer",
+       "definition": "Linux-capable board without a dedicated AI accelerator; e.g. Raspberry Pi, BeagleBone."
+      },
+      {
+       "code": "ACCEL",
+       "label": "Embedded AI accelerator module",
+       "definition": "Board with GPU/NPU/TPU; e.g. Jetson, Coral, Hailo, Kendryte K210."
+      },
+      {
+       "code": "FPGA_SOC",
+       "label": "FPGA / programmable SoC",
+       "definition": "FPGA or SoC with programmable logic; e.g. Zynq, Cyclone."
+      },
+      {
+       "code": "IPC_PLC",
+       "label": "Industrial PC / PLC / industrial edge device",
+       "definition": "DIN-rail or cabinet controllers, PLCs, industrial PCs, Siemens Industrial Edge."
+      },
+      {
+       "code": "MOBILE",
+       "label": "Smartphone / tablet",
+       "definition": "Consumer mobile SoC."
+      },
+      {
+       "code": "EDGE_SERVER",
+       "label": "Edge server / workstation / laptop",
+       "definition": "x86 PC, workstation or server placed at the edge."
+      },
+      {
+       "code": "RT_SIM",
+       "label": "Real-time simulator",
+       "definition": "OPAL-RT, dSPACE, Typhoon HIL, Speedgoat and similar."
+      },
+      {
+       "code": "CLOUD",
+       "label": "Cloud / remote data centre",
+       "definition": "Remote server or cloud service."
+      },
+      {
+       "code": "NR",
+       "label": "Not reported",
+       "definition": "The full text does not report this. Use only after searching methods, results, tables and figures."
+      }
+     ]
+    },
+    "role": {
+     "type": "single_choice",
+     "codes": [
+      {
+       "code": "TWIN_HOST",
+       "label": "Runs (part of) the twin",
+       "definition": "Executes the twin model, prediction, state estimation or control logic of the twin."
+      },
+      {
+       "code": "GATEWAY",
+       "label": "Gateway / data relay only",
+       "definition": "Forwards or pre-processes data; does not run the twin model."
+      },
+      {
+       "code": "SENSING",
+       "label": "Sensing / acquisition only",
+       "definition": "Reads sensors; no twin computation."
+      },
+      {
+       "code": "PLANT_EMULATOR",
+       "label": "Emulates the physical plant",
+       "definition": "Simulates the asset (HIL). Typical for RT_SIM."
+      },
+      {
+       "code": "TRAINING_ONLY",
+       "label": "Training / development only",
+       "definition": "Used only to train or compile models, not during operation."
+      },
+      {
+       "code": "NR",
+       "label": "Not reported",
+       "definition": "The full text does not report this. Use only after searching methods, results, tables and figures."
+      }
+     ]
+    },
+    "evidence_ids": {
+     "type": "evidence_ref"
+    }
+   },
+   "decision_rules": [
+    "Ghost hardware ban: a device mentioned only in related work, future work, or as data source of a public dataset is not listed.",
+    "List each device once; if a device has two roles, choose the more computational one (TWIN_HOST > GATEWAY > SENSING)."
+   ],
+   "derived": [
+    "lowest_twin_tier = most constrained tier among units with role TWIN_HOST (order MCU < FPGA_SOC < SBC < MOBILE < ACCEL < IPC_PLC < EDGE_SERVER < RT_SIM < CLOUD); computed by code, not by the LLM."
+   ]
+  },
+  {
+   "id": "topology",
+   "section": "B. Hardware",
+   "rq": "RQ1",
+   "type": "single_choice",
+   "question": "Where does the twin's computation run across the edge-cloud continuum during operation?",
+   "codes": [
+    {
+     "code": "EDGE_ONLY",
+     "label": "Edge only",
+     "definition": "All twin computation on devices at the asset; no fog or cloud in the operational loop."
+    },
+    {
+     "code": "EDGE_FOG",
+     "label": "Edge + fog/gateway",
+     "definition": "Split between the edge node and a local gateway or fog server; no cloud."
+    },
+    {
+     "code": "EDGE_CLOUD",
+     "label": "Edge + cloud",
+     "definition": "Split between the edge and a remote cloud (with or without fog)."
+    },
+    {
+     "code": "FOG_CENTRED",
+     "label": "Fog-centred",
+     "definition": "Twin runs on a local server/gateway; edge devices only sense or actuate."
+    },
+    {
+     "code": "NR",
+     "label": "Not reported",
+     "definition": "The full text does not report this. Use only after searching methods, results, tables and figures."
+    }
+   ],
+   "decision_rules": [
+    "A cloud dashboard that only displays data does not make the topology EDGE_CLOUD; code by where the twin model runs."
+   ]
+  },
+  {
+   "id": "runtime_measurements",
+   "section": "C. Runtime evidence",
+   "rq": "RQ2",
+   "type": "item_list",
+   "question": "List every runtime resource measurement or metric mention for the deployed system.",
+   "item_fields": {
+    "dimension": {
+     "type": "single_choice",
+     "codes": [
+      {
+       "code": "LATENCY",
+       "label": "Latency / cycle time",
+       "definition": "Inference latency, control-cycle time, end-to-end loop delay, synchronisation delay. Training time is never latency."
+      },
+      {
+       "code": "MEMORY",
+       "label": "Memory / storage",
+       "definition": "RAM/SRAM, flash, model or binary size on target, VRAM."
+      },
+      {
+       "code": "ENERGY",
+       "label": "Energy / power",
+       "definition": "Power draw, energy per inference or cycle, supply current, battery life."
+      },
+      {
+       "code": "THERMAL",
+       "label": "Device thermal",
+       "definition": "Die, board or enclosure temperature under load. Ambient or plant temperature is NOT device thermal."
+      },
+      {
+       "code": "NETWORK",
+       "label": "Network performance",
+       "definition": "Measured transmission latency, throughput, packet delivery ratio, jitter, bandwidth use. A protocol name alone is not a measurement."
+      },
+      {
+       "code": "COMPUTE_UTIL",
+       "label": "Compute utilisation",
+       "definition": "CPU/GPU utilisation %, FLOPs or MACs executed."
+      },
+      {
+       "code": "SIZE_MASS",
+       "label": "Size / mass of the edge node",
+       "definition": "Physical dimensions or weight of the computing unit or its enclosure."
+      }
+     ]
+    },
+    "metric_verbatim": {
+     "type": "text",
+     "definition": "Metric name as written, e.g. 'average inference time'."
+    },
+    "value": {
+     "type": "text",
+     "definition": "Number or range exactly as reported (e.g. '125-177'); empty if no number."
+    },
+    "unit": {
+     "type": "text",
+     "definition": "Unit as reported (e.g. 'µs', 'kB SRAM', 'mW'); empty if none."
+    },
+    "measured_on": {
+     "type": "single_choice",
+     "codes": [
+      {
+       "code": "TARGET",
+       "label": "Target edge hardware",
+       "definition": "Measured on a device that has role TWIN_HOST in hardware_units."
+      },
+      {
+       "code": "HOST",
+       "label": "Host / desktop / server",
+       "definition": "Measured on a development PC, workstation or cloud."
+      },
+      {
+       "code": "SIMULATED",
+       "label": "Simulated / estimated",
+       "definition": "Simulator output, analytical estimate, datasheet value, parameter count."
+      },
+      {
+       "code": "NR",
+       "label": "Not reported",
+       "definition": "The full text does not report this. Use only after searching methods, results, tables and figures."
+      }
+     ]
+    },
+    "phase": {
+     "type": "single_choice",
+     "codes": [
+      {
+       "code": "RUNTIME",
+       "label": "During operation",
+       "definition": "While the twin runs (inference, control, synchronisation)."
+      },
+      {
+       "code": "TRAINING",
+       "label": "Training / offline",
+       "definition": "Training, compilation or offline benchmarking outside the operational loop."
+      },
+      {
+       "code": "NR",
+       "label": "Not reported",
+       "definition": "The full text does not report this. Use only after searching methods, results, tables and figures."
+      }
+     ]
+    },
+    "location": {
+     "type": "text",
+     "definition": "Section, table or figure, e.g. 'Table IV', 'Section 5.2', 'Fig. 7'; no page numbers. Required when value is filled."
+    },
+    "evidence_ids": {
+     "type": "evidence_ref"
+    }
+   },
+   "decision_rules": [
+    "One item per dimension per reported configuration; if many configurations, record the deployed one and put the range in value.",
+    "Do not convert units. Do not compute values."
+   ],
+   "derived": [
+    "status per dimension (R/M/N) computed by code: R = at least one item with value AND unit AND measured_on=TARGET AND phase=RUNTIME AND location; M = any other item for that dimension; N = no item. The LLM never outputs R/M/N."
+   ]
+  },
+  {
+   "id": "resource_budget",
+   "section": "C. Runtime evidence",
+   "rq": "RQ2",
+   "type": "item_list",
+   "optional": true,
+   "question": "Are explicit hardware/network limits stated that the design had to fit (e.g. '256 kB SRAM', '8-byte CAN payload')?",
+   "item_fields": {
+    "resource": {
+     "type": "text",
+     "definition": "e.g. 'SRAM', 'CAN payload', 'battery capacity'"
+    },
+    "limit_value": {
+     "type": "text"
+    },
+    "unit": {
+     "type": "text"
+    },
+    "evidence_ids": {
+     "type": "evidence_ref"
+    }
+   },
+   "decision_rules": [
+    "Hard limits of the hardware or link only; design targets and achieved values go to runtime_measurements."
+   ]
+  },
+  {
+   "id": "power_source",
+   "section": "D. Deployment context",
+   "rq": "RQ2/RQ4",
+   "type": "single_choice",
+   "question": "What powered the edge node during the reported test?",
+   "codes": [
+    {
+     "code": "MAINS",
+     "label": "Mains / grid / bench supply",
+     "definition": "Wall power or lab power supply."
+    },
+    {
+     "code": "VEHICLE",
+     "label": "Vehicle bus",
+     "definition": "Power from the vehicle or machine electrical system."
+    },
+    {
+     "code": "BATTERY",
+     "label": "Battery",
+     "definition": "Battery-only during the test."
+    },
+    {
+     "code": "HARVEST",
+     "label": "Solar / energy harvesting",
+     "definition": "PV or other harvesting, with or without storage."
+    },
+    {
+     "code": "MIXED",
+     "label": "Mixed",
+     "definition": "More than one of the above for different nodes."
+    },
+    {
+     "code": "NR",
+     "label": "Not reported",
+     "definition": "The full text does not report this. Use only after searching methods, results, tables and figures."
+    }
+   ],
+   "decision_rules": [
+    "Code the computing node, not the monitored plant.",
+    "Do not infer MAINS from 'lab bench' unless a power supply or wall power is mentioned; otherwise NR."
+   ]
+  },
+  {
+   "id": "test_setting",
+   "section": "D. Deployment context",
+   "rq": "RQ2/RQ4",
+   "type": "single_choice",
+   "question": "Where was the system tested?",
+   "codes": [
+    {
+     "code": "LAB",
+     "label": "Lab bench",
+     "definition": "Bench or lab rig with real hardware."
+    },
+    {
+     "code": "HIL",
+     "label": "Real-time simulator (HIL)",
+     "definition": "Twin hardware connected to an emulated plant."
+    },
+    {
+     "code": "SCALED",
+     "label": "Scaled physical testbed",
+     "definition": "Physical scale model or pilot rig of the asset."
+    },
+    {
+     "code": "FIELD",
+     "label": "Field / operational site",
+     "definition": "Deployed at the real site: factory line, greenhouse, vehicle on road."
+    },
+    {
+     "code": "MIXED",
+     "label": "Mixed",
+     "definition": "Several of the above."
+    },
+    {
+     "code": "NR",
+     "label": "Not reported",
+     "definition": "The full text does not report this. Use only after searching methods, results, tables and figures."
+    }
+   ]
+  },
+  {
+   "id": "trial_duration",
+   "section": "D. Deployment context",
+   "rq": "RQ4",
+   "type": "measurement",
+   "question": "Longest continuous operation of the deployed system reported.",
+   "item_fields": {
+    "value": {
+     "type": "text"
+    },
+    "unit": {
+     "type": "text",
+     "definition": "s, min, h, days, months"
+    },
+    "single_run": {
+     "type": "boolean",
+     "definition": "true if only a short demonstration run is described"
+    },
+    "evidence_ids": {
+     "type": "evidence_ref"
+    }
+   },
+   "decision_rules": [
+    "If nothing is stated, value='', single_run=false and status NR."
+   ]
+  },
+  {
+   "id": "physical_twin_type",
+   "section": "D. Deployment context",
+   "rq": "RQ1",
+   "type": "single_choice",
+   "question": "What is the physical counterpart of the twin in the experiment?",
+   "codes": [
+    {
+     "code": "REAL",
+     "label": "Real asset",
+     "definition": "The actual machine, plant or crop."
+    },
+    {
+     "code": "EMULATED",
+     "label": "Emulated plant (HIL)",
+     "definition": "Plant simulated on a real-time simulator or second computer."
+    },
+    {
+     "code": "SCALED",
+     "label": "Scaled / model asset",
+     "definition": "Laboratory scale model or prototype of the asset."
+    },
+    {
+     "code": "MIXED",
+     "label": "Mixed",
+     "definition": "Several of the above."
+    },
+    {
+     "code": "NR",
+     "label": "Not reported",
+     "definition": "The full text does not report this. Use only after searching methods, results, tables and figures."
+    }
+   ],
+   "decision_rules": [
+    "HIL rule: EMULATED studies stay in the cohort only if the twin runs on real embedded hardware; flag for sensitivity analysis."
+   ]
+  },
+  {
+   "id": "enclosure",
+   "section": "D. Deployment context",
+   "rq": "RQ2",
+   "type": "single_choice",
+   "question": "Is the edge node's enclosure, size or mass reported?",
+   "codes": [
+    {
+     "code": "SIZE_MASS",
+     "label": "Size and/or mass reported",
+     "definition": "Dimensions or weight of the node/enclosure given."
+    },
+    {
+     "code": "ENCLOSURE_ONLY",
+     "label": "Enclosure mentioned, no size/mass",
+     "definition": "Housing or IP rating mentioned without dimensions."
+    },
+    {
+     "code": "NR",
+     "label": "Not reported",
+     "definition": "The full text does not report this. Use only after searching methods, results, tables and figures."
+    }
+   ]
+  },
+  {
+   "id": "models",
+   "section": "E. Prediction and control",
+   "rq": "RQ3",
+   "type": "item_list",
+   "question": "List the model(s) that form the operational twin (prediction, estimation, simulation).",
+   "item_fields": {
+    "name_verbatim": {
+     "type": "text",
+     "definition": "As written, e.g. '2-layer LSTM', 'extended Kalman filter'."
+    },
+    "family": {
+     "type": "single_choice",
+     "codes": [
+      {
+       "code": "PHYSICS",
+       "label": "Physics-based / mechanistic",
+       "definition": "First-principles, FEM, equivalent-circuit, crop or climate process models."
+      },
+      {
+       "code": "ROM",
+       "label": "Reduced-order / surrogate (non-NN)",
+       "definition": "POD, ROM, response surfaces, lookup tables derived from physics."
+      },
+      {
+       "code": "ESTIMATOR",
+       "label": "State estimator / observer",
+       "definition": "Kalman filters, observers, particle filters."
+      },
+      {
+       "code": "CLASSICAL_ML",
+       "label": "Classical ML",
+       "definition": "Regression, SVM, tree ensembles, GP, kNN."
+      },
+      {
+       "code": "NN_MLP",
+       "label": "Neural network - MLP",
+       "definition": "Feed-forward networks."
+      },
+      {
+       "code": "NN_CNN",
+       "label": "Neural network - CNN",
+       "definition": "Convolutional networks, incl. TCN."
+      },
+      {
+       "code": "NN_RNN",
+       "label": "Neural network - recurrent",
+       "definition": "RNN, LSTM, GRU."
+      },
+      {
+       "code": "NN_TRANSFORMER",
+       "label": "Neural network - attention/transformer",
+       "definition": "Transformers, attention models."
+      },
+      {
+       "code": "NN_OTHER",
+       "label": "Neural network - other",
+       "definition": "Autoencoders, GNN, PINN without physics core, etc."
+      },
+      {
+       "code": "HYBRID",
+       "label": "Hybrid physics + data-driven",
+       "definition": "Physics model combined with a learned component (PINN, residual learning, grey-box)."
+      },
+      {
+       "code": "RL_POLICY",
+       "label": "Learned control policy",
+       "definition": "Reinforcement-learning agent used as the twin's decision model."
+      },
+      {
+       "code": "OTHER",
+       "label": "Other (specify)",
+       "definition": "None of the codes fits. Fill other_text with 1-5 words. Reviewed in the codebook-amendment step."
+      }
+     ]
+    },
+    "role": {
+     "type": "single_choice",
+     "codes": [
+      {
+       "code": "DEPLOYED",
+       "label": "Final deployed model",
+       "definition": "Runs in the reported system."
+      },
+      {
+       "code": "BASELINE",
+       "label": "Baseline / comparison only",
+       "definition": "Only compared against; not deployed."
+      }
+     ]
+    },
+    "host": {
+     "type": "single_choice",
+     "codes": [
+      {
+       "code": "EDGE",
+       "label": "Edge device",
+       "definition": "Runs on a TWIN_HOST device at the asset."
+      },
+      {
+       "code": "FOG",
+       "label": "Gateway / fog",
+       "definition": "Runs on a local gateway or server."
+      },
+      {
+       "code": "CLOUD",
+       "label": "Cloud",
+       "definition": "Runs remotely."
+      },
+      {
+       "code": "NR",
+       "label": "Not reported",
+       "definition": "The full text does not report this. Use only after searching methods, results, tables and figures."
+      }
+     ]
+    },
+    "asset_nature": {
+     "type": "single_choice",
+     "codes": [
+      {
+       "code": "PHYSICAL",
+       "label": "Physical / technical asset",
+       "definition": "Machines, circuits, structures, climate of a building."
+      },
+      {
+       "code": "BIOLOGICAL",
+       "label": "Biological asset",
+       "definition": "Crop, plant, animal, microbial process."
+      },
+      {
+       "code": "HYBRID",
+       "label": "Both",
+       "definition": "Couples a biological and a technical system, e.g. crop + greenhouse climate."
+      }
+     ]
+    },
+    "evidence_ids": {
+     "type": "evidence_ref"
+    }
+   },
+   "decision_rules": [
+    "Software frameworks (TensorFlow Lite, ONNX Runtime) are not models; they go to optimisation.",
+    "Baselines are listed with role=BASELINE so that analyses can exclude them."
+   ]
+  },
+  {
+   "id": "optimisation",
+   "section": "E. Prediction and control",
+   "rq": "RQ3",
+   "type": "multi_choice",
+   "question": "Which techniques were used to fit the model to the edge hardware?",
+   "codes": [
+    {
+     "code": "QUANT",
+     "label": "Quantisation",
+     "definition": "Reduced numeric precision (INT8, FP16, binary)."
+    },
+    {
+     "code": "PRUNE",
+     "label": "Pruning / sparsity",
+     "definition": "Removing weights, neurons or channels."
+    },
+    {
+     "code": "DISTIL",
+     "label": "Knowledge distillation",
+     "definition": "Student-teacher compression."
+    },
+    {
+     "code": "COMPILER",
+     "label": "Edge compiler / runtime",
+     "definition": "TFLite (Micro), TensorRT, ONNX Runtime, STM32Cube.AI, Vitis AI, HLS."
+    },
+    {
+     "code": "LIGHT_ARCH",
+     "label": "Lightweight architecture design",
+     "definition": "Architecture chosen or searched for small size (e.g. reduced layers, NAS, MobileNet)."
+    },
+    {
+     "code": "MODEL_REDUCTION",
+     "label": "Model-order reduction",
+     "definition": "ROM/surrogate replacing a heavier physics model for the edge."
+    },
+    {
+     "code": "OFFLOAD",
+     "label": "Computation offloading / partitioning",
+     "definition": "Explicit splitting of the model between devices for resource reasons."
+    },
+    {
+     "code": "NONE",
+     "label": "None reported",
+     "definition": "The paper states or shows no edge-specific optimisation."
+    },
+    {
+     "code": "OTHER",
+     "label": "Other (specify)",
+     "definition": "None of the codes fits. Fill other_text with 1-5 words. Reviewed in the codebook-amendment step."
+    }
+   ],
+   "decision_rules": [
+    "NONE only when the deployed model is described and no optimisation is mentioned; if the model itself is not described, use NR."
+   ]
+  },
+  {
+   "id": "actuation",
+   "section": "E. Prediction and control",
+   "rq": "RQ3",
+   "type": "single_choice",
+   "question": "Does the system act on the physical asset?",
+   "codes": [
+    {
+     "code": "AUTO",
+     "label": "Yes - automatic",
+     "definition": "Twin output drives actuators without human approval."
+    },
+    {
+     "code": "HUMAN",
+     "label": "Yes - human approves",
+     "definition": "Twin recommends; a human confirms each action."
+    },
+    {
+     "code": "ADVISORY",
+     "label": "No - advisory / monitoring only",
+     "definition": "Prediction, monitoring or visualisation only."
+    },
+    {
+     "code": "NR",
+     "label": "Not reported",
+     "definition": "The full text does not report this. Use only after searching methods, results, tables and figures."
+    }
+   ]
+  },
+  {
+   "id": "control_paradigm",
+   "section": "E. Prediction and control",
+   "rq": "RQ3",
+   "type": "single_choice",
+   "question": "Which control law governs the actuation?",
+   "codes": [
+    {
+     "code": "PID",
+     "label": "PID / classical feedback",
+     "definition": "P, PI, PID and variants."
+    },
+    {
+     "code": "MPC",
+     "label": "Model predictive control",
+     "definition": "Optimisation-based receding horizon control."
+    },
+    {
+     "code": "RL",
+     "label": "Reinforcement learning",
+     "definition": "Learned policy acts on the plant."
+    },
+    {
+     "code": "RULE",
+     "label": "Rule-based / thresholds / fuzzy",
+     "definition": "If-then rules, thresholds, fuzzy logic."
+    },
+    {
+     "code": "STATE_FB",
+     "label": "State feedback / LQR",
+     "definition": "Direct state feedback, LQR, pole placement."
+    },
+    {
+     "code": "SMC",
+     "label": "Sliding mode / robust nonlinear",
+     "definition": "Sliding mode and similar nonlinear controllers."
+    },
+    {
+     "code": "OTHER",
+     "label": "Other (specify)",
+     "definition": "None of the codes fits. Fill other_text with 1-5 words. Reviewed in the codebook-amendment step."
+    },
+    {
+     "code": "NR",
+     "label": "Not reported",
+     "definition": "The full text does not report this. Use only after searching methods, results, tables and figures."
+    },
+    {
+     "code": "NA",
+     "label": "Not applicable",
+     "definition": "Use only when: actuation = ADVISORY."
+    }
+   ],
+   "consistency": [
+    "actuation == 'ADVISORY' -> control_paradigm == 'NA'",
+    "control_paradigm == 'NA' -> actuation == 'ADVISORY'"
+   ]
+  },
+  {
+   "id": "protocols",
+   "section": "F. Data exchange",
+   "rq": "RQ3",
+   "type": "item_list",
+   "question": "Which communication links and protocols are used in operation?",
+   "item_fields": {
+    "name_verbatim": {
+     "type": "text"
+    },
+    "layer": {
+     "type": "single_choice",
+     "codes": [
+      {
+       "code": "LINK",
+       "label": "Physical / link",
+       "definition": "Wi-Fi, Ethernet, 4G/5G, LoRa/LoRaWAN, BLE, Zigbee, CAN, RS-485, UART."
+      },
+      {
+       "code": "TRANSPORT",
+       "label": "Network / transport",
+       "definition": "TCP, UDP, IPv6, VPN."
+      },
+      {
+       "code": "APPLICATION",
+       "label": "Application / middleware",
+       "definition": "MQTT, CoAP, HTTP/REST, OPC UA, DDS, ROS/ROS2, Modbus, WebSocket."
+      }
+     ]
+    },
+    "evidence_ids": {
+     "type": "evidence_ref"
+    }
+   }
+  },
+  {
+   "id": "data_model",
+   "section": "F. Data exchange",
+   "rq": "RQ3",
+   "type": "single_choice",
+   "question": "How is the twin's state represented for exchange?",
+   "codes": [
+    {
+     "code": "ONTOLOGY",
+     "label": "Ontology / knowledge graph",
+     "definition": "OWL, RDF, semantic graphs."
+    },
+    {
+     "code": "AAS",
+     "label": "Asset Administration Shell",
+     "definition": "Industry 4.0 AAS."
+    },
+    {
+     "code": "OPCUA_IM",
+     "label": "OPC UA information model",
+     "definition": "An OPC UA address space/object model is built (not just OPC UA transport)."
+    },
+    {
+     "code": "TEXT_SCHEMA",
+     "label": "Defined textual schema",
+     "definition": "JSON/XML with an explicit, documented schema."
+    },
+    {
+     "code": "BINARY_SCHEMA",
+     "label": "Binary serialisation schema",
+     "definition": "Protobuf, CBOR, FlatBuffers with defined messages."
+    },
+    {
+     "code": "RAW",
+     "label": "Raw / ad hoc structs",
+     "definition": "Authors state that raw structs or ad hoc payloads are used."
+    },
+    {
+     "code": "OTHER",
+     "label": "Other (specify)",
+     "definition": "None of the codes fits. Fill other_text with 1-5 words. Reviewed in the codebook-amendment step."
+    },
+    {
+     "code": "NR",
+     "label": "Not reported",
+     "definition": "The full text does not report this. Use only after searching methods, results, tables and figures."
+    }
+   ]
+  },
+  {
+   "id": "barriers",
+   "section": "F. Data exchange",
+   "rq": "RQ3",
+   "type": "multi_choice",
+   "question": "Which deployment barriers or limitations do the authors report for their own system?",
+   "codes": [
+    {
+     "code": "NETWORK",
+     "label": "Network latency / loss / bandwidth",
+     "definition": "Communication delays, packet loss, limited bandwidth."
+    },
+    {
+     "code": "COMPUTE",
+     "label": "Compute or memory limits",
+     "definition": "Model did not fit, had to be reduced, or ran too slowly."
+    },
+    {
+     "code": "ENERGY",
+     "label": "Energy / power limits",
+     "definition": "Battery life, power budget."
+    },
+    {
+     "code": "THERMAL_ENV",
+     "label": "Thermal / environmental stress",
+     "definition": "Heat, humidity, dust, vibration affecting the hardware."
+    },
+    {
+     "code": "COST",
+     "label": "Cost",
+     "definition": "Hardware, infrastructure or maintenance cost."
+    },
+    {
+     "code": "INTEROP",
+     "label": "Interoperability / integration",
+     "definition": "Integration with legacy systems, heterogeneous protocols."
+    },
+    {
+     "code": "SENSOR",
+     "label": "Sensor degradation / data quality",
+     "definition": "Drift, faults, missing data."
+    },
+    {
+     "code": "MODEL_DRIFT",
+     "label": "Model drift / generalisation",
+     "definition": "Model accuracy degrades over time or across conditions."
+    },
+    {
+     "code": "SECURITY",
+     "label": "Security / privacy",
+     "definition": "Cybersecurity or data privacy concerns."
+    },
+    {
+     "code": "OTHER",
+     "label": "Other (specify)",
+     "definition": "None of the codes fits. Fill other_text with 1-5 words. Reviewed in the codebook-amendment step."
+    },
+    {
+     "code": "NR",
+     "label": "Not reported",
+     "definition": "The full text does not report this. Use only after searching methods, results, tables and figures."
+    }
+   ],
+   "decision_rules": [
+    "Only barriers about the authors' own system, from results/discussion/limitations; generic background statements do not count."
+   ]
+  }
+ ],
+ "derived_variables": [
+  {
+   "id": "status_<dimension>",
+   "rule": "See runtime_measurements.derived"
+  },
+  {
+   "id": "lowest_twin_tier",
+   "rule": "See hardware_units.derived"
+  },
+  {
+   "id": "agri_label",
+   "rule": "AGRI_CEA in domain -> 'Agricultural (CEA)'; else AGRI_OTHER -> 'Agricultural use case (non-CEA)'; else 'Non-agricultural'"
+  },
+  {
+   "id": "full_footprint",
+   "rule": "status_LATENCY == status_MEMORY == status_ENERGY == 'R'"
+  },
+  {
+   "id": "hil_flag",
+   "rule": "physical_twin_type == 'EMULATED' or test_setting == 'HIL'"
+  }
+ ],
+ "content_sha256": "28204320653ba47c865b58cf2be9e69aac1047d441e63a44136bf9c61b3d3f65"
+}

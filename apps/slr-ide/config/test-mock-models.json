@@ -1,0 +1,158 @@
+{
+  "sourceUrl": "local-test-fixture",
+  "retrievedAt": "2026-10-21T00:00:00Z",
+  "models": [
+    {
+      "modelId": "mock-stage1-v2",
+      "allowedThinkingLevels": ["minimal", "low", "medium", "high"],
+      "defaultThinkingLevel": "low",
+      "flexSupported": "yes",
+      "outputAllowanceTokens": 200,
+      "thinkingAllowanceByLevel": { "minimal": 0, "low": 40, "medium": 120, "high": 240 },
+      "sourceUrl": "assumption, editable",
+      "retrievedAt": "2026-10-21",
+      "prices": [
+        {
+          "tier": "standard",
+          "effectiveFrom": "2026-10-21",
+          "inputUsdPerMtok": 0,
+          "outputUsdPerMtok": 0,
+          "cachedInputUsdPerMtok": 0,
+          "tier2ThresholdTokens": null,
+          "tier2InputUsdPerMtok": null,
+          "tier2OutputUsdPerMtok": null,
+          "tier2CachedInputUsdPerMtok": null,
+          "sourceUrl": "local-test-fixture",
+          "retrievedAt": "2026-10-21"
+        },
+        {
+          "tier": "flex",
+          "effectiveFrom": "2026-10-21",
+          "inputUsdPerMtok": 0,
+          "outputUsdPerMtok": 0,
+          "cachedInputUsdPerMtok": 0,
+          "tier2ThresholdTokens": null,
+          "tier2InputUsdPerMtok": null,
+          "tier2OutputUsdPerMtok": null,
+          "tier2CachedInputUsdPerMtok": null,
+          "sourceUrl": "local-test-fixture",
+          "retrievedAt": "2026-10-21"
+        }
+      ]
+    },
+    {
+      "modelId": "mock-stage2-v2",
+      "allowedThinkingLevels": ["minimal", "low", "medium", "high"],
+      "defaultThinkingLevel": "low",
+      "flexSupported": "yes",
+      "outputAllowanceTokens": 300,
+      "thinkingAllowanceByLevel": { "minimal": 0, "low": 40, "medium": 120, "high": 240 },
+      "sourceUrl": "assumption, editable",
+      "retrievedAt": "2026-10-21",
+      "prices": [
+        {
+          "tier": "standard",
+          "effectiveFrom": "2026-10-21",
+          "inputUsdPerMtok": 0,
+          "outputUsdPerMtok": 0,
+          "cachedInputUsdPerMtok": 0,
+          "tier2ThresholdTokens": null,
+          "tier2InputUsdPerMtok": null,
+          "tier2OutputUsdPerMtok": null,
+          "tier2CachedInputUsdPerMtok": null,
+          "sourceUrl": "local-test-fixture",
+          "retrievedAt": "2026-10-21"
+        },
+        {
+          "tier": "flex",
+          "effectiveFrom": "2026-10-21",
+          "inputUsdPerMtok": 0,
+          "outputUsdPerMtok": 0,
+          "cachedInputUsdPerMtok": 0,
+          "tier2ThresholdTokens": null,
+          "tier2InputUsdPerMtok": null,
+          "tier2OutputUsdPerMtok": null,
+          "tier2CachedInputUsdPerMtok": null,
+          "sourceUrl": "local-test-fixture",
+          "retrievedAt": "2026-10-21"
+        }
+      ]
+    },
+    {
+      "modelId": "mock-stage3-v2",
+      "allowedThinkingLevels": ["minimal", "low", "medium", "high"],
+      "defaultThinkingLevel": "low",
+      "flexSupported": "yes",
+      "outputAllowanceTokens": 400,
+      "thinkingAllowanceByLevel": { "minimal": 0, "low": 40, "medium": 120, "high": 240 },
+      "sourceUrl": "assumption, editable",
+      "retrievedAt": "2026-10-21",
+      "prices": [
+        {
+          "tier": "standard",
+          "effectiveFrom": "2026-10-21",
+          "inputUsdPerMtok": 0,
+          "outputUsdPerMtok": 0,
+          "cachedInputUsdPerMtok": 0,
+          "tier2ThresholdTokens": null,
+          "tier2InputUsdPerMtok": null,
+          "tier2OutputUsdPerMtok": null,
+          "tier2CachedInputUsdPerMtok": null,
+          "sourceUrl": "local-test-fixture",
+          "retrievedAt": "2026-10-21"
+        },
+        {
+          "tier": "flex",
+          "effectiveFrom": "2026-10-21",
+          "inputUsdPerMtok": 0,
+          "outputUsdPerMtok": 0,
+          "cachedInputUsdPerMtok": 0,
+          "tier2ThresholdTokens": null,
+          "tier2InputUsdPerMtok": null,
+          "tier2OutputUsdPerMtok": null,
+          "tier2CachedInputUsdPerMtok": null,
+          "sourceUrl": "local-test-fixture",
+          "retrievedAt": "2026-10-21"
+        }
+      ]
+    },
+    {
+      "modelId": "mock-stage4-v2",
+      "allowedThinkingLevels": ["minimal", "low", "medium", "high"],
+      "defaultThinkingLevel": "low",
+      "flexSupported": "yes",
+      "outputAllowanceTokens": 600,
+      "thinkingAllowanceByLevel": { "minimal": 0, "low": 40, "medium": 120, "high": 240 },
+      "sourceUrl": "assumption, editable",
+      "retrievedAt": "2026-10-21",
+      "prices": [
+        {
+          "tier": "standard",
+          "effectiveFrom": "2026-10-21",
+          "inputUsdPerMtok": 0,
+          "outputUsdPerMtok": 0,
+          "cachedInputUsdPerMtok": 0,
+          "tier2ThresholdTokens": null,
+          "tier2InputUsdPerMtok": null,
+          "tier2OutputUsdPerMtok": null,
+          "tier2CachedInputUsdPerMtok": null,
+          "sourceUrl": "local-test-fixture",
+          "retrievedAt": "2026-10-21"
+        },
+        {
+          "tier": "flex",
+          "effectiveFrom": "2026-10-21",
+          "inputUsdPerMtok": 0,
+          "outputUsdPerMtok": 0,
+          "cachedInputUsdPerMtok": 0,
+          "tier2ThresholdTokens": null,
+          "tier2InputUsdPerMtok": null,
+          "tier2OutputUsdPerMtok": null,
+          "tier2CachedInputUsdPerMtok": null,
+          "sourceUrl": "local-test-fixture",
+          "retrievedAt": "2026-10-21"
+        }
+      ]
+    }
+  ]
+}

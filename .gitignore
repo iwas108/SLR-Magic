@@ -1,0 +1,85 @@
+# Version control exclusions
+
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Next.js & Build Outputs
+.next/
+.next*/
+apps/slr-ide/.next*
+apps/slr-ide/coverage/
+coverage/
+packages/*/dist/
+apps/*/dist/
+.cache/
+
+# Virtual Environments & Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Local PDF Storage
+pdf_library/
+pdfs/
+*.pdf
+
+# Databases & Cache
+data/
+backups/
+exports/
+*.db
+*.db-shm
+*.db-wal
+*.db*
+*.sqlite
+*.sqlite*
+*.bak
+*.bak*
+*.bib
+app.db
+slr.db
+slr_texts.db
+
+# Environment Files & Configurations
+.env
+.env.*
+!.env.example
+.rclone.conf
+rclone.conf
+
+# IDE & Test Artifacts
+.vscode/
+.idea/
+test-results/
+playwright-report/
+
+# Chrome Browser
+.chrome_profile
+.chrome_profile/**
+chrome_profile
+chrome_profile/**
+
+# Scratch & Temporary Patches
+scratch/
+**/scratch/
+*.patch
+*.diff
+
+# Prompt Library
+docs/prompts/**
+
+# tmp dir
+tmp
+tmp/**
+
+# Standalone distribution builds
+dist-standalone/
+
+# Local SLR Project Archives & Exports
+*.slr
+*.slr-archive
+*.slr-review
+*.slr-review-consensus
+*.slr-viewer

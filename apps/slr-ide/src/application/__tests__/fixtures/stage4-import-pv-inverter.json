@@ -1,0 +1,455 @@
+{
+  "evidence": [
+    {
+      "id": "E1",
+      "quote": "This article presents a digital twin (DT) framework based on discrete-time state-space modeling in the frequency domain for a single-stage three-phase grid-connected PV inverter. The proposed Digital Twin operates in parallel with the physical system to reconstruct internal states and continuously monitor stability under practical inverter switching conditions.",
+      "location": "Abstract"
+    },
+    {
+      "id": "E2",
+      "quote": "A laboratory-scale testbed is developed to validate the proposed DT for grid-connected PV systems. It includes an ITECH IT6006C-500-40 solar emulator and an NI sbRIO-9636 controller programmed in LabVIEW. The PV array connects to a DC-link and a VSI built using SKM50GB12T4 IGBT modules.",
+      "location": "Section VI"
+    },
+    {
+      "id": "E3",
+      "quote": "The DT model runs on an OPAL-RT OP4512 real-time simulator. The real-time feasibility of the proposed DT was verified on both OPAL-RT OP4512 and NI sbRIO-9636 targets.",
+      "location": "Section VI"
+    },
+    {
+      "id": "E4",
+      "quote": "Experimental validation is conducted on an OPAL-RT (OP4512) real-time simulator and a NI sbRIO-9636 FPGA controller.",
+      "location": "Abstract"
+    },
+    {
+      "id": "E5",
+      "quote": "On OPAL-RT, the DT executed with a fixed-step update cycle of 50 μs (20 kHz), with measured execution latency in the range of 28-32 μs and a worst-case value of 36 μs, leaving a margin of approximately 14 μs (≈ 28% of the cycle) without any deadline misses.",
+      "location": "Section VI"
+    },
+    {
+      "id": "E6",
+      "quote": "On the sbRIO-9636, the DT was deployed with a 100 μs update cycle (10 kHz), achieving an execution latency of 58-60 μs and a worst-case of 67 μs, corresponding to a margin of approximately 33 μs (≈ 33% of the cycle).",
+      "location": "Section VI"
+    },
+    {
+      "id": "E7",
+      "quote": "In both platforms, the schedulability condition texec ≤ Tupd was consistently satisfied with more than 25% margin and zero overruns, thereby confirming deterministic real-time operation of the DT.",
+      "location": "Section VI"
+    },
+    {
+      "id": "E8",
+      "quote": "To ensure proper deployment, the DT received real-time measurements of DC-link voltage, inductor currents, and grid voltages from the physical setup, which were processed for parameter estimation and stability monitoring within the DT runtime.",
+      "location": "Section VI"
+    },
+    {
+      "id": "E9",
+      "quote": "The synchronization of hardware and DT states allowed closed-loop evaluation under varying operating conditions, confirming both feasibility and reliability of the deployed architecture.",
+      "location": "Section VI"
+    },
+    {
+      "id": "E10",
+      "quote": "The relations in (18)–(23), together with the detailed matrices in (24)–(41), establish the complete discrete-time state-space model of the proposed DT. These expressions are derived in this work to represent the capacitor, inductor, and grid current dynamics under all inverter switching states.",
+      "location": "Section IV-A"
+    },
+    {
+      "id": "E11",
+      "quote": "The relations in (11)–(17) collectively define the mathematical formulation of SH-LMVR-MPC. They are derived in this work to represent inverter phase voltages, predict inductor and grid currents, and establish the cost function for optimal switching state selection.",
+      "location": "Section III-B4"
+    },
+    {
+      "id": "E12",
+      "quote": "To address these issues, this work employs magnetic-domain alignment electromagnetic field optimization (MDA-EFO), a physics-inspired metaheuristic leveraging global best attraction and peer alignment to enhance convergence and robustness. Integrated into the DT framework, MDA-EFO enables accurate, scalable real-time parameter estimation.",
+      "location": "Section I"
+    },
+    {
+      "id": "E13",
+      "quote": "The convergence characteristics of MDA-EFO were evaluated in comparison with PSO, GA, and SA under identical operating conditions.",
+      "location": "Section IV-B"
+    },
+    {
+      "id": "E14",
+      "quote": "Criteria: Estimation error (final) | MDA-EFO: < 1.0% | PSO: ~1.5–2.0% | GA: ~2.5% | SA: > 3.0%",
+      "location": "Table II"
+    },
+    {
+      "id": "E15",
+      "quote": "Overall, the DT’s performance is further supported by average DTFS scores of 97.75% (Case-1), 97.64% (Case-2), and 97.20% (Case-3), demonstrating excellent agreement with experimental hardware data.",
+      "location": "Section VI-C"
+    },
+    {
+      "id": "E16",
+      "quote": "This study integrates a discrete-time Lyapunov–based monitor in the DT to track energy dissipation online without linearization, strengthening predictive control and improving resilience and fault tolerance.",
+      "location": "Section I"
+    }
+  ],
+  "fields": {
+    "twin_label": {
+      "codes": ["DT_SELF"],
+      "other_text": "",
+      "evidence_ids": ["E1"],
+      "confidence": "HIGH",
+      "needs_review": false,
+      "note": ""
+    },
+    "domain": {
+      "codes": ["ENERGY"],
+      "other_text": "",
+      "evidence_ids": ["E1", "E2"],
+      "confidence": "HIGH",
+      "needs_review": false,
+      "note": ""
+    },
+    "hardware_units": {
+      "status": "CODED",
+      "items": [
+        {
+          "unit_id": "H1",
+          "model_verbatim": "OPAL-RT OP4512",
+          "spec_verbatim": "",
+          "cost_verbatim": "",
+          "tier": "RT_SIM",
+          "role": "TWIN_HOST",
+          "evidence_ids": ["E3", "E4", "E5"]
+        },
+        {
+          "unit_id": "H2",
+          "model_verbatim": "NI sbRIO-9636",
+          "spec_verbatim": "",
+          "cost_verbatim": "",
+          "tier": "FPGA_SOC",
+          "role": "TWIN_HOST",
+          "evidence_ids": ["E2", "E3", "E4", "E6"]
+        }
+      ],
+      "confidence": "HIGH",
+      "needs_review": false,
+      "note": ""
+    },
+    "topology": {
+      "codes": ["EDGE_FOG"],
+      "other_text": "",
+      "evidence_ids": ["E2", "E3", "E5", "E6"],
+      "confidence": "MEDIUM",
+      "needs_review": true,
+      "note": "In the testbed description, the NI sbRIO-9636 runs the controller (including SH-LMVR-MPC) while the DT model runs on the OPAL-RT OP4512 real-time simulator (which counts as fog per codebook rule). However, the authors also state that the DT was deployed and verified directly on the NI sbRIO-9636 target (which alone is EDGE_ONLY)."
+    },
+    "runtime_measurements": {
+      "status": "CODED",
+      "items": [
+        {
+          "dimension": "LATENCY",
+          "metric_type": "LAT_STEP",
+          "metric_verbatim": "measured execution latency",
+          "value": "28-32",
+          "unit": "μs",
+          "statistic": "RANGE",
+          "scope": "MODEL",
+          "measured_on": "HOST",
+          "phase": "RUNTIME",
+          "device_ref": "H1",
+          "configuration": "50 μs update cycle on OPAL-RT OP4512",
+          "deployed": true,
+          "location": "Section VI",
+          "evidence_ids": ["E5"]
+        },
+        {
+          "dimension": "LATENCY",
+          "metric_type": "LAT_STEP",
+          "metric_verbatim": "measured execution latency worst-case value",
+          "value": "36",
+          "unit": "μs",
+          "statistic": "MAX",
+          "scope": "MODEL",
+          "measured_on": "HOST",
+          "phase": "RUNTIME",
+          "device_ref": "H1",
+          "configuration": "50 μs update cycle on OPAL-RT OP4512",
+          "deployed": true,
+          "location": "Section VI",
+          "evidence_ids": ["E5"]
+        },
+        {
+          "dimension": "LATENCY",
+          "metric_type": "LAT_STEP",
+          "metric_verbatim": "execution latency",
+          "value": "58-60",
+          "unit": "μs",
+          "statistic": "RANGE",
+          "scope": "MODEL",
+          "measured_on": "TARGET",
+          "phase": "RUNTIME",
+          "device_ref": "H2",
+          "configuration": "100 μs update cycle on NI sbRIO-9636",
+          "deployed": true,
+          "location": "Section VI",
+          "evidence_ids": ["E6"]
+        },
+        {
+          "dimension": "LATENCY",
+          "metric_type": "LAT_STEP",
+          "metric_verbatim": "execution latency worst-case",
+          "value": "67",
+          "unit": "μs",
+          "statistic": "MAX",
+          "scope": "MODEL",
+          "measured_on": "TARGET",
+          "phase": "RUNTIME",
+          "device_ref": "H2",
+          "configuration": "100 μs update cycle on NI sbRIO-9636",
+          "deployed": true,
+          "location": "Section VI",
+          "evidence_ids": ["E6"]
+        }
+      ],
+      "confidence": "HIGH",
+      "needs_review": false,
+      "note": "Table II also reports an optimization convergence time of ~1.5 s for MDA-EFO vs PSO, GA, and SA, which is excluded per D32 because no hardware platform is named for the algorithm comparison table."
+    },
+    "resource_budget": {
+      "status": "CODED",
+      "items": [
+        {
+          "resource": "update cycle (Tupd) on OPAL-RT",
+          "limit_value": "50",
+          "unit": "μs",
+          "evidence_ids": ["E5", "E7"]
+        },
+        {
+          "resource": "update cycle (Tupd) on NI sbRIO-9636",
+          "limit_value": "100",
+          "unit": "μs",
+          "evidence_ids": ["E6", "E7"]
+        }
+      ],
+      "confidence": "HIGH",
+      "needs_review": false,
+      "note": ""
+    },
+    "power_source": {
+      "codes": ["NR"],
+      "other_text": "",
+      "evidence_ids": [],
+      "confidence": "HIGH",
+      "needs_review": false,
+      "note": ""
+    },
+    "test_setting": {
+      "codes": ["LAB"],
+      "other_text": "",
+      "evidence_ids": ["E2"],
+      "confidence": "HIGH",
+      "needs_review": false,
+      "note": ""
+    },
+    "trial_duration": {
+      "value": "",
+      "unit": "",
+      "single_run": false,
+      "location": "",
+      "evidence_ids": [],
+      "status": "NR",
+      "confidence": "HIGH",
+      "needs_review": false,
+      "note": ""
+    },
+    "physical_twin_type": {
+      "codes": ["PARTLY_EMULATED"],
+      "other_text": "",
+      "evidence_ids": ["E2"],
+      "confidence": "HIGH",
+      "needs_review": false,
+      "note": "Real VSI hardware (SKM50GB12T4 IGBT modules, DC-link, 5 mH inductor, RC filter) fed by an ITECH IT6006C-500-40 solar emulator."
+    },
+    "physical_footprint": {
+      "status": "NR",
+      "items": [],
+      "confidence": "HIGH",
+      "needs_review": false,
+      "note": ""
+    },
+    "models": {
+      "status": "CODED",
+      "items": [
+        {
+          "name_verbatim": "discrete-time state-space model",
+          "family": "PHYSICS",
+          "function": "STATE_ESTIMATION",
+          "role": "DEPLOYED",
+          "host": "RT_SIM",
+          "device_ref": "H1",
+          "model_update": "UPDATED_OFF_EDGE",
+          "accuracy_reporting": "ON_TARGET",
+          "accuracy_metric_verbatim": "average DTFS scores of 97.75% (Case-1), 97.64% (Case-2), and 97.20% (Case-3)",
+          "asset_nature": "PHYSICAL",
+          "evidence_ids": ["E1", "E3", "E8", "E10", "E15"]
+        },
+        {
+          "name_verbatim": "discrete-time state-space model",
+          "family": "PHYSICS",
+          "function": "STATE_ESTIMATION",
+          "role": "DEPLOYED",
+          "host": "EDGE",
+          "device_ref": "H2",
+          "model_update": "UPDATED_ON_EDGE",
+          "accuracy_reporting": "OFF_TARGET_ONLY",
+          "accuracy_metric_verbatim": "average DTFS scores of 97.75% (Case-1), 97.64% (Case-2), and 97.20% (Case-3)",
+          "asset_nature": "PHYSICAL",
+          "evidence_ids": ["E1", "E3", "E6", "E8", "E10", "E15"]
+        },
+        {
+          "name_verbatim": "second-horizon loss-minimized voltage-regulated model predictive control (SH-LMVR-MPC)",
+          "family": "PHYSICS",
+          "function": "CONTROL",
+          "role": "DEPLOYED",
+          "host": "EDGE",
+          "device_ref": "H2",
+          "model_update": "STATIC",
+          "accuracy_reporting": "NR",
+          "accuracy_metric_verbatim": "NR",
+          "asset_nature": "PHYSICAL",
+          "evidence_ids": ["E2", "E6", "E11"]
+        },
+        {
+          "name_verbatim": "magnetic-domain alignment electromagnetic field optimization (MDA-EFO)",
+          "family": "OTHER",
+          "function": "STATE_ESTIMATION",
+          "role": "DEPLOYED",
+          "host": "RT_SIM",
+          "device_ref": "H1",
+          "model_update": "STATIC",
+          "accuracy_reporting": "OFF_TARGET_ONLY",
+          "accuracy_metric_verbatim": "Estimation error (final) < 1.0%",
+          "asset_nature": "PHYSICAL",
+          "evidence_ids": ["E3", "E8", "E12", "E14"]
+        },
+        {
+          "name_verbatim": "magnetic-domain alignment electromagnetic field optimization (MDA-EFO)",
+          "family": "OTHER",
+          "function": "STATE_ESTIMATION",
+          "role": "DEPLOYED",
+          "host": "EDGE",
+          "device_ref": "H2",
+          "model_update": "STATIC",
+          "accuracy_reporting": "OFF_TARGET_ONLY",
+          "accuracy_metric_verbatim": "Estimation error (final) < 1.0%",
+          "asset_nature": "PHYSICAL",
+          "evidence_ids": ["E3", "E6", "E8", "E12", "E14"]
+        },
+        {
+          "name_verbatim": "discrete-time Lyapunov–based monitor",
+          "family": "PHYSICS",
+          "function": "DIAGNOSIS",
+          "role": "DEPLOYED",
+          "host": "RT_SIM",
+          "device_ref": "H1",
+          "model_update": "UPDATED_OFF_EDGE",
+          "accuracy_reporting": "NR",
+          "accuracy_metric_verbatim": "NR",
+          "asset_nature": "PHYSICAL",
+          "evidence_ids": ["E1", "E3", "E8", "E16"]
+        },
+        {
+          "name_verbatim": "discrete-time Lyapunov–based monitor",
+          "family": "PHYSICS",
+          "function": "DIAGNOSIS",
+          "role": "DEPLOYED",
+          "host": "EDGE",
+          "device_ref": "H2",
+          "model_update": "UPDATED_ON_EDGE",
+          "accuracy_reporting": "NR",
+          "accuracy_metric_verbatim": "NR",
+          "asset_nature": "PHYSICAL",
+          "evidence_ids": ["E1", "E3", "E6", "E8", "E16"]
+        },
+        {
+          "name_verbatim": "PSO",
+          "family": "OTHER",
+          "function": "STATE_ESTIMATION",
+          "role": "BASELINE",
+          "host": "NA",
+          "device_ref": "NR",
+          "model_update": "STATIC",
+          "accuracy_reporting": "NA",
+          "accuracy_metric_verbatim": "NR",
+          "asset_nature": "PHYSICAL",
+          "evidence_ids": ["E13", "E14"]
+        },
+        {
+          "name_verbatim": "GA",
+          "family": "OTHER",
+          "function": "STATE_ESTIMATION",
+          "role": "BASELINE",
+          "host": "NA",
+          "device_ref": "NR",
+          "model_update": "STATIC",
+          "accuracy_reporting": "NA",
+          "accuracy_metric_verbatim": "NR",
+          "asset_nature": "PHYSICAL",
+          "evidence_ids": ["E13", "E14"]
+        },
+        {
+          "name_verbatim": "SA",
+          "family": "OTHER",
+          "function": "STATE_ESTIMATION",
+          "role": "BASELINE",
+          "host": "NA",
+          "device_ref": "NR",
+          "model_update": "STATIC",
+          "accuracy_reporting": "NA",
+          "accuracy_metric_verbatim": "NR",
+          "asset_nature": "PHYSICAL",
+          "evidence_ids": ["E13", "E14"]
+        }
+      ],
+      "confidence": "HIGH",
+      "needs_review": false,
+      "note": "MDA-EFO, PSO, GA, and SA are metaheuristic parameter identification algorithms (coded with family OTHER and function STATE_ESTIMATION)."
+    },
+    "optimisation": {
+      "codes": ["NONE"],
+      "other_text": "",
+      "evidence_ids": ["E2", "E6", "E10"],
+      "confidence": "HIGH",
+      "needs_review": false,
+      "note": ""
+    },
+    "actuation": {
+      "codes": ["AUTO"],
+      "other_text": "",
+      "evidence_ids": ["E9", "E11"],
+      "confidence": "HIGH",
+      "needs_review": false,
+      "note": ""
+    },
+    "control_paradigm": {
+      "codes": ["MPC"],
+      "other_text": "",
+      "evidence_ids": ["E1", "E11"],
+      "confidence": "HIGH",
+      "needs_review": false,
+      "note": ""
+    },
+    "protocols": {
+      "status": "NR",
+      "items": [],
+      "confidence": "HIGH",
+      "needs_review": false,
+      "note": ""
+    },
+    "data_model": {
+      "codes": ["NR"],
+      "other_text": "",
+      "evidence_ids": [],
+      "confidence": "HIGH",
+      "needs_review": false,
+      "note": ""
+    },
+    "barriers": {
+      "codes": ["NR"],
+      "other_text": "",
+      "evidence_ids": [],
+      "confidence": "HIGH",
+      "needs_review": false,
+      "note": ""
+    }
+  }
+}

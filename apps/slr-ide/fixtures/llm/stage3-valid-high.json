@@ -1,0 +1,79 @@
+{
+  "items": {
+    "QA1": {
+      "reasoning": "Objective, asset, and deployment constraints are stated.",
+      "score": "1.0",
+      "quotes": [
+        {
+          "quote": "executable state-estimation model and model predictive controller for greenhouse irrigation",
+          "location": "Section I, p. 1"
+        }
+      ]
+    },
+    "QA2": {
+      "reasoning": "Hardware and software stack are fully specified.",
+      "score": "1.0",
+      "quotes": [
+        {
+          "quote": "deployed on an STM32H743 microcontroller (ARM Cortex-M7, 480 MHz, 1 MB SRAM)",
+          "location": "Section IV-A, p. 5"
+        }
+      ]
+    },
+    "QA3": {
+      "reasoning": "Validated quantitatively against physical counterpart.",
+      "score": "1.0",
+      "quotes": [
+        {
+          "quote": "validated in closed loop on a physical greenhouse testbed with real-time soil moisture sensors",
+          "location": "Section IV, p. 5"
+        }
+      ]
+    },
+    "QA4": {
+      "reasoning": "DWT cycle counter profiler and mean +/- SD over 10,000 runs reported.",
+      "score": "1.0",
+      "quotes": [
+        {
+          "quote": "inference cycle latency of 125 us and SRAM footprint of 48 KB on the target",
+          "location": "Table II, p. 6"
+        }
+      ]
+    },
+    "QA5": {
+      "reasoning": "Compared on both accuracy and runtime latency.",
+      "score": "1.0",
+      "quotes": [
+        {
+          "quote": "compared with a conventional PID controller across three irrigation cycles",
+          "location": "Section IV-B, p. 6"
+        }
+      ]
+    },
+    "QA6": {
+      "reasoning": "Tested across multiple described scenarios.",
+      "score": "1.0",
+      "quotes": [
+        {
+          "quote": "tested over three 4-hour laboratory irrigation scenarios under varying solar load",
+          "location": "Section IV-B, p. 6"
+        }
+      ]
+    },
+    "QA7": {
+      "reasoning": "Only algorithmic limitations discussed.",
+      "score": "0.5",
+      "quotes": [
+        {
+          "quote": "linearised soil model accuracy degrades during rapid saturation events",
+          "location": "Section V, p. 7"
+        }
+      ]
+    },
+    "QA8": {
+      "reasoning": "No public repository or reimplementation details given in Section V.",
+      "score": "0.0",
+      "quotes": []
+    }
+  }
+}

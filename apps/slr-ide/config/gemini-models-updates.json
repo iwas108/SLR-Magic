@@ -1,0 +1,31 @@
+{
+  "specUpdates": [
+    {
+      "modelId": "gemini-3.8-flash",
+      "targetVersion": 2,
+      "baseVersion": 1,
+      "flexSupported": "yes",
+      "sourceUrl": "Google pricing page, Flex section, retrieved 2026-10-22",
+      "retrievedAt": "2026-10-22",
+      "createdAt": "2026-10-22"
+    }
+  ],
+  "priceUpdates": [
+    {
+      "modelId": "gemini-3.8-flash",
+      "tier": "flex",
+      "effectiveFrom": "2026-10-21",
+      "cachedInputUsdPerMtok": 0.0375,
+      "sourceUrl": "Google pricing page, Flex tab, retrieved 2026-10-22",
+      "retrievedAt": "2026-10-22"
+    },
+    {
+      "modelId": "gemini-3.8-flash",
+      "tier": "flex",
+      "effectiveFrom": "2027-01-01",
+      "cachedInputUsdPerMtok": 0.075,
+      "sourceUrl": "Google pricing page, Flex tab, retrieved 2026-10-22",
+      "retrievedAt": "2026-10-22"
+    }
+  ]
+}

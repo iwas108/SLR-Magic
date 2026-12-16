@@ -1,0 +1,22 @@
+{
+  "criteria": {
+    "EC1": {
+      "reasoning": "The record is an original conference paper in English.",
+      "status": "NOT_VIOLATED",
+      "quote": ""
+    },
+    "EC2": {
+      "reasoning": "The system monitors a livestock barn environment.",
+      "status": "NOT_VIOLATED",
+      "quote": ""
+    },
+    "EC3": {
+      "reasoning": "The abstract appears to describe a 3D monitoring dashboard without an executable predictive or state-estimation model, though wording is ambiguous.",
+      "status": "VIOLATED",
+      "quote": "3D visualization dashboard displaying live sensor readings"
+    }
+  },
+  "twin_label": "DT_SELF",
+  "abstract_missing": false,
+  "confidence": "LOW"
+}

@@ -1,0 +1,128 @@
+template_id: edge-dt-anatomy
+template_version: 2.0.0
+codebook:
+  name: edge-dt-slr
+  version: 2.3.0
+title: "Edge digital twin anatomy (two-part CAD)"
+primitives: [node, link, ring, socket, badge, label]
+
+asset:
+  source: physical_twin_type
+  style_by:
+    REAL: solid
+    EMULATED: wireframe
+    PARTLY_EMULATED: split
+    MIXED: split
+    SCALED: scaled
+    NR: ghost
+  shape_by_multi:
+    source: domain
+    priority: [AGRI_CEA, AERO, MOBILITY, ENERGY, MANUF, CITY, CIVIL, AGRI_OTHER, HEALTH, OTHER]
+    fallback: box
+    map:
+      MANUF: machine
+      ENERGY: converter
+      MOBILITY: vehicle
+      AERO: aircraft
+      AGRI_CEA: greenhouse
+      CITY: building
+      CIVIL: building
+      AGRI_OTHER: box
+      HEALTH: box
+      OTHER: box
+  attachments:
+    - when: { hil_flag: true }
+      dedupe_with_device_role: PLANT_EMULATOR
+      node: { kind: device, shape: rt_rack, label: "HIL plant emulator" }
+
+devices:
+  source: hardware_units
+  key: unit_id
+  label: model_verbatim
+  shape_by: tier
+  role_field: role
+  spec_field: spec_verbatim
+  cost_field: cost_verbatim
+  highlight: { role: TWIN_HOST, style: glow }
+  dim_roles: [SENSING, GATEWAY, NON_TWIN_COMPUTE, TRAINING_ONLY]
+  outer_band_tiers: [EDGE_SERVER, RT_SIM, CLOUD]
+  ghost_on_nr: true
+
+models:
+  source: models
+  attach_to: device_ref
+  glyph_by: function
+  label: name_verbatim
+  sublabel: family
+  role_field: role
+  host_field: host
+  accuracy_field: accuracy_reporting
+  accuracy_metric_field: accuracy_metric_verbatim
+  asset_nature_field: asset_nature
+  omit_roles: [BASELINE]
+  dim_roles: [SUPPORTING]
+  unassigned_label: "device not reported"
+  marker_when: { model_update: UPDATED_ON_EDGE, marker: loop }
+  off_edge_update_code: UPDATED_OFF_EDGE
+
+links:
+  topology_field: topology
+  protocols_source: protocols
+  protocol_layer_field: layer
+  actuation_field: actuation
+  control_paradigm_field: control_paradigm
+  actuation_styles:
+    AUTO: closed_loop_animated
+    ADVISORY: dashed_to_person
+    HUMAN: person_in_loop
+
+vitals:
+  host: { role: TWIN_HOST, fallback: lowest_edge_twin_tier }
+  source: runtime_measurements
+  group_by: dimension
+  dimensions: [LATENCY, MEMORY, ENERGY, THERMAL, NETWORK, COMPUTE_UTIL]
+  status_field: rmn
+  show_fields: [value, unit, statistic, metric_verbatim, scope, measured_on, phase]
+  evidence_fields: { quote: quote, location: location }
+  styles: { R: lit, M: translucent, N: empty_socket }
+  pulse_from:
+    metric_types: [LAT_CYCLE, LAT_E2E]
+    status: R
+    scale: log
+    clamp_ms: [0.001, 10000]
+  resource_budget_source: resource_budget
+
+context:
+  twin_label_field: twin_label
+  optimisation_field: optimisation
+  barriers_field: barriers
+  footprint_source: physical_footprint
+  power_source_field: power_source
+  data_model_field: data_model
+  test_setting_field: test_setting
+  trial_duration_field: trial_duration
+
+badges:
+  - { field: power_source, ghost_when: NR }
+  - { field: footprint_status, ghost_when: NR }
+  - { field: data_model, ghost_when: NR }
+  - { field: test_setting, ghost_when: NR }
+  - { field: trial_duration, ghost_when: NR }
+  - { field: twin_label }
+  - { field: control_paradigm, ghost_when: NR }
+  - { field: qa_band }
+  - { field: companion_record_ids, label: "Companion report (D23)" }
+
+ideal_body:
+  parts:
+    - asset
+    - twin_host
+    - models
+    - topology
+    - actuation
+    - "vitals.*"
+    - power_source
+    - footprint_status
+    - data_model
+    - test_setting
+    - trial_duration

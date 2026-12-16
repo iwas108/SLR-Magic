@@ -1,0 +1,114 @@
+{
+ "type": "object",
+ "properties": {
+  "criteria": {
+   "type": "object",
+   "properties": {
+    "EC1": {
+     "type": "object",
+     "properties": {
+      "reasoning": {
+       "type": "string",
+       "description": "1-2 sentences, written before the status"
+      },
+      "status": {
+       "type": "string",
+       "enum": [
+        "VIOLATED",
+        "NOT_VIOLATED"
+       ]
+      },
+      "quote": {
+       "type": "string",
+       "description": "Verbatim from title/abstract, max 30 words; empty string if NOT_VIOLATED"
+      }
+     },
+     "required": [
+      "reasoning",
+      "status",
+      "quote"
+     ]
+    },
+    "EC2": {
+     "type": "object",
+     "properties": {
+      "reasoning": {
+       "type": "string",
+       "description": "1-2 sentences, written before the status"
+      },
+      "status": {
+       "type": "string",
+       "enum": [
+        "VIOLATED",
+        "NOT_VIOLATED"
+       ]
+      },
+      "quote": {
+       "type": "string",
+       "description": "Verbatim from title/abstract, max 30 words; empty string if NOT_VIOLATED"
+      }
+     },
+     "required": [
+      "reasoning",
+      "status",
+      "quote"
+     ]
+    },
+    "EC3": {
+     "type": "object",
+     "properties": {
+      "reasoning": {
+       "type": "string",
+       "description": "1-2 sentences, written before the status"
+      },
+      "status": {
+       "type": "string",
+       "enum": [
+        "VIOLATED",
+        "NOT_VIOLATED"
+       ]
+      },
+      "quote": {
+       "type": "string",
+       "description": "Verbatim from title/abstract, max 30 words; empty string if NOT_VIOLATED"
+      }
+     },
+     "required": [
+      "reasoning",
+      "status",
+      "quote"
+     ]
+    }
+   },
+   "required": [
+    "EC1",
+    "EC2",
+    "EC3"
+   ]
+  },
+  "twin_label": {
+   "type": "string",
+   "enum": [
+    "DT_SELF",
+    "DT_FUNCTIONAL_CANDIDATE",
+    "UNCLEAR"
+   ]
+  },
+  "abstract_missing": {
+   "type": "boolean"
+  },
+  "confidence": {
+   "type": "string",
+   "enum": [
+    "HIGH",
+    "LOW"
+   ]
+  }
+ },
+ "required": [
+  "criteria",
+  "twin_label",
+  "abstract_missing",
+  "confidence"
+ ]
+}

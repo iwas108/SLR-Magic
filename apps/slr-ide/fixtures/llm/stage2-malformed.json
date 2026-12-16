@@ -1,0 +1,12 @@
+{
+  "criteria": {
+    "EC4": {
+      "reasoning": "Evaluated.",
+      "status": "NOT_EVALUATED",
+      "quotes": "not-an-array",
+      "needs_human": "no"
+    }
+  },
+  "twin_label": "INVALID_LABEL",
+  "hil": "false"
+}

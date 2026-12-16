@@ -1,0 +1,170 @@
+import { useState, useEffect, useCallback } from 'react';
+import { StorageService } from '../StorageService';
+import { getStageMeta } from '../lib/slrReviewV2';
+import { useReviewShortcuts } from './useReviewShortcuts';
+import {
+  buildFieldUpdateMap,
+  checkPaperValidity,
+  normalizeAutofillUpdates,
+} from './reviewSessionHelpers';
+
+export function useReviewSession(sessionId, onNavigate) {
+  const [session, setSession] = useState(null);
+  const [papers, setPapers] = useState([]);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [isCookbookOpen, setIsCookbookOpen] = useState(false);
+  const [saveStatus, setSaveStatus] = useState('saved');
+  const [activeLeftTab, setActiveLeftTab] = useState('abstract');
+  const [isEvaluationOpen, setIsEvaluationOpen] = useState(true);
+  const [isAutofillOpen, setIsAutofillOpen] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    StorageService.getSession(sessionId).then(async (s) => {
+      if (!active) return;
+      if (!s) { onNavigate('dashboard'); return; }
+      setSession(s);
+      const pList = await StorageService.getPapersForSession(sessionId);
+      if (!active) return;
+      setPapers(pList);
+      setCurrentIndex(s.currentIndex || 0);
+      const isV2 = s.metadata?.format === 'slr-review';
+      const stage = Number(s.metadata?.stage || 1);
+      const activeMeta = pList[s.currentIndex || 0]?.standard_metadata;
+      const hasPdf = activeMeta?.PDF_Link || activeMeta?.PDF_Base64;
+      setActiveLeftTab((isV2 && stage >= 2 && hasPdf) || (!isV2 && s.poolType !== 'CAL_Pool_A' && hasPdf) ? 'pdf' : 'abstract');
+    });
+    return () => { active = false; };
+  }, [sessionId, onNavigate]);
+
+  const persistAppraisalPatch = useCallback(async (updates) => {
+    if (papers.length === 0) return;
+    const activePaper = papers[currentIndex];
+    const updatedAppraisal = { ...activePaper.appraisal, ...updates };
+    setPapers((prev) => {
+      const next = [...prev];
+      next[currentIndex] = { ...activePaper, appraisal: updatedAppraisal };
+      return next;
+    });
+    setSaveStatus('saving');
+    try {
+      await StorageService.updatePaperAppraisal(sessionId, activePaper.Paper_ID, updates);
+      setSaveStatus('saved');
+    } catch (e) {
+      console.error(e);
+      setSaveStatus('error');
+    }
+  }, [papers, currentIndex, sessionId]);
+
+  const handleInputChange = useCallback(
+    async (field, value) => persistAppraisalPatch(buildFieldUpdateMap(field, value)),
+    [persistAppraisalPatch],
+  );
+
+  const handleDynamicChange = useCallback(async (key, subField, value) => {
+    const activePaper = papers[currentIndex];
+    if (!activePaper) return;
+    const item = activePaper.appraisal[key] || { value: '', evidence: '' };
+    await persistAppraisalPatch({ [key]: { ...item, [subField]: value } });
+  }, [papers, currentIndex, persistAppraisalPatch]);
+
+  const handleNestedDynamicChange = useCallback(async (nestedKey, ruleCodeOrJsonKey, subField, value) => {
+    const activePaper = papers[currentIndex];
+    if (!activePaper) return;
+    const nestedObj = activePaper.appraisal[nestedKey] || {};
+    const item = nestedObj[ruleCodeOrJsonKey] || { value: '', evidence: '' };
+    await persistAppraisalPatch({ [nestedKey]: { ...nestedObj, [ruleCodeOrJsonKey]: { ...item, [subField]: value } } });
+  }, [papers, currentIndex, persistAppraisalPatch]);
+
+  const handleExtractedChange = useCallback(async (fieldKey, value) => {
+    const activePaper = papers[currentIndex];
+    if (!activePaper) return;
+    const current = activePaper.appraisal.Extracted || {};
+    await persistAppraisalPatch({ Extracted: { ...current, [fieldKey]: value } });
+  }, [papers, currentIndex, persistAppraisalPatch]);
+
+  const handleQuoteSpanChange = useCallback(async (idx, patch) => {
+    const activePaper = papers[currentIndex];
+    if (!activePaper) return;
+    const quotes = [...(activePaper.appraisal.Verified_Quotes || [])];
+    if (!quotes[idx]) return;
+    quotes[idx] = { ...quotes[idx], ...patch };
+    await persistAppraisalPatch({ Verified_Quotes: quotes });
+  }, [papers, currentIndex, persistAppraisalPatch]);
+
+  const handleAddQuoteSpan = useCallback(async (newQuote) => {
+    const activePaper = papers[currentIndex];
+    if (!activePaper) return;
+    await persistAppraisalPatch({ Verified_Quotes: [...(activePaper.appraisal.Verified_Quotes || []), newQuote] });
+  }, [papers, currentIndex, persistAppraisalPatch]);
+
+  const handleRemoveQuoteSpan = useCallback(async (idx) => {
+    const activePaper = papers[currentIndex];
+    if (!activePaper) return;
+    await persistAppraisalPatch({ Verified_Quotes: (activePaper.appraisal.Verified_Quotes || []).filter((_, i) => i !== idx) });
+  }, [papers, currentIndex, persistAppraisalPatch]);
+
+  const handleAutofillAppraisal = useCallback(async (appraisalUpdates) => {
+    setIsEvaluationOpen(true);
+    await persistAppraisalPatch(normalizeAutofillUpdates(appraisalUpdates));
+  }, [persistAppraisalPatch]);
+
+  const handleAddReasoningTemplate = useCallback(async (newTemplate) => {
+    if (!session) return;
+    const currentTemplates = session.metadata?.reasoning_template || session.metadata?.reasoningTemplate || [];
+    if (currentTemplates.includes(newTemplate)) return;
+    const updatedTemplates = [...currentTemplates, newTemplate];
+    await StorageService.updateSession(sessionId, { reasoning_template: updatedTemplates, reasoningTemplate: updatedTemplates });
+    setSession((prev) => ({
+      ...prev,
+      metadata: { ...prev.metadata, reasoning_template: updatedTemplates, reasoningTemplate: updatedTemplates },
+    }));
+  }, [session, sessionId]);
+
+  const handleNext = useCallback(async () => {
+    if (currentIndex < papers.length - 1) {
+      const nextIndex = currentIndex + 1;
+      setCurrentIndex(nextIndex);
+      await StorageService.updateSession(sessionId, { currentIndex: nextIndex });
+    }
+  }, [currentIndex, papers.length, sessionId]);
+
+  const handlePrevious = useCallback(async () => {
+    if (currentIndex > 0) {
+      const prevIndex = currentIndex - 1;
+      setCurrentIndex(prevIndex);
+      await StorageService.updateSession(sessionId, { currentIndex: prevIndex });
+    }
+  }, [currentIndex, sessionId]);
+
+  const handleComplete = useCallback(async () => {
+    await StorageService.updateSession(sessionId, { status: 'completed' });
+    onNavigate('dashboard');
+  }, [sessionId, onNavigate]);
+
+  const isV2 = session?.metadata?.format === 'slr-review';
+  const stage = Number(session?.metadata?.stage || 1);
+  const stageMeta = isV2 ? getStageMeta(stage) : null;
+  const protocol = session?.metadata?.protocol || null;
+  const isPoolA = session?.poolType === 'CAL_Pool_A' || session?.poolType === 'pool_a';
+  const isPoolC = session?.poolType === 'CAL_Pool_C' || session?.poolType === 'pool_c' || session?.poolType === 'QC_Batch';
+  const activePaper = papers[currentIndex];
+  const isValid = checkPaperValidity(activePaper, session);
+
+  useReviewShortcuts({
+    session, papersLength: papers.length, currentIndex, activePaper,
+    handleInputChange, handlePrevious, handleNext, handleComplete,
+    isValid, isPoolA, isV2, stage, protocol,
+    isEvaluationOpen, isAutofillOpen, isCookbookOpen,
+    setIsAutofillOpen, setIsCookbookOpen, setIsEvaluationOpen, setActiveLeftTab, setSaveStatus,
+  });
+
+  return {
+    session, papers, currentIndex, activePaper, isV2, stage, stageMeta, protocol, isPoolA, isPoolC, isValid,
+    isCookbookOpen, setIsCookbookOpen, saveStatus, activeLeftTab, setActiveLeftTab,
+    isEvaluationOpen, setIsEvaluationOpen, isAutofillOpen, setIsAutofillOpen,
+    handleInputChange, handleDynamicChange, handleNestedDynamicChange, handleExtractedChange,
+    handleQuoteSpanChange, handleAddQuoteSpan, handleRemoveQuoteSpan, handleAutofillAppraisal,
+    handleAddReasoningTemplate, handleNext, handlePrevious, handleComplete,
+  };
+}
