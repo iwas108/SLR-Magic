@@ -31,7 +31,7 @@ describe('M5.51c Streamed ZIP Replication Bundle, Security & Cross-Tool Compatib
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 
-  it('streams a valid ZIP with README, extended manifest, SHA-256 parity, and passes Python zipfile, 7-Zip (if installed), and Windows Expand-Archive', async () => {
+  it('streams a valid ZIP with README, extended manifest, SHA-256 parity, and passes Python zipfile, 7-Zip (if installed), and OS archive extractor', async () => {
     const manifestRes = await handleGetReplicationBundle(
       projectId,
       new Request(`http://127.0.0.1/api/projects/${projectId}/reports/bundle?manifestOnly=1&protocolVersionId=${pv2Id}`),
@@ -82,25 +82,35 @@ describe('M5.51c Streamed ZIP Replication Bundle, Security & Cross-Tool Compatib
     const zipPath = path.join(tmpDir, 'bundle.zip');
     fs.writeFileSync(zipPath, zipBytes);
 
+    const pyBin = process.platform === 'win32' ? 'python' : 'python3';
     const pyOut = execFileSync(
-      'python',
+      pyBin,
       ['-c', 'import zipfile, sys; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; print(len(z.namelist()))', zipPath],
       { encoding: 'utf8' }
     ).trim();
     expect(Number(pyOut)).toBe(entryNames.length);
 
-    const sevenZip = 'C:\\Program Files\\7-Zip\\7z.exe';
-    if (fs.existsSync(sevenZip)) {
-      const szOut = execFileSync(sevenZip, ['t', zipPath], { encoding: 'utf8' });
-      expect(szOut).toContain('Everything is Ok');
-    }
+    const extractDir = path.join(tmpDir, 'os-extract');
+    if (process.platform === 'win32') {
+      const sevenZip = 'C:\\Program Files\\7-Zip\\7z.exe';
+      if (fs.existsSync(sevenZip)) {
+        const szOut = execFileSync(sevenZip, ['t', zipPath], { encoding: 'utf8' });
+        expect(szOut).toContain('Everything is Ok');
+      }
 
-    const extractDir = path.join(tmpDir, 'win-extract');
-    execFileSync(
-      'powershell',
-      ['-NoProfile', '-Command', `Expand-Archive -Path '${zipPath}' -DestinationPath '${extractDir}' -Force`],
-      { encoding: 'utf8' }
-    );
+      execFileSync(
+        'powershell',
+        ['-NoProfile', '-Command', `Expand-Archive -Path '${zipPath}' -DestinationPath '${extractDir}' -Force`],
+        { encoding: 'utf8' }
+      );
+    } else {
+      fs.mkdirSync(extractDir, { recursive: true });
+      try {
+        execFileSync('unzip', ['-o', '-q', zipPath, '-d', extractDir], { encoding: 'utf8' });
+      } catch {
+        execFileSync(pyBin, ['-m', 'zipfile', '-e', zipPath, extractDir], { encoding: 'utf8' });
+      }
+    }
     expect(fs.existsSync(path.join(extractDir, 'README.md'))).toBe(true);
     expect(fs.existsSync(path.join(extractDir, 'replication_manifest.json'))).toBe(true);
   });
