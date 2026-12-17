@@ -19,11 +19,13 @@ const REVIEW_TYPES: ReadonlyArray<{ readonly value: ReviewType; readonly label: 
 
 export interface ProjectWorkflowConfigPanelProps {
   readonly projectId: string;
+  readonly isReadOnly?: boolean;
   readonly onConfigSaved?: (next: ProjectWorkflowConfig) => void;
 }
 
 export function ProjectWorkflowConfigPanel({
   projectId,
+  isReadOnly = false,
   onConfigSaved,
 }: ProjectWorkflowConfigPanelProps): React.ReactElement {
   const [config, setConfig] = useState<ProjectWorkflowConfig>(DEFAULT_WORKFLOW_CONFIG);
@@ -189,10 +191,21 @@ export function ProjectWorkflowConfigPanel({
               <input
                 type="checkbox"
                 data-testid="toggle-stage-4"
+                disabled={isReadOnly}
                 checked={config.enabledStages.stage4}
                 onChange={(e) => setConfig((p) => ({ ...p, enabledStages: { ...p.enabledStages, stage4: e.target.checked } }))}
               />
               <span>Stage 4: Structured Extraction &amp; Coding</span>
+            </label>
+            <label className="flex items-center gap-2 rounded border border-[var(--border-default)] bg-[var(--bg-subtle)] p-2.5 cursor-pointer">
+              <input
+                type="checkbox"
+                data-testid="toggle-stage-snowballing"
+                disabled={isReadOnly}
+                checked={config.enabledStages.snowballing !== false}
+                onChange={(e) => setConfig((p) => ({ ...p, enabledStages: { ...p.enabledStages, snowballing: e.target.checked } }))}
+              />
+              <span>Snowballing: Backward &amp; Forward Citation Chasing</span>
             </label>
           </div>
         </div>
@@ -238,11 +251,13 @@ export function ProjectWorkflowConfigPanel({
           )}
         </div>
 
-        <div className="flex justify-end pt-2">
-          <button type="submit" disabled={saving} className={themeTokens.classes.buttonPrimary}>
-            {saving ? 'Saving...' : 'Save Workflow Configuration'}
-          </button>
-        </div>
+        {!isReadOnly && (
+          <div className="flex justify-end pt-2">
+            <button type="submit" disabled={saving} data-testid="save-workflow-config-btn" className={themeTokens.classes.buttonPrimary}>
+              {saving ? 'Saving...' : 'Save Workflow Configuration'}
+            </button>
+          </div>
+        )}
       </div>
     </form>
   );

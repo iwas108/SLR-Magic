@@ -2,6 +2,13 @@ import type { Result } from '../shared/result';
 import { err, ok } from '../shared/result';
 import type { Codebook } from './codebook-types';
 import { generateStage4ResponseSchema } from './codebook-renderer';
+import { parseQaRubricFromStage3Prompt } from './qa-rubric-policy';
+import {
+  buildDynamicStage1Schema,
+  buildDynamicStage2Schema,
+  buildDynamicStage3Schema,
+} from './stage-schema-builder';
+import type { ConsistencyRule } from '@slr-magic/contracts';
 import {
   computeCodebookSha256,
   computeProtocolComponentHashes,
@@ -39,6 +46,8 @@ function buildVersionArtifacts(params: {
   };
   readonly rawCodebook: Codebook;
   readonly qaThresholds: QaThresholds;
+  readonly consistencyRules?: readonly ConsistencyRule[];
+  readonly vizTemplateYaml?: string | null;
   readonly stageSettingsSnapshot?: ProtocolStageSettingsSnapshot | null;
   readonly hashScheme?: 1 | 2;
 }): {
@@ -46,15 +55,8 @@ function buildVersionArtifacts(params: {
   readonly schemas: ProtocolSchemas;
   readonly contentSha256: string;
 } {
-  const stampedCodebook: Codebook = {
-    ...params.rawCodebook,
-    version: params.rawCodebook.version,
-    status: params.status,
-  };
-  const codebook: Codebook = {
-    ...stampedCodebook,
-    content_sha256: computeCodebookSha256(stampedCodebook),
-  };
+  const stampedCodebook: Codebook = { ...params.rawCodebook, version: params.rawCodebook.version, status: params.status };
+  const codebook: Codebook = { ...stampedCodebook, content_sha256: computeCodebookSha256(stampedCodebook) };
   const schemas: ProtocolSchemas = {
     stage1: params.baseSchemas.stage1,
     stage2: params.baseSchemas.stage2,
@@ -62,14 +64,9 @@ function buildVersionArtifacts(params: {
     stage4: generateStage4ResponseSchema(codebook),
   };
   const hashes = computeProtocolComponentHashes({
-    semver: params.semver,
-    criteria: params.criteria,
-    prompts: params.prompts,
-    schemas,
-    codebook,
-    qaThresholds: params.qaThresholds,
-    stageSettingsSnapshot: params.stageSettingsSnapshot,
-    hashScheme: params.hashScheme,
+    semver: params.semver, criteria: params.criteria, prompts: params.prompts, schemas, codebook,
+    consistencyRules: params.consistencyRules, vizTemplateYaml: params.vizTemplateYaml,
+    qaThresholds: params.qaThresholds, stageSettingsSnapshot: params.stageSettingsSnapshot, hashScheme: params.hashScheme,
   });
   return { codebook, schemas, contentSha256: hashes.overallSha256 };
 }
@@ -134,6 +131,7 @@ export function createInitialProtocolVersion(
 export interface UpdateDraftProtocolPatch {
   readonly semver?: string; readonly criteria?: ReadonlyArray<EligibilityCriterion>;
   readonly prompts?: ProtocolPrompts; readonly codebook?: Codebook; readonly qaThresholds?: QaThresholds;
+  readonly consistencyRules?: readonly ConsistencyRule[]; readonly vizTemplateYaml?: string | null;
   readonly stageSettingsSnapshot?: ProtocolStageSettingsSnapshot | null;
   readonly hashScheme?: 1 | 2; readonly changeNote?: string;
 }
@@ -175,30 +173,30 @@ export function updateDraftProtocolVersion(
     return validation;
   }
 
+  const consistencyRules = patch.consistencyRules ?? existing.consistencyRules;
+  const vizTemplateYaml = patch.vizTemplateYaml !== undefined ? patch.vizTemplateYaml : existing.vizTemplateYaml;
+  const criteriaChanged = patch.criteria !== undefined && JSON.stringify(patch.criteria) !== JSON.stringify(existing.criteria);
+  const stage3PromptChanged =
+    patch.prompts !== undefined && patch.prompts.stage3.systemPrompt !== existing.prompts.stage3.systemPrompt;
+  const nextBaseSchemas = {
+    stage1: criteriaChanged ? buildDynamicStage1Schema(criteria) : existing.schemas.stage1,
+    stage2: criteriaChanged ? buildDynamicStage2Schema(criteria) : existing.schemas.stage2,
+    stage3: stage3PromptChanged
+      ? (() => {
+          const qaItems = parseQaRubricFromStage3Prompt(prompts.stage3.systemPrompt);
+          return qaItems.length > 0 ? buildDynamicStage3Schema(qaItems) : existing.schemas.stage3;
+        })()
+      : existing.schemas.stage3,
+  };
   const artifacts = buildVersionArtifacts({
-    semver,
-    status: 'DRAFT',
-    criteria,
-    prompts,
-    baseSchemas: existing.schemas,
-    rawCodebook,
-    qaThresholds,
-    stageSettingsSnapshot,
-    hashScheme,
+    semver, status: 'DRAFT', criteria, prompts, baseSchemas: nextBaseSchemas,
+    rawCodebook, qaThresholds, consistencyRules, vizTemplateYaml, stageSettingsSnapshot, hashScheme,
   });
 
   return ok({
-    ...existing,
-    semver,
-    criteria,
-    prompts,
-    schemas: artifacts.schemas,
-    codebook: artifacts.codebook,
-    qaThresholds,
-    contentSha256: artifacts.contentSha256,
-    changeNote,
-    stageSettingsSnapshot,
-    hashScheme,
+    ...existing, semver, criteria, prompts, schemas: artifacts.schemas, codebook: artifacts.codebook,
+    qaThresholds, consistencyRules, vizTemplateYaml, contentSha256: artifacts.contentSha256,
+    changeNote, stageSettingsSnapshot, hashScheme,
   });
 }
 
@@ -229,8 +227,8 @@ export function freezeProtocolVersion(
     semver: existing.semver, status: 'FROZEN', criteria: existing.criteria,
     prompts: existing.prompts, baseSchemas: existing.schemas,
     rawCodebook: existing.codebook, qaThresholds: existing.qaThresholds,
-    stageSettingsSnapshot,
-    hashScheme,
+    consistencyRules: existing.consistencyRules, vizTemplateYaml: existing.vizTemplateYaml,
+    stageSettingsSnapshot, hashScheme,
   });
 
   return ok({
@@ -269,30 +267,18 @@ export function createAmendedDraftProtocolVersion(
   const stageSettingsSnapshot = params.stageSettingsSnapshot !== undefined ? params.stageSettingsSnapshot : parent.stageSettingsSnapshot;
   const hashScheme = params.hashScheme ?? 2;
 
+  const consistencyRules = parent.consistencyRules;
+  const vizTemplateYaml = parent.vizTemplateYaml ?? null;
   const artifacts = buildVersionArtifacts({
-    semver: nextSemver, status: 'DRAFT', criteria, prompts,
-    baseSchemas, rawCodebook, qaThresholds,
-    stageSettingsSnapshot,
-    hashScheme,
+    semver: nextSemver, status: 'DRAFT', criteria, prompts, baseSchemas, rawCodebook,
+    qaThresholds, consistencyRules, vizTemplateYaml, stageSettingsSnapshot, hashScheme,
   });
 
   return ok({
-    id: params.id,
-    projectId: parent.projectId,
-    versionNumber: params.nextVersionNumber,
-    semver: nextSemver,
-    status: 'DRAFT',
-    parentVersionId: parent.id,
-    criteria,
-    prompts,
-    schemas: artifacts.schemas,
-    codebook: artifacts.codebook,
-    qaThresholds,
-    contentSha256: artifacts.contentSha256,
-    changeNote: params.changeNote.trim(),
-    createdAt: params.createdAt,
-    frozenAt: null,
-    stageSettingsSnapshot,
-    hashScheme,
+    id: params.id, projectId: parent.projectId, versionNumber: params.nextVersionNumber, semver: nextSemver,
+    status: 'DRAFT', parentVersionId: parent.id, criteria, prompts, schemas: artifacts.schemas,
+    codebook: artifacts.codebook, qaThresholds, consistencyRules, vizTemplateYaml,
+    contentSha256: artifacts.contentSha256, changeNote: params.changeNote.trim(),
+    createdAt: params.createdAt, frozenAt: null, stageSettingsSnapshot, hashScheme,
   });
 }

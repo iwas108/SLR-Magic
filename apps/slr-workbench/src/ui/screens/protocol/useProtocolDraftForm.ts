@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useState } from 'react';
+import type { ConsistencyRule } from '@slr-magic/contracts';
 import type { Codebook } from '@/domain/protocol/codebook-types';
 import type {
   EligibilityCriterion,
@@ -14,6 +15,7 @@ export function useProtocolDraftForm() {
   const [draftPrompts, setDraftPrompts] = useState<ProtocolPrompts | null>(null);
   const [draftQaThresholds, setDraftQaThresholds] = useState<QaThresholds | null>(null);
   const [draftCodebook, setDraftCodebook] = useState<Codebook | null>(null);
+  const [draftConsistencyRules, setDraftConsistencyRules] = useState<ReadonlyArray<ConsistencyRule>>([]);
   const [draftChangeNote, setDraftChangeNote] = useState('');
   const [dirty, setDirty] = useState(false);
 
@@ -23,6 +25,7 @@ export function useProtocolDraftForm() {
     setDraftPrompts(v.prompts);
     setDraftQaThresholds(v.qaThresholds);
     setDraftCodebook(v.codebook);
+    setDraftConsistencyRules(v.consistencyRules ?? []);
     setDraftChangeNote(v.changeNote);
     setDirty(false);
   }, []);
@@ -32,6 +35,7 @@ export function useProtocolDraftForm() {
     draftPrompts, setDraftPrompts,
     draftQaThresholds, setDraftQaThresholds,
     draftCodebook, setDraftCodebook,
+    draftConsistencyRules, setDraftConsistencyRules,
     draftChangeNote, setDraftChangeNote,
     dirty, setDirty,
     syncFormState,

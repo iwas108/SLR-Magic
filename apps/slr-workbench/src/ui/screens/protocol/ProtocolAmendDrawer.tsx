@@ -76,7 +76,7 @@ export function ProtocolAmendDrawer({
         )}
 
         {isDraft && (
-          <div className="p-2.5 rounded bg-[var(--surface-badge-gray-bg)] text-xs text-secondary">
+          <div className="p-2.5 rounded bg-[var(--bg-subtle)] border border-[var(--border-default)] text-xs text-secondary">
             Parent draft #{activeVersion.versionNumber} will be marked as <strong className="text-primary">SUPERSEDED</strong>.
             Version semver remains <strong className="text-primary">v{activeVersion.semver}</strong> (#{activeVersion.versionNumber + 1}).
           </div>

@@ -12,6 +12,7 @@ import {
   updateDraftProtocolVersion,
 } from '@/domain/protocol/protocol-lifecycle';
 import type {
+  AppSettingsRepositoryPort,
   AuditEventRepositoryPort,
   ClockPort,
   ProjectRepositoryPort,
@@ -40,6 +41,7 @@ export interface ProtocolUseCaseDeps {
   readonly protocolSeedLoader: ProtocolSeedLoaderPort;
   readonly auditEvents: AuditEventRepositoryPort;
   readonly screening?: ScreeningRepositoryPort;
+  readonly appSettings?: AppSettingsRepositoryPort;
 }
 
 function recordProtocolAudit(

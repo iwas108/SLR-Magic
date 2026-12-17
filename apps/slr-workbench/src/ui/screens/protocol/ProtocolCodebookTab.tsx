@@ -1,25 +1,31 @@
 'use client';
 
 import React, { useState } from 'react';
+import type { ConsistencyRule } from '@slr-magic/contracts';
 import type { Codebook } from '@/domain/protocol/codebook-types';
 import { validateCodebook } from '@/domain/protocol/codebook-types';
 import { computeCodebookSha256 } from '@/domain/protocol/protocol-version';
 import { themeTokens } from '@/ui/theme/tokens';
 import { ProtocolCodebookFieldEditor } from './ProtocolCodebookFieldEditor';
 import { CodebookFieldInspectorCard } from './CodebookFieldInspectorCard';
+import { ProtocolConsistencyRulesCard } from './ProtocolConsistencyRulesCard';
 
 export interface ProtocolCodebookTabProps {
   readonly isDraft: boolean;
   readonly codebook: Codebook;
   readonly renderedCodebookBlock: string;
+  readonly consistencyRules?: ReadonlyArray<ConsistencyRule>;
   readonly onChangeCodebook: (updated: Codebook) => void;
+  readonly onChangeConsistencyRules?: (rules: ReadonlyArray<ConsistencyRule>) => void;
 }
 
 export function ProtocolCodebookTab({
   isDraft,
   codebook,
   renderedCodebookBlock,
+  consistencyRules = [],
   onChangeCodebook,
+  onChangeConsistencyRules,
 }: ProtocolCodebookTabProps): React.ReactElement {
   const [selectedFieldId, setSelectedFieldId] = useState<string>(codebook.fields[0]?.id ?? '');
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -115,8 +121,8 @@ export function ProtocolCodebookTab({
               <span>Replace codebook from JSON file</span>
               <input type="file" accept=".json" className="sr-only" data-testid="replace-codebook-file-input" onChange={handleFileUpload} />
             </label>
-            {uploadError && <div role="alert" data-testid="codebook-upload-error" className="text-xs text-[var(--color-danger-fg)] bg-[var(--color-danger-bg)] border border-[var(--color-danger-border)] px-3 py-1.5 rounded">{uploadError}</div>}
-            {uploadSuccess && <div role="status" data-testid="codebook-upload-success" className="text-xs text-[var(--color-success-fg)] bg-[var(--color-success-bg)] border border-[var(--color-success-border)] px-3 py-1.5 rounded">{uploadSuccess}</div>}
+            {uploadError && <div role="alert" data-testid="codebook-upload-error" className="text-xs text-[var(--status-error-text)] bg-[var(--status-error-bg)] border border-[var(--status-error-border)] px-3 py-1.5 rounded">{uploadError}</div>}
+            {uploadSuccess && <div role="status" data-testid="codebook-upload-success" className="text-xs text-[var(--status-include-text)] bg-[var(--status-include-bg)] border border-[var(--status-include-border)] px-3 py-1.5 rounded">{uploadSuccess}</div>}
           </div>
         )}
       </section>
@@ -148,6 +154,12 @@ export function ProtocolCodebookTab({
           />
         )}
       </section>
+
+      <ProtocolConsistencyRulesCard
+        rules={consistencyRules}
+        isDraft={isDraft}
+        onChangeRules={(next) => onChangeConsistencyRules?.(next)}
+      />
 
       <section className={themeTokens.classes.surfaceCard}>
         <h3 className="text-sm font-semibold mb-2">Rendered Prompt Block (&#123;&#123;codebook_rendered&#125;&#125;)</h3>

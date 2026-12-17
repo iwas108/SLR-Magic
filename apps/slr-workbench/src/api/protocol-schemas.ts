@@ -62,6 +62,13 @@ export const PostProtocolSchema = z.discriminatedUnion('action', [
   }),
 ]);
 
+const ConsistencyRuleInputSchema = z.object({
+  id: z.string().min(1),
+  description: z.string(),
+  expression: z.string().min(1),
+  severity: z.enum(['ERROR', 'WARNING']).optional(),
+});
+
 export const PatchProtocolSchema = z.discriminatedUnion('action', [
   z.object({
     action: z.literal('freeze'),
@@ -73,6 +80,7 @@ export const PatchProtocolSchema = z.discriminatedUnion('action', [
     prompts: PromptsSchema.optional(),
     qaThresholds: QaThresholdsSchema.optional(),
     codebook: z.record(z.unknown()).optional(),
+    consistencyRules: z.array(ConsistencyRuleInputSchema).optional(),
     changeNote: z.string().optional(),
   }),
 ]);
@@ -82,4 +90,5 @@ export const ExportFormatSchema = z.enum([
   'markdown',
   'codebook_csv',
   'codebook_md',
+  'prisma_p',
 ]);

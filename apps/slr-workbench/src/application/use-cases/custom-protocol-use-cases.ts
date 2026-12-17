@@ -13,6 +13,7 @@ import {
 import type { ResearchQuestionItem } from '@/domain/project/workflow-config';
 import {
   buildStarterTemplateBlueprint,
+  STARTER_TEMPLATE_SUMMARIES,
   type StarterTemplateId,
 } from '@/domain/protocol/protocol-starter-templates';
 import { createInitialProtocolVersion } from '@/domain/protocol/protocol-lifecycle';
@@ -177,7 +178,7 @@ export function createProtocolFromStarterTemplate(
     domainContext: input.domainContext,
     researchQuestions: input.researchQuestions,
   });
-  return createCustomProtocol(deps, projectId, {
+  const res = createCustomProtocol(deps, projectId, {
     semver: input.semver,
     codebook: blueprint.codebook,
     criteria: blueprint.criteria,
@@ -186,4 +187,29 @@ export function createProtocolFromStarterTemplate(
     qaThresholds: blueprint.qaThresholds,
     changeNote: input.changeNote ?? blueprint.changeNote,
   });
+  if (res.ok && deps.appSettings) {
+    const summary = STARTER_TEMPLATE_SUMMARIES.find((s) => s.id === input.templateId);
+    const wfKey = `project.${projectId}.workflow_config.v2`;
+    const existingWf = deps.appSettings.get<Record<string, unknown>>(wfKey);
+    if (!existingWf && summary) {
+      deps.appSettings.set(
+        wfKey,
+        {
+          reviewType: summary.defaultReviewType,
+          domainContext: input.domainContext ?? 'general',
+          enabledStages: {
+            stage1: true,
+            stage2: true,
+            stage3: summary.defaultReviewType !== 'SCOPING_REVIEW',
+            stage4: true,
+            snowballing: true,
+          },
+          researchQuestions: input.researchQuestions ?? [{ id: 'RQ1', text: 'Primary research question' }],
+          updatedAt: deps.clock.nowIso(),
+        },
+        deps.clock.nowIso()
+      );
+    }
+  }
+  return res;
 }

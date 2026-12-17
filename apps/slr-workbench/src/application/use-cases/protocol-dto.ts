@@ -20,6 +20,8 @@ export function enrichProtocolVersion(version: ProtocolVersion): ProtocolVersion
       prompts: version.prompts,
       schemas: version.schemas,
       codebook: version.codebook,
+      consistencyRules: version.consistencyRules,
+      vizTemplateYaml: version.vizTemplateYaml,
       qaThresholds: version.qaThresholds,
       stageSettingsSnapshot: version.stageSettingsSnapshot,
       hashScheme: version.hashScheme,

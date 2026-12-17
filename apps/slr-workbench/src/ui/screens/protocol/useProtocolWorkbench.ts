@@ -117,6 +117,7 @@ export function useProtocolWorkbench() {
           prompts: form.draftPrompts,
           qaThresholds: form.draftQaThresholds,
           codebook: form.draftCodebook,
+          consistencyRules: form.draftConsistencyRules,
           changeNote: form.draftChangeNote,
         },
         'Failed to save protocol draft.'

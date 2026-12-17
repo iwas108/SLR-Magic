@@ -163,10 +163,7 @@ export function ProtocolPromptsTab({
               href="#stages"
               onClick={(e) => {
                 e.preventDefault();
-                const btn = document.querySelector<HTMLButtonElement>(
-                  '[data-testid="settings-trigger"], button[aria-label="Settings"]'
-                );
-                btn?.click();
+                window.dispatchEvent(new CustomEvent('slr:open-settings', { detail: { tab: 'stages' } }));
               }}
               className="text-xs text-[var(--primary)] hover:underline font-medium"
             >
@@ -185,7 +182,7 @@ export function ProtocolPromptsTab({
           value={currentPrompt.systemPrompt}
           isDraft={isDraft}
           rows={14}
-          badgeLabel="Immutable (docs/prompts_v2)"
+          badgeLabel={isDraft ? 'Editable Draft' : 'Frozen Immutable'}
           replaceButtonLabel="Replace system prompt from file"
           replaceInputTestId="replace-system-prompt-file-input"
           message={systemPromptMsg}

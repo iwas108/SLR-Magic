@@ -1,3 +1,4 @@
+import type { ConsistencyRule } from '@slr-magic/contracts';
 import type { CsvColumnMapping } from '@/domain/identification/csv-parser';
 import type { LlmProviderName } from '@/domain/screening/types';
 import type { PrismaIdentificationReport } from '@/domain/identification/prisma-accounting';
@@ -66,6 +67,7 @@ export interface ProtocolVersionUiDto {
   readonly prompts: ProtocolPrompts;
   readonly schemas: ProtocolSchemas;
   readonly codebook: Codebook;
+  readonly consistencyRules?: ReadonlyArray<ConsistencyRule>;
   readonly qaThresholds: QaThresholds;
   readonly contentSha256: string;
   readonly changeNote: string;

@@ -1,13 +1,15 @@
 import { err, ok, type Result } from '@/domain/shared/result';
-import type { ProtocolRepositoryPort } from '../ports';
+import type { AppSettingsRepositoryPort, ProjectRepositoryPort, ProtocolRepositoryPort } from '../ports';
 import {
   renderCodebookSupplementCsv,
   renderCodebookSupplementMarkdown,
+  renderPrismaPRegistrationMarkdown,
   renderProtocolExportMarkdown,
 } from '@/domain/protocol/protocol-export';
+import { getProjectWorkflowConfig } from './project-workflow-use-cases';
 import { enrichProtocolVersion } from './protocol-dto';
 
-export type ProtocolExportFormat = 'json' | 'markdown' | 'codebook_csv' | 'codebook_md';
+export type ProtocolExportFormat = 'json' | 'markdown' | 'codebook_csv' | 'codebook_md' | 'prisma_p';
 
 export interface ProtocolExportResult {
   readonly filename: string;
@@ -16,7 +18,11 @@ export interface ProtocolExportResult {
 }
 
 export function exportProtocolPackage(
-  deps: { readonly protocols: ProtocolRepositoryPort },
+  deps: {
+    readonly protocols: ProtocolRepositoryPort;
+    readonly projects?: ProjectRepositoryPort;
+    readonly appSettings?: AppSettingsRepositoryPort;
+  },
   projectId: string,
   protocolVersionId: string,
   format: ProtocolExportFormat
@@ -35,6 +41,21 @@ export function exportProtocolPackage(
       filename: `protocol-v${version.semver}-${version.status.toLowerCase()}.md`,
       contentType: 'text/markdown; charset=utf-8',
       content: renderProtocolExportMarkdown(version),
+    });
+  }
+  if (format === 'prisma_p') {
+    const project = deps.projects?.findById(projectId);
+    const wfRes = deps.projects && deps.appSettings ? getProjectWorkflowConfig({ projects: deps.projects, appSettings: deps.appSettings }, projectId) : null;
+    const wf = wfRes && wfRes.ok ? wfRes.value : null;
+    return ok({
+      filename: `prisma-p-protocol-v${version.semver}.md`,
+      contentType: 'text/markdown; charset=utf-8',
+      content: renderPrismaPRegistrationMarkdown(version, {
+        projectName: project?.name,
+        reviewType: wf?.reviewType,
+        domainContext: wf?.domainContext ?? project?.domainContext,
+        researchQuestions: wf?.researchQuestions,
+      }),
     });
   }
   if (format === 'codebook_csv') {

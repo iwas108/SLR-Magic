@@ -94,7 +94,7 @@ export function freezeProtocol(
 
   deps.protocols.freeze(projectId, finalFrozen);
   deps.auditEvents.insertProjectScoped(projectId, {
-    id: deps.clock.nowIso() + '-audit',
+    id: generateUlid(deps.clock.nowMs(), deps.clock.randomBytes(10)),
     eventType: 'PROTOCOL_FROZEN',
     entityType: 'protocol_version',
     entityId: finalFrozen.id,

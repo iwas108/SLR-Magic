@@ -9,7 +9,7 @@ Gate command per stage: `npm run check` (`node scripts/check-invariants.mjs && n
 | :--- | :--- | :--- | :--- | :--- |
 | `Stage 0` | Birth: Landing, Installers, Shell, Vault, Backups, Hosting & Settings | `DONE` | `v2-dev` | Dual-DB backup+restore, vault split-brain, restore confirm, `maxPdfSizeMb`, installers, `index.html`; 474 files / 1,633 tests passed |
 | `Stage 1` | Projects: Create, Switch, Archive Import, Delete | `DONE` | `v2-dev` | `app_settings` delete cascade, empty-workspace `.slr-archive` import, project summaries, template init, workflow link fix; 475 files / 1,636 tests passed |
-| `Stage 2` | Protocol: Workflow, Criteria, QA, Codebook, Consistency, Freeze | `PENDING` | — | Dynamic Stage 1–3 schema regen, Stage 3 prompt preservation, `v1.1.0` parent, consistency rules editor, PRISMA-P |
+| `Stage 2` | Protocol: Workflow, Criteria, QA, Codebook, Consistency, Freeze | `DONE` | `v2-dev` | Dynamic Stage 1–3 schema regen, Stage 3 prompt preservation, `v1.1.0` parent, consistency rules editor, PRISMA-P; 476 files / 1,638 tests passed |
 | `Stage 3` | Models & Providers + Prompt Lab | `PENDING` | — | Stage 4 `{{codebook_rendered}}` promotion, `LOCAL_OPENAI` key guard, Critic `bestCandidateId`, Train/Hold-out split |
 | `Stage 4` | Identification: Searches, Duplicates, Records, Study Grouping | `PENDING` | — | PRISMA accounting/PRISMA-S, RIS/BibTeX/TSV/semicolon, `MERGE_A_INTO_B`, Records filters/CSV, Batch DOI lookup |
 | `Stage 5` | Full Texts & PDF Acquisition | `PENDING` | — | PDFish crash/DTO, Unpaywall SQLite cache, single-download OA, v3 extraction default, drag-drop upload |

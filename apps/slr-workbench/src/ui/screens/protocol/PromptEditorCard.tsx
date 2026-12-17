@@ -89,8 +89,8 @@ export function PromptEditorCard({
           data-testid={`${id}-message`}
           className={`text-xs px-3 py-1.5 rounded mb-2 border ${
             message.type === 'error'
-              ? 'text-[var(--color-danger-fg)] bg-[var(--color-danger-bg)] border-[var(--color-danger-border)]'
-              : 'text-[var(--color-success-fg)] bg-[var(--color-success-bg)] border-[var(--color-success-border)]'
+              ? 'text-[var(--status-error-text)] bg-[var(--status-error-bg)] border-[var(--status-error-border)]'
+              : 'text-[var(--status-include-text)] bg-[var(--status-include-bg)] border-[var(--status-include-border)]'
           }`}
         >
           {message.text}

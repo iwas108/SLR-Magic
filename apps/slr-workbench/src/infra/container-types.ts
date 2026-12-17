@@ -1,4 +1,5 @@
 import type {
+  AppSettingsRepositoryPort,
   BatchLlmProviderPort,
   ExplorerBundleLoaderPort,
   FileTemplateLoaderPort,
@@ -70,6 +71,7 @@ export interface AppContainer
   readonly explorerBundleLoader: ExplorerBundleLoaderPort;
   readonly sqlite: DatabaseHandle['sqlite'];
   readonly textsDb: DatabaseHandle['sqlite'];
+  readonly appSettings: AppSettingsRepositoryPort;
   readonly modelRouter: ModelProviderRouter;
   close(): void;
 }

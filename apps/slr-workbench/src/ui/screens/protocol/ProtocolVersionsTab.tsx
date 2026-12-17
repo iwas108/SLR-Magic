@@ -9,14 +9,16 @@ import { formatReadableDateTime } from '@/ui/lib/utils';
 export interface ProtocolVersionsTabProps {
   readonly versions: ReadonlyArray<ProtocolVersionUiDto>;
   readonly activeVersionId: string;
+  readonly isReadOnly?: boolean;
   readonly onSelectVersion: (version: ProtocolVersionUiDto) => void;
   readonly onFreezeConfirm?: () => void;
-  readonly onOpenAmendmentDrawer: () => void;
+  readonly onOpenAmendmentDrawer: (parentVersion?: ProtocolVersionUiDto) => void;
 }
 
 export function ProtocolVersionsTab({
   versions,
   activeVersionId,
+  isReadOnly = false,
   onSelectVersion,
   onFreezeConfirm: _onFreezeConfirm,
   onOpenAmendmentDrawer,
@@ -36,15 +38,17 @@ export function ProtocolVersionsTab({
               All protocol versions, their lifecycle status, content hash (SHA-256), and amendment history.
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onOpenAmendmentDrawer}
-              className={themeTokens.classes.buttonSecondary}
-            >
-              New draft version
-            </button>
-          </div>
+          {!isReadOnly && (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onOpenAmendmentDrawer()}
+                className={themeTokens.classes.buttonSecondary}
+              >
+                New draft version
+              </button>
+            </div>
+          )}
         </div>
 
         <div className="overflow-x-auto border border-[var(--border-default)] rounded bg-[var(--bg-surface)]">
@@ -111,11 +115,14 @@ export function ProtocolVersionsTab({
                           })}
                         </div>
                       )}
-                      {v.parentVersionId && (
-                        <span className="text-xs text-[var(--text-secondary)] block mt-0.5">
-                          Parent: version #{v.versionNumber - 1}
-                        </span>
-                      )}
+                      {v.parentVersionId && (() => {
+                        const parent = versions.find((p) => p.id === v.parentVersionId);
+                        return (
+                          <span className="text-xs text-[var(--text-secondary)] block mt-0.5">
+                            Parent: {parent ? `v${parent.semver} (#${parent.versionNumber})` : `version #${v.versionNumber - 1}`}
+                          </span>
+                        );
+                      })()}
                     </td>
                     <td className="py-3 px-4 align-top font-mono text-xs">
                       {isFrozen ? (
@@ -144,11 +151,11 @@ export function ProtocolVersionsTab({
                             Select
                           </button>
                         )}
-                        {isFrozen && (
+                        {!isReadOnly && isFrozen && (
                           <button
                             type="button"
                             data-testid={`new-version-from-${v.semver}`}
-                            onClick={onOpenAmendmentDrawer}
+                            onClick={() => onOpenAmendmentDrawer(v)}
                             className="text-[11px] text-[var(--accent-primary)] hover:underline whitespace-nowrap cursor-pointer mt-0.5"
                           >
                             New version from v{v.semver}
@@ -198,7 +205,7 @@ export function ProtocolVersionsTab({
                   </td>
                   <td className="py-2.5 px-3">
                     <span className="text-xs font-medium">
-                      {v.status === 'FROZEN' ? 'Frozen' : 'Draft'}
+                      {v.status === 'FROZEN' ? 'Frozen' : v.status === 'SUPERSEDED' ? 'Superseded' : 'Draft'}
                     </span>
                   </td>
                 </tr>

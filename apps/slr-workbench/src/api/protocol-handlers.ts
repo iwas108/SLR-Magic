@@ -173,6 +173,7 @@ export async function handlePatchProtocolVersion(
       prompts: parsed.data.prompts,
       qaThresholds: parsed.data.qaThresholds,
       codebook: parsed.data.codebook as unknown as Codebook | undefined,
+      consistencyRules: parsed.data.consistencyRules as never,
       changeNote: parsed.data.changeNote,
     });
     if (!result.ok) {

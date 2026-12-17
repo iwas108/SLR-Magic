@@ -155,3 +155,40 @@ export function renderProtocolExportMarkdown(
   ];
   return lines.join('\n');
 }
+
+export function renderPrismaPRegistrationMarkdown(
+  protocol: ProtocolVersion,
+  context?: {
+    readonly projectName?: string;
+    readonly reviewType?: string;
+    readonly domainContext?: string;
+    readonly researchQuestions?: ReadonlyArray<{ readonly id: string; readonly text: string }>;
+  }
+): string {
+  const rqs = context?.researchQuestions ?? [];
+  const rules = protocol.consistencyRules ?? [];
+  const lines = [
+    `# PRISMA-P Pre-Registration Protocol — ${context?.projectName ?? 'Review Project'} (v${protocol.semver})`,
+    '',
+    `- **Protocol Version ID:** \`${protocol.id}\` (${protocol.status})`,
+    `- **Content SHA-256:** \`${protocol.contentSha256}\``,
+    `- **Methodology:** ${context?.reviewType ?? 'SYSTEMATIC_REVIEW'} · **Domain:** ${context?.domainContext ?? 'general'}`,
+    '',
+    '## PRISMA-P Item 7: Objectives & Research Questions',
+    ...(rqs.length > 0 ? rqs.map((rq) => `- **${rq.id}:** ${rq.text}`) : ['- Not specified in workflow config.']),
+    '',
+    '## PRISMA-P Item 8: Eligibility Criteria',
+    '| Code | Stage | Criterion | Exclusion Rule |',
+    '|---|---|---|---|',
+    ...protocol.criteria.map((c) => `| ${c.code} | ${c.stage} | ${c.title} | ${c.excludeIf} |`),
+    '',
+    '## PRISMA-P Item 14: Risk of Bias / Quality Appraisal Thresholds',
+    `- High quality >= ${protocol.qaThresholds.highMin} · Moderate quality >= ${protocol.qaThresholds.moderateMin}`,
+    '',
+    '## PRISMA-P Item 12: Data Extraction Codebook & Consistency Rules',
+    `- **Codebook ID:** \`${protocol.codebook.codebook_id}\` · **Unit of analysis:** ${protocol.codebook.unit_of_analysis} · **Fields:** ${protocol.codebook.fields.length}`,
+    `- **Consistency rules:** ${rules.length}`,
+    ...(rules.length > 0 ? rules.map((r) => `  - \`${r.id}\`: \`${r.expression}\` (${r.description})`) : []),
+  ];
+  return lines.join('\n');
+}

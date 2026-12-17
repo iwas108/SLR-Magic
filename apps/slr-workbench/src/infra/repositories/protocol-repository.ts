@@ -174,6 +174,8 @@ export class SqliteProtocolRepository implements ProtocolRepositoryPort {
         schemasJson: JSON.stringify(protocol.schemas),
         codebookJson: JSON.stringify(protocol.codebook),
         qaThresholdsJson: JSON.stringify(protocol.qaThresholds),
+        consistencyRulesJson: JSON.stringify(protocol.consistencyRules ?? []),
+        vizTemplateYaml: protocol.vizTemplateYaml ?? null,
         contentSha256: protocol.contentSha256,
         changeNote: protocol.changeNote,
         hashScheme: protocol.hashScheme ?? 2,

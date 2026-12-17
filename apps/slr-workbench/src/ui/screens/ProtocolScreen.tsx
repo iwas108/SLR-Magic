@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { renderCodebookPromptBlock, renderStage4SystemPrompt } from '@/domain/protocol/codebook-renderer';
 import { AppShell } from '@/ui/shell/AppShell';
 import {
   getWorkbenchSearchParams, syncWorkbenchSearchParams, useWorkbenchMode, WorkbenchLink,
@@ -25,7 +26,7 @@ const TAB_LABELS: Record<string, string> = {
   criteria: 'Criteria & QA',
   codebook: 'Codebook',
   prompts: 'Prompts & Schemas',
-  diff: 'Diff',
+  diff_export: 'Diff & Export',
   versions: 'Versions',
 };
 
@@ -63,8 +64,9 @@ export function ProtocolScreen(): React.ReactElement {
     if (typeof window === 'undefined') return;
     const sp = getWorkbenchSearchParams();
     const tabParam = sp.get('tab');
-    if (tabParam && ['workflow', 'criteria', 'codebook', 'prompts', 'diff', 'versions'].includes(tabParam)) {
-      setActiveTab(tabParam);
+    const normalizedTab = tabParam === 'diff' ? 'diff_export' : tabParam;
+    if (normalizedTab && ['workflow', 'criteria', 'codebook', 'prompts', 'diff_export', 'versions'].includes(normalizedTab)) {
+      setActiveTab(normalizedTab);
     }
   }, []);
 
@@ -175,6 +177,7 @@ export function ProtocolScreen(): React.ReactElement {
                     content: (
                       <ProjectWorkflowConfigPanel
                         projectId={activeProject.id}
+                        isReadOnly={isReadOnly}
                         onConfigSaved={(cfg) => wb.setWorkflowConfig(cfg)}
                       />
                     ),
@@ -213,16 +216,15 @@ export function ProtocolScreen(): React.ReactElement {
                   },
                   {
                     id: 'codebook',
-                    label: `Codebook (${activeVersion.codebook.fields.length} fields)`,
+                    label: `Codebook (${(wb.draftCodebook ?? activeVersion.codebook).fields.length} fields)`,
                     content: wb.draftCodebook ? (
                       <ProtocolCodebookTab
                         isDraft={Boolean(isDraft)}
                         codebook={wb.draftCodebook}
-                        renderedCodebookBlock={activeVersion.renderedCodebookBlock}
-                        onChangeCodebook={(cb) => {
-                          wb.setDraftCodebook(cb);
-                          wb.setDirty(true);
-                        }}
+                        renderedCodebookBlock={isDraft ? renderCodebookPromptBlock(wb.draftCodebook) : activeVersion.renderedCodebookBlock}
+                        consistencyRules={wb.draftConsistencyRules}
+                        onChangeCodebook={(cb) => { wb.setDraftCodebook(cb); wb.setDirty(true); }}
+                        onChangeConsistencyRules={(rules) => { wb.setDraftConsistencyRules(rules); wb.setDirty(true); }}
                       />
                     ) : null,
                   },
@@ -235,12 +237,12 @@ export function ProtocolScreen(): React.ReactElement {
                         prompts={wb.draftPrompts}
                         schemas={activeVersion.schemas}
                         renderedStage4SystemPrompt={
-                          activeVersion.renderedStage4SystemPrompt
+                          isDraft && wb.draftCodebook
+                            ? renderStage4SystemPrompt(wb.draftPrompts.stage4.systemPrompt, wb.draftCodebook)
+                            : activeVersion.renderedStage4SystemPrompt
                         }
                         onChangeStagePrompt={(stage, nextPrompt) => {
-                          wb.setDraftPrompts((prev) =>
-                            prev ? { ...prev, [stage]: nextPrompt } : prev
-                          );
+                          wb.setDraftPrompts((prev) => (prev ? { ...prev, [stage]: nextPrompt } : prev));
                           wb.setDirty(true);
                         }}
                       />
@@ -253,24 +255,13 @@ export function ProtocolScreen(): React.ReactElement {
                       <ProtocolVersionsTab
                         versions={wb.versions}
                         activeVersionId={activeVersion.id}
-                        onSelectVersion={(v) => {
-                          wb.setSelectedVersionId(v.id);
-                          wb.syncFormState(v);
-                        }}
+                        isReadOnly={isReadOnly}
+                        onSelectVersion={(v) => { wb.setSelectedVersionId(v.id); wb.syncFormState(v); }}
                         onFreezeConfirm={() => void wb.handleFreezeConfirm()}
-                        onOpenAmendmentDrawer={() => {
-                          // select draft or trigger amendment
-                          const draft = wb.versions.find((v) => v.status === 'DRAFT');
-                          if (draft) {
-                            wb.setSelectedVersionId(draft.id);
-                            wb.syncFormState(draft);
-                          } else {
-                            void wb.handleCreateAmendment({
-                              bumpKind: 'minor',
-                              changeNote: 'Protocol amendment',
-                              source: 'parent',
-                            });
-                          }
+                        onOpenAmendmentDrawer={(parentVer) => {
+                          const target = parentVer ?? wb.versions.find((v) => v.status === 'DRAFT') ?? activeVersion;
+                          wb.setSelectedVersionId(target.id);
+                          wb.syncFormState(target);
                         }}
                       />
                     ),

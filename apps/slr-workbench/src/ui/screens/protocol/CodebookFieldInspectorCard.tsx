@@ -95,7 +95,11 @@ export function CodebookFieldInspectorCard({
       )}
 
       {isDraft && (activeField.type === 'single_choice' || activeField.type === 'multi_choice') && (
-        <ProtocolAddCodeForm fieldId={activeField.id} onAddCode={onAddCode} />
+        <ProtocolAddCodeForm
+          fieldId={activeField.id}
+          existingCodes={(activeField.codes ?? []).map((c) => c.code)}
+          onAddCode={onAddCode}
+        />
       )}
     </div>
   );

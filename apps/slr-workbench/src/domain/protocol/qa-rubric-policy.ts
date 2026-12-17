@@ -44,7 +44,11 @@ export function renderQaRubricIntoStage3Prompt(
   const firstIdx = existingPrompt.search(/\*\*(?:[A-Z][A-Z0-9_-]*-\d+|[A-Z]{1,6}\d+)\s+/i);
   if (firstIdx >= 0) {
     const prefix = existingPrompt.slice(0, firstIdx).trimEnd();
-    return prefix ? `${prefix}\n\n${renderedBlocks}` : renderedBlocks;
+    const afterFirst = existingPrompt.slice(firstIdx);
+    const trailingHeadingMatch = /\n(?=#\s|##\s)/.exec(afterFirst);
+    const suffix = trailingHeadingMatch ? afterFirst.slice(trailingHeadingMatch.index).trimStart() : '';
+    const body = prefix ? `${prefix}\n\n${renderedBlocks}` : renderedBlocks;
+    return suffix ? `${body}\n\n${suffix}` : body;
   }
 
   const trimmed = existingPrompt.trimEnd();

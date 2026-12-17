@@ -168,7 +168,19 @@ export function computeProtocolComponentHashes(input: {
   const isScheme2 = input.hashScheme === 2;
   let stageSettingsSha256: string | undefined;
 
-  let overallPayload: Record<string, unknown>;
+  const extras: Record<string, unknown> = {};
+  if (input.consistencyRules && input.consistencyRules.length > 0) extras.consistencyRules = input.consistencyRules;
+  if (input.vizTemplateYaml) extras.vizTemplateYaml = input.vizTemplateYaml;
+
+  const basePayload: Record<string, unknown> = {
+    semver: input.semver,
+    criteria: input.criteria,
+    prompts: input.prompts,
+    schemas: input.schemas,
+    codebook: normalizeCodebookForHash(input.codebook),
+    qaThresholds: input.qaThresholds,
+    ...extras,
+  };
   if (isScheme2 && input.stageSettingsSnapshot) {
     const s1 = input.stageSettingsSnapshot.stage1;
     const s24 = input.stageSettingsSnapshot.stages24;
@@ -183,25 +195,9 @@ export function computeProtocolComponentHashes(input: {
       stage4: mapStage(s4, true),
     };
     stageSettingsSha256 = sha256Hex(canonicalJsonStringify(canonicalSettings));
-    overallPayload = {
-      semver: input.semver,
-      criteria: input.criteria,
-      prompts: input.prompts,
-      schemas: input.schemas,
-      codebook: normalizeCodebookForHash(input.codebook),
-      qaThresholds: input.qaThresholds,
-      stageSettings: canonicalSettings,
-    };
-  } else {
-    overallPayload = {
-      semver: input.semver,
-      criteria: input.criteria,
-      prompts: input.prompts,
-      schemas: input.schemas,
-      codebook: normalizeCodebookForHash(input.codebook),
-      qaThresholds: input.qaThresholds,
-    };
+    basePayload.stageSettings = canonicalSettings;
   }
+  const overallPayload = basePayload;
 
   const overallSha256 = sha256Hex(canonicalJsonStringify(overallPayload));
 

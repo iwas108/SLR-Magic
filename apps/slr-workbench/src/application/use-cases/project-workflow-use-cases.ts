@@ -62,6 +62,14 @@ export function updateProjectWorkflowConfig(
     updatedAt: nowIso,
   };
   deps.appSettings.set(projectWorkflowConfigKey(projectId), nextConfig, nowIso);
+  const proj = deps.projects.findById(projectId);
+  if (proj && proj.domainContext !== nextConfig.domainContext) {
+    deps.projects.update(projectId, {
+      ...proj,
+      domainContext: nextConfig.domainContext,
+      updatedAt: nowIso,
+    });
+  }
   deps.auditEvents?.insertProjectScoped(projectId, {
     id: generateUlid(deps.clock.nowMs(), deps.clock.randomBytes(10)),
     eventType: 'PROJECT_WORKFLOW_CONFIG_UPDATED',
