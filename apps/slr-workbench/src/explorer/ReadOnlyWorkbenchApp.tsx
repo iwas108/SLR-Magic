@@ -16,7 +16,7 @@ import { ReportsScreen } from '@/ui/screens/ReportsScreen';
 import { ReviewScreen } from '@/ui/screens/ReviewScreen';
 import { TwinAnatomyScreen } from '@/ui/screens/TwinAnatomyScreen';
 import type { WorkbenchArchiveDb } from '@/domain/reporting/workbench-archive-types';
-import { initLocalPdfCatalog } from '@/ui/lib/local-pdf-store';
+import { ingestEmbeddedPdfEntries, initLocalPdfCatalog } from '@/ui/lib/local-pdf-store';
 import { installVirtualApiRouter, setVirtualApiDb } from './virtual-api/router';
 
 export interface ReadOnlyWorkbenchRoute {
@@ -70,6 +70,12 @@ export function parseReadOnlyRoute(): ReadOnlyWorkbenchRoute {
 export interface ReadOnlyWorkbenchAppProps {
   readonly db: WorkbenchArchiveDb;
   readonly brandLabel?: string;
+  readonly embeddedPdfs?: ReadonlyArray<{
+    readonly recordId: string;
+    readonly fileName: string;
+    readonly sha256: string;
+    readonly bytes: Uint8Array;
+  }>;
   readonly onSwitchSnapshot?: () => void;
   readonly onExportSnapshot?: () => void;
 }
@@ -77,6 +83,7 @@ export interface ReadOnlyWorkbenchAppProps {
 export function ReadOnlyWorkbenchApp({
   db,
   brandLabel,
+  embeddedPdfs = [],
   onSwitchSnapshot,
   onExportSnapshot,
 }: ReadOnlyWorkbenchAppProps): React.ReactElement {
@@ -89,7 +96,10 @@ export function ReadOnlyWorkbenchApp({
   useEffect(() => {
     setVirtualApiDb(db);
     initLocalPdfCatalog(db.journey.records, db.journey.detailsByRecordId);
-  }, [db]);
+    if (embeddedPdfs.length > 0) {
+      ingestEmbeddedPdfEntries(embeddedPdfs);
+    }
+  }, [db, embeddedPdfs]);
 
   useEffect(() => {
     const sync = () => {
@@ -173,6 +183,7 @@ export function ReadOnlyWorkbenchApp({
   return (
     <WorkbenchModeProvider
       mode="readonly"
+      hasEmbeddedPdfs={embeddedPdfs.length > 0}
       archiveMeta={db.meta}
       activeScreen={route.screen}
       brandLabel={brandLabel}

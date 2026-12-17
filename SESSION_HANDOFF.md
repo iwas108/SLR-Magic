@@ -4,8 +4,8 @@ This file enables seamless, zero-context-loss handoffs between **Antigravity** a
 Read `WORKPLAN.md` and this file at the start of any session, and update both before ending or handing off.
 
 ## Current State
-- **Active Branch**: `main` (clean-slate `v2.0.0` orphan release; `v2-dev` aligned to `main`)
-- **Active Phase**: `v2.0.0` GA Release Complete (`M8` / Phase 6 `1A` clean-slate history purge executed)
+- **Active Branch**: `main` (`v2.0.1` released; `v2.1.0` ready; `v2-dev` aligned to `main`)
+- **Active Phase**: `v2.1.0` Release Ready (`V2.1.0` — Compressed Embedded-PDF Portability, Publication Sanitizer & Gemini Batch Parity)
 - **Completed Work Packages / Milestones**:
   - `WP-001` through `WP-024` (`DONE`)
   - `M1` — Multi-Vendor & Local-First Model Hub + Auto-Managed Worker (`DONE`)
@@ -20,13 +20,13 @@ Read `WORKPLAN.md` and this file at the start of any session, and update both be
   - `R1`–`R8` — Universal SLR Readiness, Live E2E Verification, `docs/ss/v2/` Showcase (14 PNGs) & `index.html` / `README.md` Overhaul (`DONE` — commits `a4f87b8`, `ad0b1d6`, `15ed014`, + `R6`–`R8` final commit)
   - `UI-4.3.5` — Tailwind CSS `4.3.5`, Spacious Compact UI (`13px` base / `12px` floor / slate+cobalt), Repo-Wide God-Code Elimination (`<= 300` lines enforced across all 5 workspaces + `scripts/`), Live Browser Audits & 14 Refreshed `docs/ss/v2/*.png` Screenshots (`DONE` — commits `bd26e56`, `6635440`, `b479e01`, `6361cee`, `78846ea`, + Phase 6 close-out)
   - `M8` — Clean-Slate `v2.0.0` GA Release & Final Polish (`DONE` — card padding refresh `4c13408`, second-pass God-code decomposition `85e833c`, `codebook-metrics-portable.ts` bibliographic metadata fix + 14 `2880×1800` HiDPI screenshots `778778c`, `package-lock.json` sync, orphan `main` + `v2.0.0` tag)
-  - `V2.0.1` — `surfaceCard` Padding Fix, `SLR Workbench` Rename (`apps/slr-workbench`, `@slr-magic/workbench`), Refreshed `2880×1800` Screenshots & Read-Only `SLR-Workbench` Migration Export (`DONE`)
-- **Next Milestone**: None (`v2.0.0` GA released on `main`)
+  - `V2.0.1` — `surfaceCard` Padding Fix, `SLR Workbench` Rename (`apps/slr-workbench`, `@slr-magic/workbench`), Refreshed `2880×1800` Screenshots & Read-Only `SLR-Workbench` Migration Export (`DONE` — tag `v2.0.1` live with 10 assets)
+  - `V2.1.0` — Compressed ZIP/Gzip Embedded-PDF Portability (`.slr-review`, `.slr-viewer`, `.slr-archive`), 1-Click Publication Strip-PDF Re-Export (`SLR Workbench`, `apps/inter-rater`, `apps/slr-viewer`), Gemini Batch UI & Stage-Settings Parity, and Regenerated Local Gitignored Exports (`DONE`)
+- **Next Milestone**: None (`v2.1.0` release on `main`)
 - **Last Passing Gate**:
-  - `npm run check`: exited 0 (`check-invariants.mjs` across all 5 workspaces + `scripts/` <= 300 lines + `typecheck` across `@slr-magic/contracts`, `@slr-magic/visual`, `@slr-magic/workbench`, `@slr-magic/viewer` + `@slr-magic/workbench` & `@slr-magic/inter-rater` `--max-warnings=0` `lint` + `469` test files / `1,620` tests passing: `@slr-magic/contracts` 1/1 [5], `@slr-magic/visual` 2/2 [7], `@slr-magic/workbench` 464/464 [1,600], `@slr-magic/inter-rater` 1/1 [4], `@slr-magic/viewer` 1/1 [4]).
-  - `src/domain/` coverage check (`vitest run src/domain/ --coverage`): `171` test files / `757` tests passed (`98.03%` branches, `98.23%` functions, `95.51%` lines/statements isolated; full `npm run test:coverage` had 5 scale/timeout assertions exceed wall-clock budgets under V8 instrumentation while passing in `npm run check`).
-  - `npm run build:all`, `npm run build:launcher-assets` (`launcher/dist`), `npm run build:standalone:all` (`slr-viewer-v1.1.61.html`, `inter-rater-v0.0.27.html`, `dist-standalone/SHA256SUMS.txt`): exited 0.
-  - **Live Browser Audits (`V2.0.1`)**: verified `SLR Workbench` (`:3000`, crisp card padding, 7 protocol versions, 3 stratified sample pools `100/60/12`, local PDF canvas, PRISMA `57` studies / `58` reports `diff = 0`) and `Inter-Rater` (`:3001`, 100-paper Stage 1 `.slr-review` v2.0 import) with **0 console errors**.
+  - `npm run check`: exited 0 (`check-invariants.mjs` across all 5 workspaces + `scripts/` <= 300 lines + `typecheck` across `@slr-magic/contracts`, `@slr-magic/visual`, `@slr-magic/workbench`, `@slr-magic/viewer` + `@slr-magic/workbench` & `@slr-magic/inter-rater` `--max-warnings=0` `lint` + `473` test files / `1,630` tests passing: `@slr-magic/contracts` 2/2 [9], `@slr-magic/visual` 2/2 [7], `@slr-magic/workbench` 466/466 [1,604], `@slr-magic/inter-rater` 2/2 [5], `@slr-magic/viewer` 1/1 [5]).
+  - `npm run build:contracts`, `npm run build:visual`, `apps/slr-viewer` singlefile, `apps/inter-rater` singlefile, and `apps/slr-workbench` production build: exited 0.
+  - **Live Browser Audits (`V2.1.0`)**: verified `SLR Workbench` (`Stage Assignments` `Batch` option + `Gemini Registry` Std/Flex/Batch pricing + `New Run` Batch/Stage 4 fallback + `Validation` Track A Sample Pool picker/Compress/Embed PDFs/Strip PDFs + `Reports & Export` Portability), `Inter-Rater` (Stage 4 `n=12` embedded-PDF `.slr-review` import, `Internal (Embedded PDFs)` badge, automatic PDF canvas render, `Strip embedded PDFs` export toggle), and `SLR Viewer` (embedded-PDF `.slr-viewer` ZIP import, `Internal (Embedded PDFs)` badge, auto-mounted `Local PDFs`, `Re-export Without PDFs`) with 0 console errors.
 
 ## Locked-In Architectural Decisions
 1. **Topology 4 (Phased Strangler) + Clean-Break v2.0**: `SLR-Workbench` promoted into `apps/slr-workbench/`. Zero backward compatibility with v1 `slr.db` or v1 schemas.
@@ -46,4 +46,4 @@ Read `WORKPLAN.md` and this file at the start of any session, and update both be
 12. **Cross-App E2E Fidelity & Release Readiness (`M7`)**: IDE `.slr-archive` / `.slr-viewer` v2.0 exports preserve `workflowRqs`, `qaRubric`, `qaThresholds`, `amendments`, Stage 3 QA carry-forward, and 13-invariant conserved PRISMA counts; `exportAuthoritativeCohort` prioritizes `hd_consensus_` Track A decisions over individual blinded ratings; cross-app E2E suite (`m7-cross-app-e2e.test.ts`) verifies IDE ↔ `inter-rater` ↔ `slr-viewer` ↔ `@slr-magic/visual` SHA-256, IRR, PRISMA, 3D, and isolation parity.
 
 ## Immediate Next Actions
-1. `SLR-Magic v2.0.0` GA is released on clean-slate `main` (`v2.0.0` tag pushed; `.github/workflows/release-standalone.yml` compiles the 4 native Go binaries on tag push). Future work should branch from `main` / `v2-dev` and pass `npm run check`.
+1. `SLR-Magic v2.1.0` is released on `main` (`v2.0.1` + `v2.1.0` tags pushed; `.github/workflows/release-standalone.yml` compiles the 4 native Go binaries + singlefile HTMLs). Future work should branch from `main` / `v2-dev` and pass `npm run check`.

@@ -17,7 +17,7 @@ export function ConsensusBundleLoader({ loadedFiles, activeError, onFilesAdded, 
           <input
             type="file"
             multiple
-            accept=".slr-review,.json,application/json"
+            accept=".slr-review,.json,.gz,.zip,application/json,application/zip"
             className="hidden"
             onChange={(e) => onFilesAdded(e.target.files)}
           />

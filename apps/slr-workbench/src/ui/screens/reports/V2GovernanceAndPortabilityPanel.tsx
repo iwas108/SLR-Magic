@@ -27,7 +27,7 @@ export function V2GovernanceAndPortabilityPanel({
         <div>
           <h3 className="text-sm font-semibold">v2.0 Portability, HITL Provenance &amp; Hosting</h3>
           <p className="text-xs text-muted">
-            Export `.slr-viewer` / `.slr-archive` v2.0 bundles, inspect authoritative HITL counts, and configure local-first hosting or opt-in `rclone`.
+            Export compressed `.slr-viewer` / `.slr-archive` v2.0 bundles (or internal PDF-embedded packages), strip PDFs for publication, and configure hosting.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -51,33 +51,68 @@ export function V2GovernanceAndPortabilityPanel({
             <option value="full">Full Snapshot</option>
             <option value="light">Light Snapshot</option>
           </select>
+          <select
+            aria-label="PDF packaging"
+            value={g.embedPdfs}
+            onChange={(e) => g.setEmbedPdfs(e.target.value as 'none' | 'included')}
+            className="h-7 px-2 rounded border border-default bg-surface text-xs"
+          >
+            <option value="none">No PDFs (Publication-Safe)</option>
+            <option value="included">Embed Included PDFs (Internal Only)</option>
+          </select>
           <label className="flex items-center gap-1 text-xs cursor-pointer select-none">
             <input
               type="checkbox"
               checked={g.compressSnapshot}
+              disabled={g.embedPdfs !== 'none'}
               onChange={(e) => g.setCompressSnapshot(e.target.checked)}
             />
-            <span>Gzip (.slr-viewer)</span>
+            <span>Compress (Gzip)</span>
           </label>
-          <Button size="sm" variant="secondary" disabled={g.busy || !protocolVersionId} onClick={() => void g.handleExportViewerSnapshot()}>
+          <Button size="sm" variant="secondary" disabled={g.busy || !protocolVersionId || Boolean(g.pdfEstimate?.exceedsHardCap)} onClick={() => void g.handleExportViewerSnapshot()}>
             Export .slr-viewer v2.0
           </Button>
-          <Button size="sm" variant="secondary" disabled={g.busy} onClick={() => void g.handleExportArchive()}>
+          <Button size="sm" variant="secondary" disabled={g.busy || Boolean(g.pdfEstimate?.exceedsHardCap)} onClick={() => void g.handleExportArchive()}>
             Export .slr-archive v2.0
           </Button>
           {!isReadOnly && (
-            <label className="inline-flex items-center px-3 py-1.5 rounded border border-default text-xs font-medium cursor-pointer hover:bg-surface-muted">
-              Import .slr-archive v2.0
-              <input
-                type="file"
-                accept=".json,.slr,.slr-archive"
-                className="hidden"
-                onChange={(e) => void g.handleImportArchive(e.target.files?.[0] ?? null)}
-              />
-            </label>
+            <>
+              <label className="inline-flex items-center px-3 py-1.5 rounded border border-default text-xs font-medium cursor-pointer hover:bg-surface-muted">
+                Import .slr-archive v2.0
+                <input
+                  type="file"
+                  accept=".json,.slr,.slr-archive,.gz,.zip"
+                  className="hidden"
+                  onChange={(e) => void g.handleImportArchive(e.target.files?.[0] ?? null)}
+                />
+              </label>
+              <label className="inline-flex items-center px-3 py-1.5 rounded border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 text-xs font-medium cursor-pointer hover:bg-emerald-500/10">
+                Re-export Without PDFs (Publication-Safe)
+                <input
+                  type="file"
+                  accept=".slr-review,.slr-viewer,.slr-archive,.json,.gz,.zip"
+                  className="hidden"
+                  onChange={(e) => void g.handleStripPdfs(e.target.files?.[0] ?? null)}
+                />
+              </label>
+            </>
           )}
         </div>
       </div>
+
+      {g.embedPdfs !== 'none' && (
+        <div className="p-2.5 rounded border border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300 text-xs flex flex-wrap items-center justify-between gap-2">
+          <span>
+            <strong>Internal team sharing only:</strong> Exported ZIP embeds full-text PDFs. Use &ldquo;Re-export Without PDFs&rdquo; before public or supplementary release.
+          </span>
+          {g.pdfEstimate && (
+            <span className="font-mono font-semibold">
+              {g.pdfEstimate.pdfCount}/{g.pdfEstimate.recordCount} PDFs · {(g.pdfEstimate.totalPdfBytes / (1024 * 1024)).toFixed(1)} MB
+              {g.pdfEstimate.exceedsHardCap ? ' (exceeds 1.5 GB browser cap)' : ''}
+            </span>
+          )}
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <Button size="sm" variant="outline" disabled={g.busy || !protocolVersionId} onClick={() => void g.handleRefreshProvenance()}>

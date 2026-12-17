@@ -37,6 +37,11 @@ const Dashboard = ({ onNavigate }) => {
     reviewerNameInput,
     setReviewerNameInput,
     isExportingV2,
+    exportSessionHasPdfs,
+    stripPdfsOnExport,
+    setStripPdfsOnExport,
+    compressOnExport,
+    setCompressOnExport,
     setUpdatingSessionId,
     processAndImportFile,
     handleUpdateSlrFileChange,
@@ -104,7 +109,7 @@ const Dashboard = ({ onNavigate }) => {
         type="file"
         id="session-board-hero-upload-input"
         className="hidden"
-        accept=".slr-review,.slr,.json,application/json"
+        accept=".slr-review,.slr,.json,.gz,.zip,application/json,application/zip"
         onChange={(e) => e.target.files?.[0] && processAndImportFile(e.target.files[0])}
       />
 
@@ -208,6 +213,11 @@ const Dashboard = ({ onNavigate }) => {
       <ExportSessionModal
         isOpen={showExportModal}
         isExportingV2={isExportingV2}
+        hasEmbeddedPdfs={exportSessionHasPdfs}
+        stripPdfsOnExport={stripPdfsOnExport}
+        onStripPdfsChange={setStripPdfsOnExport}
+        compressOnExport={compressOnExport}
+        onCompressChange={setCompressOnExport}
         reviewerNameInput={reviewerNameInput}
         onReviewerNameChange={setReviewerNameInput}
         onClose={() => setShowExportModal(false)}
@@ -218,7 +228,7 @@ const Dashboard = ({ onNavigate }) => {
         type="file"
         id="update-slr-input"
         className="hidden"
-        accept=".slr-review,.slr,.json,application/json"
+        accept=".slr-review,.slr,.json,.gz,.zip,application/json,application/zip"
         onChange={handleUpdateSlrFileChange}
       />
     </div>

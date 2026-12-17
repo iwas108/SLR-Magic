@@ -91,7 +91,14 @@ export function NewRunDrawer(props: NewRunDrawerProps): React.ReactElement {
               <input id="run-model-input" type="text" value={form.modelId} onChange={(e) => form.setModelId(e.target.value)} className={themeTokens.classes.input} />
             ) : (
               <select id="run-model-input" value={form.modelId} onChange={(e) => form.setModelId(e.target.value)} className={themeTokens.classes.input}>
-                {pricing.map((p) => <option key={p.modelId} value={p.modelId}>{p.modelId}</option>)}
+                {Array.from(
+                  new Set([
+                    ...(form.modelId ? [form.modelId] : []),
+                    ...pricing.map((p) => p.modelId),
+                  ])
+                ).map((mId) => (
+                  <option key={mId} value={mId}>{mId}</option>
+                ))}
               </select>
             )}
           </div>

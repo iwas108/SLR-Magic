@@ -94,6 +94,8 @@ export function ModelsSettingsPanel(): React.ReactElement {
               const apiModel = m.apiModels.find((a) => a.modelId === mId);
               const modelPrices = m.prices.filter((p) => p.modelId === mId);
               const stdPrices = modelPrices.filter((p) => p.tier === 'standard');
+              const flexPrices = modelPrices.filter((p) => p.tier === 'flex');
+              const batchPrices = modelPrices.filter((p) => p.tier === 'batch');
               const isUnlisted = m.apiModels.length > 0 && !apiModel;
               const needsData = !spec || (spec.thinkingMode === 'levels' && (!spec.allowedThinkingLevels || spec.allowedThinkingLevels.length === 0)) || modelPrices.length === 0;
 
@@ -108,9 +110,19 @@ export function ModelsSettingsPanel(): React.ReactElement {
                   </td>
                   <td className="p-2 font-mono text-xs text-[var(--text-secondary)]">{apiModel?.supportedGenerationMethods?.join(', ') || 'n/a'}</td>
                   <td className="p-2">
-                    {stdPrices.length > 0 ? stdPrices.map((p) => (
-                      <div key={p.effectiveFrom}>${p.inputUsdPerMtok} in / ${p.outputUsdPerMtok} out{p.effectiveFrom > '2026-10-21' ? ` (from ${p.effectiveFrom})` : ''}</div>
-                    )) : <span className="text-[var(--text-secondary)] italic">No pricing</span>}
+                    {stdPrices.length > 0 ? (
+                      <div className="space-y-0.5">
+                        {stdPrices.map((p) => (
+                          <div key={`std-${p.effectiveFrom}`}>Std: ${p.inputUsdPerMtok} / ${p.outputUsdPerMtok}{p.effectiveFrom > '2026-10-21' ? ` (from ${p.effectiveFrom})` : ''}</div>
+                        ))}
+                        {flexPrices[0] && (
+                          <div className="text-xs text-[var(--text-secondary)]">Flex: ${flexPrices[0].inputUsdPerMtok} / ${flexPrices[0].outputUsdPerMtok}</div>
+                        )}
+                        {batchPrices[0] && (
+                          <div className="text-xs text-[var(--text-secondary)]">Batch: ${batchPrices[0].inputUsdPerMtok} / ${batchPrices[0].outputUsdPerMtok}</div>
+                        )}
+                      </div>
+                    ) : <span className="text-[var(--text-secondary)] italic">No pricing</span>}
                   </td>
                   <td className="p-2">
                     {isUnlisted ? (

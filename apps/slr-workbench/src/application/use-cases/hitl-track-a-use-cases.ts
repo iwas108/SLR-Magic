@@ -4,6 +4,8 @@ import {
   SCHEMA_VERSION_V2,
   SignedConsensusBundleV2Schema,
   SlrReviewBundleV2Schema,
+  type DistributionScope,
+  type EmbeddedPdfEntry,
   type ProvenanceSummary,
   type SlrReviewBundleV2,
 } from '@slr-magic/contracts';
@@ -36,6 +38,8 @@ export function exportBlindedReviewBundleV2(
     readonly reviewerSlotId: string;
     readonly paperIds: readonly string[];
     readonly exportedAt?: string;
+    readonly distributionScope?: DistributionScope;
+    readonly embeddedPdfs?: readonly EmbeddedPdfEntry[];
   }
 ): Result<SlrReviewBundleV2> {
   const project = deps.projects.findById(input.projectId);
@@ -120,6 +124,8 @@ export function exportBlindedReviewBundleV2(
     reviewerSlotId: input.reviewerSlotId.trim(),
     blindedRecords,
     decisions: [],
+    ...(input.distributionScope ? { distributionScope: input.distributionScope } : {}),
+    ...(input.embeddedPdfs && input.embeddedPdfs.length > 0 ? { embeddedPdfs: [...input.embeddedPdfs] } : {}),
     exportedAt,
   };
   const bundleSha256 = computeReviewBundleSha256(basePayload);

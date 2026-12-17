@@ -16,22 +16,14 @@ export function ValidationTrackAPanel({
   protocolVersionId,
   onUpdated,
 }: Props): React.ReactElement {
-  const {
-    stage, setStage,
-    reviewerSlotId, setReviewerSlotId,
-    paperIdsInput, setPaperIdsInput,
-    busy, status, error, irr,
-    handleExportBlinded,
-    handleComputeIrr,
-    handleImportConsensus,
-  } = useTrackAPanel(projectId, protocolVersionId, onUpdated);
+  const t = useTrackAPanel(projectId, protocolVersionId, onUpdated);
 
   return (
     <Card className="p-5 space-y-3 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-sm font-semibold">Track A — Multi-Human Blinded Review (`apps/inter-rater`)</h3>
-          <p className="text-muted">Export blinded `.slr-review` v2.0 bundles, compute multi-human IRR, and import signed consensus.</p>
+          <p className="text-muted">Export blinded `.slr-review` v2.0 bundles (compressed or with internal PDFs), compute IRR, or strip PDFs for publication.</p>
         </div>
         <Badge variant="outline">H &ge; 2 Humans</Badge>
       </div>
@@ -39,8 +31,8 @@ export function ValidationTrackAPanel({
       <div className="flex flex-wrap items-center gap-2">
         <select
           aria-label="Track A Stage"
-          value={stage}
-          onChange={(e) => setStage(e.target.value as '1' | '2' | '3' | '4')}
+          value={t.stage}
+          onChange={(e) => t.setStage(e.target.value as '1' | '2' | '3' | '4')}
           className="h-7 px-2 rounded border border-default bg-surface"
         >
           <option value="1">Stage 1 (T&amp;A)</option>
@@ -50,22 +42,68 @@ export function ValidationTrackAPanel({
         </select>
         <input
           aria-label="Reviewer slot ID"
-          value={reviewerSlotId}
-          onChange={(e) => setReviewerSlotId(e.target.value)}
+          value={t.reviewerSlotId}
+          onChange={(e) => t.setReviewerSlotId(e.target.value)}
           placeholder="rev-alice"
-          className="h-7 w-32 px-2 rounded border border-default bg-surface font-mono"
+          className="h-7 w-28 px-2 rounded border border-default bg-surface font-mono"
         />
+        {t.samplePools.length > 0 && (
+          <select
+            aria-label="Sample pool"
+            value={t.selectedSampleId}
+            onChange={(e) => t.setSelectedSampleId(e.target.value)}
+            className="h-7 px-2 rounded border border-default bg-surface max-w-60"
+          >
+            <option value="">All records / manual IDs</option>
+            {t.samplePools.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.stage} · {s.sampleType} (n={s.targetSize})
+              </option>
+            ))}
+          </select>
+        )}
         <input
           aria-label="Optional paper IDs"
-          value={paperIdsInput}
-          onChange={(e) => setPaperIdsInput(e.target.value)}
-          placeholder="Paper IDs (blank = all)"
-          className="h-7 w-56 px-2 rounded border border-default bg-surface font-mono"
+          value={t.paperIdsInput}
+          onChange={(e) => t.setPaperIdsInput(e.target.value)}
+          placeholder="Paper IDs (blank = pool/all)"
+          className="h-7 w-48 px-2 rounded border border-default bg-surface font-mono"
         />
-        <Button size="sm" disabled={busy || !protocolVersionId} onClick={() => void handleExportBlinded()}>
+        <label className="flex items-center gap-1 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={t.compress}
+            disabled={t.embedPdfs}
+            onChange={(e) => t.setCompress(e.target.checked)}
+          />
+          <span>Compress</span>
+        </label>
+        <label className="flex items-center gap-1 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={t.embedPdfs}
+            onChange={(e) => t.setEmbedPdfs(e.target.checked)}
+          />
+          <span>Embed PDFs (Internal Only)</span>
+        </label>
+        <Button size="sm" disabled={t.busy || !protocolVersionId || Boolean(t.estimate?.exceedsHardCap)} onClick={() => void t.handleExportBlinded()}>
           Export Blinded .slr-review
         </Button>
       </div>
+
+      {t.embedPdfs && (
+        <div className="p-2.5 rounded border border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300 flex flex-wrap items-center justify-between gap-2">
+          <span>
+            <strong>Internal sharing only:</strong> Embedded PDFs must be stripped before public or supplementary publication.
+          </span>
+          {t.estimate && (
+            <span className="font-mono font-semibold">
+              {t.estimate.pdfCount}/{t.estimate.recordCount} PDFs · {(t.estimate.totalPdfBytes / (1024 * 1024)).toFixed(1)} MB
+              {t.estimate.exceedsHardCap ? ' (exceeds 1.5 GB browser cap)' : ''}
+            </span>
+          )}
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-3 pt-1">
         <label className="inline-flex items-center px-3 py-1.5 rounded border border-default cursor-pointer hover:bg-subtle">
@@ -73,9 +111,9 @@ export function ValidationTrackAPanel({
           <input
             type="file"
             multiple
-            accept=".json,.slr-review"
+            accept=".json,.slr-review,.gz,.zip"
             className="hidden"
-            onChange={(e) => void handleComputeIrr(e.target.files)}
+            onChange={(e) => void t.handleComputeIrr(e.target.files)}
           />
         </label>
         <label className="inline-flex items-center px-3 py-1.5 rounded border border-default cursor-pointer hover:bg-subtle">
@@ -84,23 +122,32 @@ export function ValidationTrackAPanel({
             type="file"
             accept=".json,.slr-review-consensus"
             className="hidden"
-            onChange={(e) => void handleImportConsensus(e.target.files?.[0] ?? null)}
+            onChange={(e) => void t.handleImportConsensus(e.target.files?.[0] ?? null)}
+          />
+        </label>
+        <label className="inline-flex items-center px-3 py-1.5 rounded border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 cursor-pointer hover:bg-emerald-500/10">
+          Strip PDFs for Publication (.slr-review)
+          <input
+            type="file"
+            accept=".slr-review,.slr-viewer,.slr-archive,.json,.gz,.zip"
+            className="hidden"
+            onChange={(e) => void t.handleStripPdfsForPublication(e.target.files?.[0] ?? null)}
           />
         </label>
       </div>
 
-      {irr && (
+      {t.irr && (
         <div className="flex flex-wrap gap-2 pt-1 font-mono">
-          <Badge variant="outline">Agreement: {(irr.percentAgreement * 100).toFixed(1)}%</Badge>
-          <Badge variant="outline">Cohen&apos;s &kappa;: {irr.cohensKappa ?? 'n/a'}</Badge>
-          <Badge variant="outline">Fleiss&apos; &kappa;: {irr.fleissKappa ?? 'n/a'}</Badge>
-          <Badge variant="outline">Krippendorff&apos;s &alpha;: {irr.krippendorffAlpha ?? 'n/a'}</Badge>
-          <Badge variant="outline">Disagreements: {irr.disagreementPaperIds.length}</Badge>
+          <Badge variant="outline">Agreement: {(t.irr.percentAgreement * 100).toFixed(1)}%</Badge>
+          <Badge variant="outline">Cohen&apos;s &kappa;: {t.irr.cohensKappa ?? 'n/a'}</Badge>
+          <Badge variant="outline">Fleiss&apos; &kappa;: {t.irr.fleissKappa ?? 'n/a'}</Badge>
+          <Badge variant="outline">Krippendorff&apos;s &alpha;: {t.irr.krippendorffAlpha ?? 'n/a'}</Badge>
+          <Badge variant="outline">Disagreements: {t.irr.disagreementPaperIds.length}</Badge>
         </div>
       )}
 
-      {status && <p className="text-emerald-600 dark:text-emerald-400">{status}</p>}
-      {error && <p className="text-rose-600 dark:text-rose-400">{error}</p>}
+      {t.status && <p className="text-emerald-600 dark:text-emerald-400">{t.status}</p>}
+      {t.error && <p className="text-rose-600 dark:text-rose-400">{t.error}</p>}
     </Card>
   );
 }

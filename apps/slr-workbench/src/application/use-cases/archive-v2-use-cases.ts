@@ -110,6 +110,7 @@ export function importSlrArchiveV2(
   readonly importedRecords: number;
   readonly importedProtocols: number;
   readonly importedDecisions: number;
+  readonly recordIdMap: Readonly<Record<string, string>>;
 }> {
   const parsed = SlrArchiveV2Schema.safeParse(rawPayload);
   if (!parsed.success) {
@@ -216,5 +217,6 @@ export function importSlrArchiveV2(
     importedRecords,
     importedProtocols,
     importedDecisions,
+    recordIdMap: Object.fromEntries(recordIdMap),
   });
 }

@@ -1,5 +1,7 @@
-import { gzipSync } from 'fflate';
+import { gzipSync, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
+import { stripEmbeddedPdfFields } from '@slr-magic/contracts';
+import { sha256Bytes } from '@/domain/shared/sha256';
 import {
   importSnapshotFromBytes,
   importSnapshotFromText,
@@ -73,5 +75,66 @@ describe('SLR-Viewer v2.0 unified IDE mirror', () => {
     const stats = (db.coding.workbench as { stats: { totalRecords: number; codedCount: number } }).stats;
     expect(stats.totalRecords).toBe(36);
     expect(stats.codedCount).toBe(30);
+  });
+
+  it('unpacks ZIP .slr-viewer with embedded PDFs, rejects tampered SHA-256, and strips for publication', async () => {
+    const sample = buildSampleSnapshotV2();
+    const pdfBytes = new TextEncoder().encode('%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF\n');
+    const pdfSha = sha256Bytes(pdfBytes);
+    const paperId = sample.records[0]!.id;
+    const stamped = {
+      ...sample,
+      distributionScope: 'INTERNAL_ONLY_CONTAINS_PDFS' as const,
+      embeddedPdfs: [
+        {
+          paperId,
+          entryPath: `pdfs/${paperId}.pdf`,
+          fileName: 'paper1.pdf',
+          sha256: pdfSha,
+          sizeBytes: pdfBytes.byteLength,
+        },
+      ],
+    };
+    const payloadBytes = new TextEncoder().encode(JSON.stringify(stamped));
+    const manifest = {
+      schemaVersion: '2.0.0',
+      containerVersion: '1.0.0',
+      format: 'slr-viewer',
+      distributionScope: 'INTERNAL_ONLY_CONTAINS_PDFS',
+      payloadFile: 'payload.json',
+      payloadSha256: sha256Bytes(payloadBytes),
+      pdfCount: 1,
+      totalPdfBytes: pdfBytes.byteLength,
+      pdfs: stamped.embeddedPdfs,
+      createdAt: '2026-12-17T08:00:00.000Z',
+    };
+    const zipBytes = zipSync({
+      'manifest.json': new TextEncoder().encode(JSON.stringify(manifest)),
+      'payload.json': payloadBytes,
+      [`pdfs/${paperId}.pdf`]: pdfBytes,
+    });
+
+    const okRes = await importSnapshotFromBytes(zipBytes);
+    expect(okRes.ok).toBe(true);
+    if (okRes.ok) {
+      expect(okRes.embeddedPdfs).toHaveLength(1);
+      expect(okRes.embeddedPdfs?.[0]?.paperId).toBe(paperId);
+      const clean = stripEmbeddedPdfFields(okRes.snapshot as unknown as Record<string, unknown>);
+      const gzClean = gzipSync(new TextEncoder().encode(JSON.stringify(clean)));
+      const reimported = await importSnapshotFromBytes(gzClean);
+      expect(reimported.ok).toBe(true);
+      if (reimported.ok) {
+        expect(reimported.snapshot.distributionScope).toBe('PUBLICATION_SAFE');
+        expect(reimported.snapshot.embeddedPdfs).toBeUndefined();
+      }
+    }
+
+    const tamperedZip = zipSync({
+      'manifest.json': new TextEncoder().encode(JSON.stringify(manifest)),
+      'payload.json': payloadBytes,
+      [`pdfs/${paperId}.pdf`]: new TextEncoder().encode('%PDF-1.4\nTAMPERED\n%%EOF\n'),
+    });
+    const badRes = await importSnapshotFromBytes(tamperedZip);
+    expect(badRes.ok).toBe(false);
   });
 });

@@ -11,6 +11,7 @@ export function ReviewPaperPane({
   ecRules,
   qaRules,
   activePaper,
+  activePaperPdf,
   isEvaluationOpen,
   onOpenEvaluation,
 }) {
@@ -65,6 +66,8 @@ export function ReviewPaperPane({
                 key={activePaper.Paper_ID}
                 url={activePaper.standard_metadata?.PDF_Link}
                 base64={activePaper.standard_metadata?.PDF_Base64}
+                bytes={activePaperPdf?.bytes}
+                embeddedName={activePaperPdf?.fileName}
               />
             </div>
           )}

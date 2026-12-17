@@ -31,7 +31,9 @@ export type ReadOnlyAllowedScreen = (typeof READONLY_ALLOWED_SCREENS)[number];
 export interface WorkbenchModeContextValue {
   readonly mode: 'live' | 'readonly';
   readonly isReadOnly: boolean;
+  readonly hasEmbeddedPdfs?: boolean;
   readonly archiveMeta: WorkbenchArchiveMeta | null;
+  readonly archiveMetaLoaded?: boolean;
   readonly activeScreen?: string;
   readonly brandLabel?: string;
   readonly onSwitchSnapshot?: () => void;
@@ -144,6 +146,7 @@ export async function workbenchDownload(url: string, fallbackFilename = 'export.
 
 export function WorkbenchModeProvider({
   mode,
+  hasEmbeddedPdfs = false,
   archiveMeta,
   activeScreen,
   brandLabel,
@@ -153,6 +156,7 @@ export function WorkbenchModeProvider({
   children,
 }: {
   readonly mode: 'live' | 'readonly';
+  readonly hasEmbeddedPdfs?: boolean;
   readonly archiveMeta: WorkbenchArchiveMeta | null;
   readonly activeScreen?: string;
   readonly brandLabel?: string;
@@ -166,6 +170,7 @@ export function WorkbenchModeProvider({
       value={{
         mode,
         isReadOnly: mode === 'readonly',
+        hasEmbeddedPdfs,
         archiveMeta,
         activeScreen,
         brandLabel,

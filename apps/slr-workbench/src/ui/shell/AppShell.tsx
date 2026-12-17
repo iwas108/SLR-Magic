@@ -29,7 +29,7 @@ export function AppShell({
   onDataRestored,
   children,
 }: AppShellProps): React.ReactElement {
-  const { isReadOnly, archiveMeta, brandLabel, onSwitchSnapshot, onExportSnapshot } = useWorkbenchMode();
+  const { isReadOnly, hasEmbeddedPdfs, archiveMeta, brandLabel, onSwitchSnapshot, onExportSnapshot } = useWorkbenchMode();
   const [navCollapsed, setNavCollapsed] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [archiveIntegrityOpen, setArchiveIntegrityOpen] = useState(false);
@@ -67,6 +67,7 @@ export function AppShell({
         activeProtocolStatus={activeProtocolStatus}
         systemStatus={systemStatus}
         isReadOnly={isReadOnly}
+        hasEmbeddedPdfs={hasEmbeddedPdfs}
         brandLabel={brandLabel}
         onOpenArchiveIntegrity={() => setArchiveIntegrityOpen(true)}
         onOpenLocalPdfLibrary={isReadOnly ? () => setLocalPdfLibraryOpen(true) : undefined}

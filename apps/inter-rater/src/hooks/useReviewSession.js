@@ -17,6 +17,7 @@ export function useReviewSession(sessionId, onNavigate) {
   const [activeLeftTab, setActiveLeftTab] = useState('abstract');
   const [isEvaluationOpen, setIsEvaluationOpen] = useState(true);
   const [isAutofillOpen, setIsAutofillOpen] = useState(false);
+  const [activePaperPdf, setActivePaperPdf] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -27,15 +28,34 @@ export function useReviewSession(sessionId, onNavigate) {
       const pList = await StorageService.getPapersForSession(sessionId);
       if (!active) return;
       setPapers(pList);
-      setCurrentIndex(s.currentIndex || 0);
+      const idx = s.currentIndex || 0;
+      setCurrentIndex(idx);
       const isV2 = s.metadata?.format === 'slr-review';
       const stage = Number(s.metadata?.stage || 1);
-      const activeMeta = pList[s.currentIndex || 0]?.standard_metadata;
-      const hasPdf = activeMeta?.PDF_Link || activeMeta?.PDF_Base64;
+      const activePaperItem = pList[idx];
+      const activeMeta = activePaperItem?.standard_metadata;
+      const blobEntry = activePaperItem
+        ? await StorageService.getPaperPdfBlob(sessionId, activePaperItem.Paper_ID)
+        : null;
+      if (!active) return;
+      setActivePaperPdf(blobEntry);
+      const hasPdf = activeMeta?.PDF_Link || activeMeta?.PDF_Base64 || Boolean(blobEntry?.bytes);
       setActiveLeftTab((isV2 && stage >= 2 && hasPdf) || (!isV2 && s.poolType !== 'CAL_Pool_A' && hasPdf) ? 'pdf' : 'abstract');
     });
     return () => { active = false; };
   }, [sessionId, onNavigate]);
+
+  useEffect(() => {
+    let active = true;
+    const p = papers[currentIndex];
+    if (!p || !sessionId) {
+      return () => { active = false; };
+    }
+    StorageService.getPaperPdfBlob(sessionId, p.Paper_ID)
+      .then((entry) => { if (active) setActivePaperPdf(entry || null); })
+      .catch(() => { if (active) setActivePaperPdf(null); });
+    return () => { active = false; };
+  }, [sessionId, papers, currentIndex]);
 
   const persistAppraisalPatch = useCallback(async (updates) => {
     if (papers.length === 0) return;
@@ -149,6 +169,10 @@ export function useReviewSession(sessionId, onNavigate) {
   const isPoolA = session?.poolType === 'CAL_Pool_A' || session?.poolType === 'pool_a';
   const isPoolC = session?.poolType === 'CAL_Pool_C' || session?.poolType === 'pool_c' || session?.poolType === 'QC_Batch';
   const activePaper = papers[currentIndex];
+  const resolvedActivePaperPdf =
+    activePaperPdf && activePaper && activePaperPdf.paperId === activePaper.Paper_ID
+      ? activePaperPdf
+      : null;
   const isValid = checkPaperValidity(activePaper, session);
 
   useReviewShortcuts({
@@ -160,7 +184,7 @@ export function useReviewSession(sessionId, onNavigate) {
   });
 
   return {
-    session, papers, currentIndex, activePaper, isV2, stage, stageMeta, protocol, isPoolA, isPoolC, isValid,
+    session, papers, currentIndex, activePaper, activePaperPdf: resolvedActivePaperPdf, isV2, stage, stageMeta, protocol, isPoolA, isPoolC, isValid,
     isCookbookOpen, setIsCookbookOpen, saveStatus, activeLeftTab, setActiveLeftTab,
     isEvaluationOpen, setIsEvaluationOpen, isAutofillOpen, setIsAutofillOpen,
     handleInputChange, handleDynamicChange, handleNestedDynamicChange, handleExtractedChange,

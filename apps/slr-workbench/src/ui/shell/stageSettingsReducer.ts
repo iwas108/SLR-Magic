@@ -142,7 +142,16 @@ export function stageSettingsReducer(
         editTier: found.provider !== 'GEMINI' ? 'standard' : state.editTier,
       };
     }
-    case 'SET_FIELD':
+    case 'SET_FIELD': {
+      if (action.field === 'editTier' && action.value === 'batch') {
+        return {
+          ...state,
+          editTier: 'batch',
+          editStream: false,
+          editTokens: Math.min(state.editTokens || 32768, 32768),
+        };
+      }
       return { ...state, [action.field]: action.value };
+    }
   }
 }

@@ -3,6 +3,7 @@ import type { SlrViewerSnapshotV2 } from '@slr-magic/contracts';
 import {
   SNAPSHOT_FILE_PATTERN,
   importSnapshotFromFile,
+  type EmbeddedViewerPdf,
   type SnapshotRejection,
 } from '@viewer/lib/v2/importSnapshotV2';
 import { buildSampleSnapshotV2 } from '@viewer/lib/v2/sampleSnapshotV2';
@@ -11,7 +12,7 @@ import type { RecentSnapshotMeta } from '@viewer/lib/v2/snapshotStoreV2';
 interface DropzoneV2Props {
   recent: RecentSnapshotMeta[];
   initialRejection?: SnapshotRejection | null;
-  onLoadSnapshot: (snapshot: SlrViewerSnapshotV2) => void;
+  onLoadSnapshot: (snapshot: SlrViewerSnapshotV2, embeddedPdfs?: EmbeddedViewerPdf[]) => void;
   onSelectRecent: (id: string) => void;
   onDeleteRecent: (id: string) => void;
 }
@@ -44,7 +45,7 @@ export function DropzoneV2({
       setRejection(res.error);
       return;
     }
-    onLoadSnapshot(res.snapshot);
+    onLoadSnapshot(res.snapshot, res.embeddedPdfs);
   }
 
   return (
@@ -82,7 +83,7 @@ export function DropzoneV2({
           <input
             ref={inputRef}
             type="file"
-            accept=".slr-viewer,.json,.gz"
+            accept=".slr-viewer,.json,.gz,.zip"
             className="hidden"
             onChange={(e) => void handleFile(e.target.files?.[0])}
           />

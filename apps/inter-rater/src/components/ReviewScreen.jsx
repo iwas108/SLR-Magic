@@ -13,6 +13,7 @@ const ReviewScreen = ({ sessionId, onNavigate, theme, onThemeChange }) => {
     papers,
     currentIndex,
     activePaper,
+    activePaperPdf,
     isV2,
     stage,
     stageMeta,
@@ -102,6 +103,7 @@ const ReviewScreen = ({ sessionId, onNavigate, theme, onThemeChange }) => {
             ecRules={ecRules}
             qaRules={qaRules}
             activePaper={activePaper}
+            activePaperPdf={activePaperPdf}
             isEvaluationOpen={isEvaluationOpen}
             onOpenEvaluation={() => setIsEvaluationOpen(true)}
           />

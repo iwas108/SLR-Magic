@@ -35,6 +35,11 @@ export function ReviewTopBar({
                   Track A Blinded · Slot: {session.metadata.reviewerSlotId} · Zero AI Outputs
                 </span>
               )}
+              {session.metadata?.hasEmbeddedPdfs && (
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 font-semibold">
+                  Internal (Embedded PDFs — Strip Before Publishing)
+                </span>
+              )}
             </div>
           </div>
         </div>

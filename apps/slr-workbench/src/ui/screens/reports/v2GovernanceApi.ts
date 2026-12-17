@@ -5,8 +5,16 @@ export interface ProvenanceCounts {
   readonly pendingCount: number;
 }
 
-export function downloadJson(data: unknown, fileName: string): void {
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+export interface PdfEstimateDto {
+  readonly recordCount: number;
+  readonly pdfCount: number;
+  readonly missingPdfCount: number;
+  readonly totalPdfBytes: number;
+  readonly exceedsWarnBytes: boolean;
+  readonly exceedsHardCap: boolean;
+}
+
+function triggerBlobDownload(blob: Blob, fileName: string): void {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -15,17 +23,34 @@ export function downloadJson(data: unknown, fileName: string): void {
   URL.revokeObjectURL(url);
 }
 
+export async function fetchPdfPackagingEstimate(params: {
+  projectId: string;
+  protocolVersionId?: string | null;
+  embedPdfs: 'none' | 'included';
+}): Promise<PdfEstimateDto | null> {
+  if (params.embedPdfs === 'none') return null;
+  const qs = params.protocolVersionId
+    ? `protocolVersionId=${encodeURIComponent(params.protocolVersionId)}&stage=4&embedPdfs=included&estimate=1`
+    : 'embedPdfs=included&estimate=1';
+  const endpoint = params.protocolVersionId ? 'viewer-snapshot-v2' : 'archive-v2';
+  const res = await fetch(`/api/projects/${encodeURIComponent(params.projectId)}/${endpoint}?${qs}`);
+  if (!res.ok) return null;
+  return (await res.json()) as PdfEstimateDto;
+}
+
 export async function exportViewerSnapshotV2(params: {
   projectId: string;
   protocolVersionId: string;
   stage: '1' | '2' | '3' | '4';
   compress: boolean;
+  embedPdfs: 'none' | 'included';
   variant: 'full' | 'light';
 }): Promise<string> {
   const qs = new URLSearchParams({
     protocolVersionId: params.protocolVersionId,
     stage: params.stage,
     compress: params.compress ? '1' : '0',
+    embedPdfs: params.embedPdfs,
     variant: params.variant,
   });
   const res = await fetch(
@@ -35,38 +60,87 @@ export async function exportViewerSnapshotV2(params: {
     const errBody = (await res.json().catch(() => ({}))) as { error?: string };
     throw new Error(errBody.error ?? `Export failed (${res.status})`);
   }
-  if (params.compress) {
-    const blob = await res.blob();
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${params.projectId}.slr-viewer`;
-    link.click();
-    URL.revokeObjectURL(url);
-    return 'Exported compressed .slr-viewer v2.0 snapshot.';
+  const blob = await res.blob();
+  const isBinary = params.compress || params.embedPdfs === 'included';
+  const fileName = isBinary ? `${params.projectId}.slr-viewer` : `${params.projectId}.slr-viewer.json`;
+  triggerBlobDownload(blob, fileName);
+  const pdfCount = Number(res.headers.get('x-slr-pdf-count') ?? '0') || 0;
+  const mb = (blob.size / (1024 * 1024)).toFixed(2);
+  if (pdfCount > 0) {
+    return `Exported INTERNAL .slr-viewer v2.0 (${pdfCount} embedded PDFs, ${mb} MB). Strip PDFs before publishing.`;
   }
-  const body = (await res.json()) as { error?: string };
-  downloadJson(body, `${params.projectId}.slr-viewer.json`);
-  return 'Exported .slr-viewer.json v2.0 snapshot.';
+  return `Exported ${params.compress ? 'compressed ' : ''}.slr-viewer v2.0 snapshot (${mb} MB).`;
 }
 
-export async function exportArchiveV2(projectId: string): Promise<void> {
-  const res = await fetch(`/api/projects/${encodeURIComponent(projectId)}/archive-v2`);
-  const body = (await res.json()) as { error?: string };
-  if (!res.ok) throw new Error(body.error ?? `Archive export failed (${res.status})`);
-  downloadJson(body, `${projectId}.slr-archive.json`);
+export async function exportArchiveV2(params: {
+  projectId: string;
+  compress: boolean;
+  embedPdfs: 'none' | 'included';
+}): Promise<string> {
+  const qs = new URLSearchParams({
+    compress: params.compress ? '1' : '0',
+    embedPdfs: params.embedPdfs,
+  });
+  const res = await fetch(`/api/projects/${encodeURIComponent(params.projectId)}/archive-v2?${qs.toString()}`);
+  if (!res.ok) {
+    const errBody = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(errBody.error ?? `Archive export failed (${res.status})`);
+  }
+  const blob = await res.blob();
+  const isBinary = params.compress || params.embedPdfs === 'included';
+  triggerBlobDownload(blob, isBinary ? `${params.projectId}.slr-archive` : `${params.projectId}.slr-archive.json`);
+  const pdfCount = Number(res.headers.get('x-slr-pdf-count') ?? '0') || 0;
+  const mb = (blob.size / (1024 * 1024)).toFixed(2);
+  if (pdfCount > 0) {
+    return `Exported INTERNAL .slr-archive v2.0 (${pdfCount} embedded PDFs, ${mb} MB).`;
+  }
+  return `Exported ${params.compress ? 'compressed ' : ''}.slr-archive v2.0 bundle (${mb} MB).`;
 }
 
-export async function importArchiveV2(projectId: string, file: File): Promise<{ projectId?: string; importedRecords?: number }> {
-  const parsed = JSON.parse(await file.text()) as unknown;
+export async function importArchiveV2(
+  projectId: string,
+  file: File
+): Promise<{ projectId?: string; importedRecords?: number; importedPdfs?: number }> {
   const res = await fetch(`/api/projects/${encodeURIComponent(projectId)}/archive-v2`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(parsed),
+    headers: { 'content-type': 'application/octet-stream' },
+    body: await file.arrayBuffer(),
   });
-  const body = (await res.json()) as { error?: string; projectId?: string; importedRecords?: number };
+  const body = (await res.json()) as {
+    error?: string;
+    projectId?: string;
+    importedRecords?: number;
+    importedPdfs?: number;
+  };
   if (!res.ok) throw new Error(body.error ?? `Archive import failed (${res.status})`);
   return body;
+}
+
+export async function stripPdfsViaApi(
+  projectId: string,
+  file: File
+): Promise<{ fileName: string; strippedPdfCount: number; originalBytes: number; sanitizedBytes: number }> {
+  const fd = new FormData();
+  fd.set('file', file);
+  const res = await fetch(`/api/projects/${encodeURIComponent(projectId)}/portability/strip-pdfs`, {
+    method: 'POST',
+    body: fd,
+  });
+  if (!res.ok) {
+    const errBody = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(errBody.error ?? `Strip PDFs failed (${res.status})`);
+  }
+  const blob = await res.blob();
+  const disp = res.headers.get('content-disposition') ?? '';
+  const match = /filename="?([^";\n]+)"?/i.exec(disp);
+  const fileName = match?.[1] ?? `publication_${file.name}`;
+  triggerBlobDownload(blob, fileName);
+  return {
+    fileName,
+    strippedPdfCount: Number(res.headers.get('x-slr-stripped-pdf-count') ?? '0') || 0,
+    originalBytes: Number(res.headers.get('x-slr-original-bytes') ?? file.size) || file.size,
+    sanitizedBytes: Number(res.headers.get('x-slr-sanitized-bytes') ?? blob.size) || blob.size,
+  };
 }
 
 export async function saveProjectHostingConfig(

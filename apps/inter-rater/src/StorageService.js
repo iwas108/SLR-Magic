@@ -136,12 +136,51 @@ export const StorageService = {
     withDbFallback(
       async (database) => {
         const id = parseInt(sessionId, 10);
-        await database.transaction('rw', [database.sessions, database.papers], async () => {
+        await database.transaction('rw', [database.sessions, database.papers, database.pdfBlobs], async () => {
           await database.sessions.delete(id);
           await database.papers.where({ sessionId: id }).delete();
+          await database.pdfBlobs.where({ sessionId: id }).delete();
         });
       },
       () => memoryStore.deleteSession(sessionId)
+    ),
+
+  saveSessionPdfBlobs: (sessionId, pdfsMap) =>
+    withDbFallback(
+      async (database) => {
+        const sId = parseInt(sessionId, 10);
+        if (!pdfsMap || pdfsMap.size === 0) return;
+        const rows = Array.from(pdfsMap.entries()).map(([paperId, entry]) => ({
+          paperId,
+          sessionId: sId,
+          fileName: entry.fileName,
+          sha256: entry.sha256,
+          bytes: entry.bytes,
+        }));
+        await database.pdfBlobs.bulkPut(rows);
+      },
+      () => memoryStore.saveSessionPdfBlobs(sessionId, pdfsMap)
+    ),
+
+  getPaperPdfBlob: (sessionId, paperId) =>
+    withDbFallback(
+      async (database) => {
+        const sId = parseInt(sessionId, 10);
+        return (await database.pdfBlobs.get([paperId, sId])) || null;
+      },
+      () => memoryStore.getPaperPdfBlob(sessionId, paperId)
+    ),
+
+  getSessionPdfBlobs: (sessionId) =>
+    withDbFallback(
+      async (database) => {
+        const sId = parseInt(sessionId, 10);
+        const rows = await database.pdfBlobs.where({ sessionId: sId }).toArray();
+        const map = new Map();
+        for (const r of rows) map.set(r.paperId, r);
+        return map;
+      },
+      () => memoryStore.getSessionPdfBlobs(sessionId)
     ),
 
   updateSessionData: (sessionId, newMetadata, newPapersArray) =>

@@ -1,6 +1,13 @@
-import { gunzipSync } from 'fflate';
-import type { SlrViewerSnapshotV2 } from '@slr-magic/contracts';
-import { SlrViewerSnapshotV2Schema } from '@slr-magic/contracts';
+import { gunzipSync, unzipSync } from 'fflate';
+import {
+  isGzipMagicBytes,
+  isPdfMagicBytes,
+  isZipMagicBytes,
+  SlrContainerManifestV2Schema,
+  SlrViewerSnapshotV2Schema,
+  type SlrViewerSnapshotV2,
+} from '@slr-magic/contracts';
+import { sha256Bytes } from '@/domain/shared/sha256';
 
 export interface SnapshotRejection {
   title: string;
@@ -8,12 +15,33 @@ export interface SnapshotRejection {
   details: string[];
 }
 
+export interface EmbeddedViewerPdf {
+  readonly paperId: string;
+  readonly fileName: string;
+  readonly sha256: string;
+  readonly bytes: Uint8Array;
+}
+
 export type SnapshotImportResult =
-  | { ok: true; snapshot: SlrViewerSnapshotV2 }
+  | { ok: true; snapshot: SlrViewerSnapshotV2; embeddedPdfs?: EmbeddedViewerPdf[] }
   | { ok: false; error: SnapshotRejection };
 
 const CLEAN_BREAK_NOTE =
-  'SLR-Magic v2.0 is a clean break: this viewer only opens .slr-viewer v2.0 snapshots (gzip or JSON, schemaVersion "2.0.0") exported from SLR Workbench v2.0. Legacy v1.x snapshots are not supported.';
+  'SLR-Magic v2.0 is a clean break: this viewer only opens .slr-viewer v2.0 snapshots (ZIP, gzip, or JSON, schemaVersion "2.0.0") exported from SLR Workbench v2.0. Legacy v1.x snapshots are not supported.';
+
+async function digestSha256Hex(bytes: Uint8Array): Promise<string> {
+  if (typeof globalThis !== 'undefined' && globalThis.crypto?.subtle?.digest) {
+    try {
+      const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes.slice().buffer);
+      return Array.from(new Uint8Array(digest))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
+    } catch {
+      // Fallback to pure-TS SHA-256 on restricted file:// origins
+    }
+  }
+  return sha256Bytes(bytes);
+}
 
 function describeFound(raw: unknown): string {
   if (!raw || typeof raw !== 'object') return 'The file is not a JSON object.';
@@ -55,10 +83,67 @@ export async function importSnapshotFromText(text: string): Promise<SnapshotImpo
   return importSnapshotFromUnknown(raw);
 }
 
+async function importSnapshotFromZipBytes(bytes: Uint8Array): Promise<SnapshotImportResult> {
+  const entries = unzipSync(bytes);
+  const manifestBytes = entries['manifest.json'];
+  const payloadBytes = entries['payload.json'];
+  if (!manifestBytes || !payloadBytes) {
+    return {
+      ok: false,
+      error: {
+        title: 'Invalid .slr-viewer ZIP container',
+        message: CLEAN_BREAK_NOTE,
+        details: ['Missing manifest.json or payload.json inside ZIP archive.'],
+      },
+    };
+  }
+  const manifest = SlrContainerManifestV2Schema.parse(
+    JSON.parse(new TextDecoder('utf-8').decode(manifestBytes))
+  );
+  const actualPayloadSha = await digestSha256Hex(payloadBytes);
+  if (actualPayloadSha !== manifest.payloadSha256) {
+    return {
+      ok: false,
+      error: {
+        title: 'Snapshot SHA-256 verification failed',
+        message: 'The payload.json inside this .slr-viewer ZIP does not match its manifest digest.',
+        details: [`Expected ${manifest.payloadSha256}, got ${actualPayloadSha}`],
+      },
+    };
+  }
+  const text = new TextDecoder('utf-8').decode(payloadBytes);
+  const parsed = await importSnapshotFromText(text);
+  if (!parsed.ok) return parsed;
+
+  const embeddedPdfs: EmbeddedViewerPdf[] = [];
+  for (const meta of manifest.pdfs) {
+    const pdfBytes = entries[meta.entryPath];
+    if (!pdfBytes) {
+      throw new Error(`Missing embedded PDF entry: ${meta.entryPath}`);
+    }
+    if (!isPdfMagicBytes(pdfBytes)) {
+      throw new Error(`Corrupted PDF header in ${meta.entryPath}`);
+    }
+    const actualSha = await digestSha256Hex(pdfBytes);
+    if (actualSha !== meta.sha256) {
+      throw new Error(`SHA-256 mismatch for embedded PDF ${meta.fileName} (${meta.paperId}).`);
+    }
+    embeddedPdfs.push({
+      paperId: meta.paperId,
+      fileName: meta.fileName,
+      sha256: actualSha,
+      bytes: pdfBytes,
+    });
+  }
+  return { ok: true, snapshot: parsed.snapshot, embeddedPdfs };
+}
+
 export async function importSnapshotFromBytes(bytes: Uint8Array): Promise<SnapshotImportResult> {
   try {
-    const isGzip = bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b;
-    const textBytes = isGzip ? gunzipSync(bytes) : bytes;
+    if (isZipMagicBytes(bytes)) {
+      return await importSnapshotFromZipBytes(bytes);
+    }
+    const textBytes = isGzipMagicBytes(bytes) ? gunzipSync(bytes) : bytes;
     const text = new TextDecoder('utf-8').decode(textBytes);
     return await importSnapshotFromText(text);
   } catch (e) {
@@ -78,4 +163,4 @@ export async function importSnapshotFromFile(file: File): Promise<SnapshotImport
   return importSnapshotFromBytes(buf);
 }
 
-export const SNAPSHOT_FILE_PATTERN = /\.(slr-viewer|json|gz)$/i;
+export const SNAPSHOT_FILE_PATTERN = /\.(slr-viewer|json|gz|zip)$/i;

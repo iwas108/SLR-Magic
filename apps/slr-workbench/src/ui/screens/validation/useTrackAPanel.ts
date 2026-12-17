@@ -1,17 +1,16 @@
 'use client';
 
-import { useState } from 'react';
-import { fetchIdentificationPaperIds, postTrackAAction, type TrackAIrrResult } from './trackAApi';
-
-function triggerJsonDownload(payload: unknown, fileName: string): void {
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = fileName;
-  a.click();
-  URL.revokeObjectURL(url);
-}
+import { useEffect, useState } from 'react';
+import {
+  fetchTrackASamplePools,
+  postTrackAAction,
+  postTrackABinaryExport,
+  postTrackAMultipartIrr,
+  stripPdfsFromBundleFile,
+  type TrackABundleEstimate,
+  type TrackAIrrResult,
+  type TrackASamplePoolOption,
+} from './trackAApi';
 
 export function useTrackAPanel(
   projectId: string,
@@ -20,17 +19,47 @@ export function useTrackAPanel(
 ) {
   const [stage, setStage] = useState<'1' | '2' | '3' | '4'>('1');
   const [reviewerSlotId, setReviewerSlotId] = useState('rev-alice');
+  const [selectedSampleId, setSelectedSampleId] = useState('');
   const [paperIdsInput, setPaperIdsInput] = useState('');
+  const [compress, setCompress] = useState(true);
+  const [embedPdfs, setEmbedPdfs] = useState(false);
+  const [samplePools, setSamplePools] = useState<TrackASamplePoolOption[]>([]);
+  const [estimate, setEstimate] = useState<TrackABundleEstimate | null>(null);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [irr, setIrr] = useState<TrackAIrrResult | null>(null);
 
-  async function resolvePaperIds(): Promise<string[]> {
+  useEffect(() => {
+    if (!projectId) return;
+    let active = true;
+    void fetchTrackASamplePools(projectId)
+      .then((list) => { if (active) setSamplePools(list); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [projectId]);
+
+  useEffect(() => {
+    if (!projectId || !embedPdfs) {
+      setEstimate(null);
+      return;
+    }
+    let active = true;
     const manual = paperIdsInput.split(/[\s,]+/).map((s) => s.trim()).filter(Boolean);
-    if (manual.length > 0) return manual;
-    return fetchIdentificationPaperIds(projectId);
-  }
+    void postTrackAAction<TrackABundleEstimate>(
+      projectId,
+      {
+        action: 'estimate_blinded_bundle',
+        stage: Number(stage),
+        ...(selectedSampleId ? { sampleId: selectedSampleId } : {}),
+        ...(manual.length > 0 ? { paperIds: manual } : {}),
+      },
+      'Estimate failed',
+    )
+      .then((res) => { if (active) setEstimate(res); })
+      .catch(() => { if (active) setEstimate(null); });
+    return () => { active = false; };
+  }, [projectId, stage, selectedSampleId, paperIdsInput, embedPdfs]);
 
   async function handleExportBlinded(): Promise<void> {
     if (!protocolVersionId) {
@@ -41,21 +70,28 @@ export function useTrackAPanel(
     setError(null);
     setStatus(null);
     try {
-      const paperIds = await resolvePaperIds();
-      if (paperIds.length === 0) throw new Error('No records found in project to export.');
-      const body = await postTrackAAction<{ blindedRecords?: unknown[] }>(
+      const manual = paperIdsInput.split(/[\s,]+/).map((s) => s.trim()).filter(Boolean);
+      const slot = reviewerSlotId.trim() || 'rev-1';
+      const out = await postTrackABinaryExport(
         projectId,
         {
           action: 'export_blinded_bundle',
           protocolVersionId,
           stage: Number(stage),
-          reviewerSlotId: reviewerSlotId.trim() || 'rev-1',
-          paperIds,
+          reviewerSlotId: slot,
+          ...(selectedSampleId ? { sampleId: selectedSampleId } : {}),
+          ...(manual.length > 0 ? { paperIds: manual } : {}),
+          compress,
+          embedPdfs,
         },
-        'Export failed',
+        `${slot}_stage${stage}.slr-review`,
       );
-      triggerJsonDownload(body, `${reviewerSlotId.trim() || 'rev'}_stage${stage}.slr-review`);
-      setStatus(`Exported blinded Stage ${stage} .slr-review v2.0 bundle (${body.blindedRecords?.length ?? 0} records).`);
+      const mb = (out.byteLength / (1024 * 1024)).toFixed(2);
+      setStatus(
+        out.pdfCount > 0
+          ? `Exported INTERNAL .slr-review (${out.pdfCount} embedded PDFs, ${mb} MB). Strip PDFs before publishing.`
+          : `Exported ${compress ? 'compressed ' : ''}Stage ${stage} .slr-review v2.0 (${mb} MB).`,
+      );
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -72,14 +108,7 @@ export function useTrackAPanel(
     setError(null);
     setStatus(null);
     try {
-      const reviewerBundles = await Promise.all(
-        Array.from(files).map(async (f) => JSON.parse(await f.text()) as unknown),
-      );
-      const body = await postTrackAAction<TrackAIrrResult>(
-        projectId,
-        { action: 'compute_irr', protocolVersionId, stage: Number(stage), reviewerBundles },
-        'IRR check failed',
-      );
+      const body = await postTrackAMultipartIrr(projectId, protocolVersionId, Number(stage), files);
       setIrr(body);
       setStatus(`Computed Track A IRR across ${body.reviewerIds.length} reviewers (${body.evaluatedPaperCount} papers).`);
       onUpdated?.();
@@ -112,13 +141,37 @@ export function useTrackAPanel(
     }
   }
 
+  async function handleStripPdfsForPublication(file: File | null): Promise<void> {
+    if (!file) return;
+    setBusy(true);
+    setError(null);
+    setStatus(null);
+    try {
+      const res = await stripPdfsFromBundleFile(projectId, file);
+      const origMb = (res.originalBytes / (1024 * 1024)).toFixed(2);
+      const cleanKb = (res.sanitizedBytes / 1024).toFixed(1);
+      setStatus(
+        `Exported publication-safe ${res.fileName}: stripped ${res.strippedPdfCount} PDFs (${origMb} MB -> ${cleanKb} KB).`,
+      );
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return {
     stage, setStage,
     reviewerSlotId, setReviewerSlotId,
+    selectedSampleId, setSelectedSampleId,
     paperIdsInput, setPaperIdsInput,
+    compress, setCompress,
+    embedPdfs, setEmbedPdfs,
+    samplePools, estimate,
     busy, status, error, irr,
     handleExportBlinded,
     handleComputeIrr,
     handleImportConsensus,
+    handleStripPdfsForPublication,
   };
 }

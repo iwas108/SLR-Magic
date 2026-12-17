@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { StorageService } from '../StorageService';
-import { decompressSlr, compressSlr } from '../lib/slrCompression';
+import { decompressSlrPackage, compressSlr, compressSlrPackage } from '../lib/slrCompression';
 import {
   exportSlrReviewV2Bundle,
   isSlrReviewV2Payload,
@@ -20,6 +20,8 @@ export function useDashboardSessions(onNavigate) {
   const [exportSessionId, setExportSessionId] = useState(null);
   const [reviewerNameInput, setReviewerNameInput] = useState('');
   const [generatedSuffix, setGeneratedSuffix] = useState('');
+  const [stripPdfsOnExport, setStripPdfsOnExport] = useState(true);
+  const [compressOnExport, setCompressOnExport] = useState(true);
   const [isDragging, setIsDragging] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const [isUploading, setIsUploading] = useState(false);
@@ -44,7 +46,8 @@ export function useDashboardSessions(onNavigate) {
     setUploadError('');
     setIsUploading(true);
     try {
-      const rawParsed = await decompressSlr(file);
+      const pkg = await decompressSlrPackage(file);
+      const rawParsed = pkg.payload;
       const parsedData = isSlrReviewV2Payload(rawParsed)
         ? await parseSlrReviewV2Bundle(rawParsed)
         : rawParsed;
@@ -58,11 +61,19 @@ export function useDashboardSessions(onNavigate) {
         return;
       }
 
+      const metadata = {
+        ...(parsedData.metadata || {}),
+        hasEmbeddedPdfs: pkg.hasEmbeddedPdfs || Boolean(parsedData.metadata?.hasEmbeddedPdfs),
+        embeddedPdfCount: pkg.pdfs.size || parsedData.metadata?.embeddedPdfCount || 0,
+      };
       const session = await StorageService.createSession(
         file.name,
         parsedData.papers,
-        parsedData.metadata || {}
+        metadata
       );
+      if (pkg.pdfs && pkg.pdfs.size > 0) {
+        await StorageService.saveSessionPdfBlobs(session.id, pkg.pdfs);
+      }
       onNavigate('prescreen', { sessionId: session.id });
     } catch (err) {
       setUploadError(`Error reading bundle: ${err.message}`);
@@ -75,7 +86,8 @@ export function useDashboardSessions(onNavigate) {
     const file = e.target.files?.[0];
     if (!file || !updatingSessionId) return;
     try {
-      const rawParsed = await decompressSlr(file);
+      const pkg = await decompressSlrPackage(file);
+      const rawParsed = pkg.payload;
       const parsedData = isSlrReviewV2Payload(rawParsed)
         ? await parseSlrReviewV2Bundle(rawParsed)
         : rawParsed;
@@ -92,7 +104,13 @@ export function useDashboardSessions(onNavigate) {
           'Update this session with new bundle data? Existing review progress on matching Paper_IDs will be preserved.'
         )
       ) {
-        await StorageService.updateSessionData(updatingSessionId, parsedData.metadata || {}, parsedData.papers);
+        await StorageService.updateSessionData(updatingSessionId, {
+          ...(parsedData.metadata || {}),
+          ...(pkg.hasEmbeddedPdfs ? { hasEmbeddedPdfs: true, embeddedPdfCount: pkg.pdfs.size } : {}),
+        }, parsedData.papers);
+        if (pkg.pdfs && pkg.pdfs.size > 0) {
+          await StorageService.saveSessionPdfBlobs(updatingSessionId, pkg.pdfs);
+        }
         await loadSessions();
       }
     } catch (err) {
@@ -127,8 +145,9 @@ export function useDashboardSessions(onNavigate) {
   const isExportingV2 =
     activeExportSession?.metadata?.format === 'slr-review' &&
     Boolean(activeExportSession?.metadata?.originalBundle);
+  const exportSessionHasPdfs = Boolean(activeExportSession?.metadata?.hasEmbeddedPdfs);
 
-  const handleConfirmExport = async () => {
+  const handleConfirmExport = async (forceStripPdfs = null) => {
     const namePart = reviewerNameInput.trim();
     if (!namePart) {
       alert('Reviewer ID cannot be empty.');
@@ -141,6 +160,8 @@ export function useDashboardSessions(onNavigate) {
         ? namePart
         : `${namePart.replace(/_[a-fA-F0-9]{4}$/, '')}_${generatedSuffix}`;
 
+    const shouldStrip = forceStripPdfs !== null ? forceStripPdfs : stripPdfsOnExport;
+
     try {
       localStorage.setItem('slr_reviewer_identity', reviewerName);
       setShowExportModal(false);
@@ -151,11 +172,22 @@ export function useDashboardSessions(onNavigate) {
 
       if (session?.metadata?.format === 'slr-review' && session?.metadata?.originalBundle) {
         const sessionPapers = await StorageService.getPapersForSession(exportSessionId);
-        const jsonV2 = await exportSlrReviewV2Bundle(session, sessionPapers, reviewerName);
-        blob = new Blob([jsonV2], { type: 'application/json' });
+        const jsonV2 = await exportSlrReviewV2Bundle(session, sessionPapers, reviewerName, undefined, {
+          stripPdfs: shouldStrip,
+        });
+        const pdfsMap = !shouldStrip && exportSessionHasPdfs
+          ? await StorageService.getSessionPdfBlobs(exportSessionId)
+          : null;
+        blob = await compressSlrPackage({
+          payload: jsonV2,
+          compress: compressOnExport,
+          pdfs: pdfsMap,
+          format: 'slr-review',
+        });
+        const prefix = forceStripPdfs === true ? 'publication_' : 'reviewed_';
         outName = outName.toLowerCase().endsWith('.slr-review')
-          ? `reviewed_${outName}`
-          : `reviewed_${outName.replace(/\.(?:slr|json)$/i, '')}.slr-review`;
+          ? `${prefix}${outName}`
+          : `${prefix}${outName.replace(/\.(?:slr|json|gz|zip)$/i, '')}.slr-review`;
       } else {
         const payload = await StorageService.exportSession(exportSessionId, reviewerName);
         blob = await compressSlr(payload);
@@ -239,6 +271,11 @@ export function useDashboardSessions(onNavigate) {
     reviewerNameInput,
     setReviewerNameInput,
     isExportingV2,
+    exportSessionHasPdfs,
+    stripPdfsOnExport,
+    setStripPdfsOnExport,
+    compressOnExport,
+    setCompressOnExport,
     setUpdatingSessionId,
     processAndImportFile,
     handleUpdateSlrFileChange,

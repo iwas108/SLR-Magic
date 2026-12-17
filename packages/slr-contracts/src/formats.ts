@@ -6,6 +6,7 @@ import {
   QuoteSpanSchema,
 } from './hitl.js';
 import { ProtocolAmendmentSchema, ProtocolDefinitionSchema } from './protocol.js';
+import { DistributionScopeSchema, EmbeddedPdfEntrySchema } from './container.js';
 
 export const SCHEMA_VERSION_V2 = '2.0.0' as const;
 
@@ -53,6 +54,8 @@ export const SlrReviewBundleV2Schema = z.object({
     })
   ),
   decisions: z.array(HumanDecisionSchema).default([]),
+  distributionScope: DistributionScopeSchema.optional(),
+  embeddedPdfs: z.array(EmbeddedPdfEntrySchema).optional(),
   bundleSha256: z.string().regex(/^[a-f0-9]{64}$/).optional(),
   exportedAt: z.string().min(1),
 });
@@ -129,6 +132,8 @@ export const SlrViewerSnapshotV2Schema = z.object({
   records: z.array(PortablePaperRecordV2Schema),
   consistencyRuns: z.array(ModelConsistencyRunSchema).default([]),
   workbench: WorkbenchMirrorPayloadV2Schema.optional(),
+  distributionScope: DistributionScopeSchema.optional(),
+  embeddedPdfs: z.array(EmbeddedPdfEntrySchema).optional(),
   dataBlockSha256: z.string().regex(/^[a-f0-9]{64}$/).optional(),
   exportedAt: z.string().min(1),
 });
@@ -149,6 +154,8 @@ export const SlrArchiveV2Schema = z.object({
   records: z.array(PortablePaperRecordV2Schema),
   decisions: z.array(HumanDecisionSchema).default([]),
   consistencyRuns: z.array(ModelConsistencyRunSchema).default([]),
+  distributionScope: DistributionScopeSchema.optional(),
+  embeddedPdfs: z.array(EmbeddedPdfEntrySchema).optional(),
   exportedAt: z.string().min(1),
 });
 

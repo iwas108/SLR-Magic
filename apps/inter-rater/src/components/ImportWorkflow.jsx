@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { StorageService } from '../StorageService';
-import { decompressSlr } from '../lib/slrCompression';
+import { decompressSlrPackage } from '../lib/slrCompression';
 import { getStageMeta, isSlrReviewV2Payload, parseSlrReviewV2Bundle } from '../lib/slrReviewV2';
 import { AlertCircle, GitMerge } from 'lucide-react';
 import { createSampleClinicalBundle } from './import/sampleClinicalBundle';
@@ -21,7 +21,8 @@ const ImportWorkflow = ({ onNavigate }) => {
 
     setIsParsing(true);
     try {
-      const rawParsed = await decompressSlr(selected);
+      const pkg = await decompressSlrPackage(selected);
+      const rawParsed = pkg.payload;
       const parsedData = isSlrReviewV2Payload(rawParsed) ? await parseSlrReviewV2Bundle(rawParsed) : rawParsed;
       if (!parsedData.papers || !Array.isArray(parsedData.papers) || parsedData.papers.length === 0) {
         setError('Invalid file format or empty papers list.');
@@ -31,7 +32,12 @@ const ImportWorkflow = ({ onNavigate }) => {
         setError('The papers must contain a "Paper_ID" attribute.');
         return;
       }
-      setPreview({ parsedData, isV2: parsedData.metadata?.format === 'slr-review' });
+      const metadata = {
+        ...(parsedData.metadata || {}),
+        hasEmbeddedPdfs: pkg.hasEmbeddedPdfs || Boolean(parsedData.metadata?.hasEmbeddedPdfs),
+        embeddedPdfCount: pkg.pdfs.size || parsedData.metadata?.embeddedPdfCount || 0,
+      };
+      setPreview({ parsedData: { ...parsedData, metadata }, pdfs: pkg.pdfs, isV2: metadata.format === 'slr-review' });
     } catch (err) {
       setError(`Error reading bundle: ${err.message}`);
     } finally {
@@ -46,8 +52,11 @@ const ImportWorkflow = ({ onNavigate }) => {
       return;
     }
     try {
-      const { parsedData } = preview;
+      const { parsedData, pdfs } = preview;
       const session = await StorageService.createSession(file.name, parsedData.papers, parsedData.metadata || {});
+      if (pdfs && pdfs.size > 0) {
+        await StorageService.saveSessionPdfBlobs(session.id, pdfs);
+      }
       onNavigate('prescreen', { sessionId: session.id });
     } catch (err) {
       setError(`Failed to import session: ${err.message}`);
@@ -103,7 +112,7 @@ const ImportWorkflow = ({ onNavigate }) => {
               type="file"
               className="block w-full text-sm text-muted-foreground file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-primary/10 file:text-primary hover:file:bg-primary/20 border border-border rounded-xl cursor-pointer"
               id="slrFile"
-              accept=".slr-review,.slr,.json,application/json"
+              accept=".slr-review,.slr,.json,.gz,.zip,application/json,application/zip"
               onChange={handleFileChange}
             />
             <p className="mt-2 text-xs text-muted-foreground">

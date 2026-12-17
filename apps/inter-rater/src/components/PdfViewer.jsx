@@ -16,7 +16,7 @@ function base64ToUint8Array(base64) {
   }
 }
 
-const PdfViewer = ({ url, base64, highlightQuote = '', targetPage = null }) => {
+const PdfViewer = ({ url, base64, bytes = null, embeddedName = '', highlightQuote = '', targetPage = null }) => {
   const [localFile, setLocalFile] = useState(null); // { name, bytes }
   const [pdfDoc, setPdfDoc] = useState(null);
   const [numPages, setNumPages] = useState(0);
@@ -30,9 +30,10 @@ const PdfViewer = ({ url, base64, highlightQuote = '', targetPage = null }) => {
 
   const activeBytes = useMemo(() => {
     if (localFile?.bytes) return localFile.bytes;
+    if (bytes) return bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
     if (base64) return base64ToUint8Array(base64);
     return null;
-  }, [localFile, base64]);
+  }, [localFile, bytes, base64]);
 
   const activeDoc = activeBytes ? pdfDoc : null;
   const activeNumPages = activeBytes ? numPages : 0;
@@ -108,7 +109,13 @@ const PdfViewer = ({ url, base64, highlightQuote = '', targetPage = null }) => {
     setLocalFile({ name: file.name, bytes: new Uint8Array(buf) });
   };
 
-  const sourceLabel = localFile ? `Local PDF: ${localFile.name}` : base64 ? 'Embedded Bundle PDF' : 'No local PDF attached';
+  const sourceLabel = localFile
+    ? `Local PDF: ${localFile.name}`
+    : bytes
+      ? `Embedded PDF: ${embeddedName || 'Bundle Copy'}`
+      : base64
+        ? 'Embedded Bundle PDF'
+        : 'No local PDF attached';
 
   return (
     <div className="flex flex-col h-full min-h-[500px] bg-card rounded-xl overflow-hidden border border-border relative">

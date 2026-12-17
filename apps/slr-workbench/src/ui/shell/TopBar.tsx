@@ -32,6 +32,7 @@ export interface TopBarProps {
   readonly activeProtocolStatus?: ProtocolStatus | null;
   readonly systemStatus: SystemStatusUiDto;
   readonly isReadOnly?: boolean;
+  readonly hasEmbeddedPdfs?: boolean;
   readonly brandLabel?: string;
   readonly onOpenArchiveIntegrity?: () => void;
   readonly onOpenLocalPdfLibrary?: () => void;
@@ -50,6 +51,7 @@ export function TopBar({
   activeProtocolStatus,
   systemStatus,
   isReadOnly = false,
+  hasEmbeddedPdfs = false,
   brandLabel,
   onOpenArchiveIntegrity,
   onOpenLocalPdfLibrary,
@@ -113,6 +115,7 @@ export function TopBar({
         {isReadOnly ? (
           <TopBarReadOnlyActions
             localPdfCount={localPdfCount}
+            hasEmbeddedPdfs={hasEmbeddedPdfs}
             onOpenLocalPdfLibrary={onOpenLocalPdfLibrary}
             onOpenArchiveIntegrity={onOpenArchiveIntegrity}
             onExportSnapshot={onExportSnapshot}

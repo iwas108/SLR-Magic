@@ -16,7 +16,8 @@ This repository uses a synchronized dual-agent workflow (**Antigravity** via `ag
 - `launcher/` — Go binary embedding `apps/slr-viewer` assets.
 
 ## Non-Negotiable Rules
-- **Branch & History Policy**: `main` is the clean-slate `v2.0.0` GA release branch (`M8` / `1A` history purge completed, with `v2-dev` aligned). Branch new feature work from `main` or `v2-dev`.
+- **Branch & History Policy**: `main` is the clean-slate `v2.x` release branch (`M8` / `1A` history purge completed, with `v2-dev` aligned). Branch new feature work from `main` or `v2-dev`.
+- **Portable Bundle Policy**: `.slr-review`, `.slr-viewer`, and `.slr-archive` support Gzip compression (`PUBLICATION_SAFE`) and optional ZIP packaging with embedded SHA-256-verified PDFs (`INTERNAL_ONLY_CONTAINS_PDFS`). Always strip embedded PDFs before public/supplementary release.
 - **Zero Scraping Policy**: Never add `puppeteer`, `selenium`, `undetected-chromedriver`, `playwright-stealth`, or Python scrapers inside `SLR-Magic`. `PDFish` stays external and disabled by default.
 - **No Umbrellanizer / No v1 Shims**: Do not reintroduce `umbrellanizer_results`, `taxonomy-resolver`, `v1-sqlite-importer`, or `CAST(Project_ID AS TEXT)`.
 - **Human-in-the-Loop (HITL)**: AI models emit non-authoritative `llm_proposals` only; human decisions own authoritative cohort state.

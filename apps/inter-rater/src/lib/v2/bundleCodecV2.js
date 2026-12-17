@@ -91,6 +91,9 @@ export async function parseSlrReviewV2Bundle(rawJson) {
       protocol: bundle.protocol,
       originalBundle: bundle,
       sha256Verified: Boolean(bundle.bundleSha256),
+      distributionScope: bundle.distributionScope || 'PUBLICATION_SAFE',
+      embeddedPdfCount: Array.isArray(bundle.embeddedPdfs) ? bundle.embeddedPdfs.length : 0,
+      hasEmbeddedPdfs: bundle.distributionScope === 'INTERNAL_ONLY_CONTAINS_PDFS' || (Array.isArray(bundle.embeddedPdfs) && bundle.embeddedPdfs.length > 0),
       ec_rules: ecRules,
       qa_rules: resolveStageQaRubric(bundle.protocol),
       qa_thresholds: bundle.protocol.qaThresholds || null,
@@ -105,8 +108,10 @@ export async function exportSlrReviewV2Bundle(
   session,
   papers,
   reviewerName,
-  exportedAt = new Date().toISOString()
+  exportedAt = new Date().toISOString(),
+  options = {}
 ) {
+  const stripPdfs = options.stripPdfs !== false;
   const orig = session.metadata?.originalBundle;
   if (!orig) {
     throw new Error('Cannot export .slr-review v2.0 bundle: missing original protocol payload.');
@@ -159,6 +164,7 @@ export async function exportSlrReviewV2Bundle(
     })
     .filter(Boolean);
 
+  const keepEmbedded = !stripPdfs && Array.isArray(orig.embeddedPdfs) && orig.embeddedPdfs.length > 0;
   const basePayload = {
     schemaVersion: SCHEMA_VERSION_V2,
     format: 'slr-review',
@@ -168,6 +174,8 @@ export async function exportSlrReviewV2Bundle(
     reviewerSlotId: reviewerId,
     blindedRecords: orig.blindedRecords,
     decisions,
+    distributionScope: keepEmbedded ? 'INTERNAL_ONLY_CONTAINS_PDFS' : 'PUBLICATION_SAFE',
+    ...(keepEmbedded ? { embeddedPdfs: orig.embeddedPdfs } : {}),
     exportedAt,
   };
   const bundleSha256 = computeReviewBundleSha256(basePayload);

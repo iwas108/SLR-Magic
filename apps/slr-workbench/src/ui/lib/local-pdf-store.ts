@@ -195,6 +195,49 @@ export function clearAllLocalPdfs(): void {
   emit({ ...state, filesById: {}, bindingByRecordId: {}, totalBytes: 0, warnings: [], lastError: null });
 }
 
+export function ingestEmbeddedPdfEntries(
+  entries: ReadonlyArray<{
+    readonly recordId: string;
+    readonly fileName: string;
+    readonly sha256: string;
+    readonly bytes: Uint8Array;
+  }>
+): number {
+  if (entries.length === 0) return 0;
+  const filesById = { ...state.filesById };
+  const bindingByRecordId = { ...state.bindingByRecordId };
+  let count = 0;
+  for (const item of entries) {
+    if (!hasPdfMagicHeader(item.bytes)) continue;
+    const match = matchLocalPdfToRecord(
+      { fileName: item.fileName, sha256: item.sha256 },
+      state.catalog,
+      item.recordId
+    );
+    const targetRecordId = match.recordId ?? item.recordId;
+    const existingId = bindingByRecordId[targetRecordId];
+    if (existingId && filesById[existingId]?.sha256 === item.sha256) {
+      continue;
+    }
+    const id = `local-pdf-${nextFileSeq++}`;
+    filesById[id] = {
+      id,
+      fileName: item.fileName,
+      bytes: item.bytes,
+      sizeBytes: item.bytes.byteLength,
+      sha256: item.sha256,
+      matchStatus: match.status,
+      matchedRecordId: targetRecordId,
+      expectedFileName: match.expectedFileName,
+      expectedSha256: match.expectedSha256,
+    };
+    bindingByRecordId[targetRecordId] = id;
+    count += 1;
+  }
+  emit({ ...state, filesById, bindingByRecordId, totalBytes: computeTotalBytes(filesById) });
+  return count;
+}
+
 export function useLocalPdfForRecord(recordId: string | null | undefined): {
   readonly localPdf: LocalPdfEntry | null;
   readonly expectedEntry: ExpectedRecordPdfEntry | null;

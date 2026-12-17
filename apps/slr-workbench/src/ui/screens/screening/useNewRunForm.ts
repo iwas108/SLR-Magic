@@ -256,7 +256,18 @@ export function useNewRunForm({
     setModelId: (v: string) => patch({ modelId: v }),
     handleSelectModelProfile,
     setThinkingLevel: (v: RunThinkingLevel) => patch({ thinkingLevel: v }),
-    setServiceTier: (v: ServiceTier) => patch({ serviceTier: v }),
+    setServiceTier: (v: ServiceTier) => {
+      if (v === 'batch') {
+        const curTokens = Number(state.maxOutputTokens);
+        patch({
+          serviceTier: 'batch',
+          stream: false,
+          ...(!Number.isNaN(curTokens) && curTokens > 32768 ? { maxOutputTokens: '32768' } : {}),
+        });
+      } else {
+        patch({ serviceTier: v });
+      }
+    },
     setBatchFallbackTier: (v: BatchFallbackTier) => patch({ batchFallbackTier: v }),
     setTemperature: (v: string) => patch({ temperature: v }),
     setMaxOutputTokens: (v: string) => patch({ maxOutputTokens: v }),

@@ -153,7 +153,7 @@ export function updateProjectStageSettings(
       return err('VALIDATION_ERROR', 'Output limit unknown for this model; refresh models');
     }
     const modelSpec = deps.screening.findModelSpec(input.modelId);
-    const effectiveStream = input.stream ?? (stageGroup === 'STAGE_4');
+    const effectiveStream = input.serviceTier === 'batch' ? false : (input.stream ?? (stageGroup === 'STAGE_4'));
     const allowedLimit = getEffectiveModelOutputTokenLimit(
       apiModel.outputTokenLimit,
       modelSpec,

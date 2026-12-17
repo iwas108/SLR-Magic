@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { SlrViewerSnapshotV2 } from '@slr-magic/contracts';
+import { gzipSync } from 'fflate';
+import { stripEmbeddedPdfFields, type SlrViewerSnapshotV2 } from '@slr-magic/contracts';
 import { ReadOnlyWorkbenchApp } from '@/explorer/ReadOnlyWorkbenchApp';
 import { resetLocalPdfStore } from '@/ui/lib/local-pdf-store';
 import { safeStorageGet } from '@/ui/lib/workbench-mode';
 import { DropzoneV2 } from '@viewer/components/v2/DropzoneV2';
 import { downloadBlob, safeFileStem } from '@viewer/lib/v2/download';
 import { hydrateWorkbenchDb } from '@viewer/lib/v2/hydrateWorkbenchDb';
-import type { SnapshotRejection } from '@viewer/lib/v2/importSnapshotV2';
+import type { EmbeddedViewerPdf, SnapshotRejection } from '@viewer/lib/v2/importSnapshotV2';
 import {
   clearActiveSnapshot,
   deleteSnapshot,
@@ -20,6 +21,7 @@ import { useLauncherBridge } from '@viewer/lib/v2/useLauncherBridge';
 
 export default function App() {
   const [snapshot, setSnapshot] = useState<SlrViewerSnapshotV2 | null>(null);
+  const [embeddedPdfs, setEmbeddedPdfs] = useState<EmbeddedViewerPdf[]>([]);
   const [recent, setRecent] = useState<RecentSnapshotMeta[]>([]);
   const [launcherRejection, setLauncherRejection] = useState<SnapshotRejection | null>(null);
 
@@ -35,12 +37,17 @@ export default function App() {
     void listRecentSnapshots().then(setRecent);
   }, []);
 
-  const handleLoadSnapshot = useCallback(async (next: SlrViewerSnapshotV2): Promise<void> => {
-    setLauncherRejection(null);
-    setSnapshot(next);
-    await saveSnapshot(next);
-    setRecent(await listRecentSnapshots());
-  }, []);
+  const handleLoadSnapshot = useCallback(
+    async (next: SlrViewerSnapshotV2, unpackedPdfs: EmbeddedViewerPdf[] = []): Promise<void> => {
+      setLauncherRejection(null);
+      resetLocalPdfStore();
+      setSnapshot(next);
+      setEmbeddedPdfs(unpackedPdfs);
+      await saveSnapshot(stripEmbeddedPdfFields(next));
+      setRecent(await listRecentSnapshots());
+    },
+    [],
+  );
 
   const onBridgeLoaded = useCallback(
     (s: SlrViewerSnapshotV2) => {
@@ -71,17 +78,32 @@ export default function App() {
   function handleSwitchSnapshot(): void {
     resetLocalPdfStore();
     clearActiveSnapshot();
+    setEmbeddedPdfs([]);
     setSnapshot(null);
   }
 
   function handleExportSnapshot(): void {
     if (!snapshot) return;
+    const clean = stripEmbeddedPdfFields(snapshot as unknown as Record<string, unknown>);
+    const gz = gzipSync(new TextEncoder().encode(JSON.stringify(clean)));
+    const suffix = embeddedPdfs.length > 0 ? '.publication.slr-viewer' : '.slr-viewer';
     downloadBlob(
-      `${safeFileStem(snapshot.projectTitle)}.slr-viewer.json`,
-      JSON.stringify(snapshot, null, 2),
-      'application/json',
+      `${safeFileStem(snapshot.projectTitle)}${suffix}`,
+      gz,
+      'application/gzip',
     );
   }
+
+  const mappedEmbeddedPdfs = useMemo(
+    () =>
+      embeddedPdfs.map((p) => ({
+        recordId: p.paperId,
+        fileName: p.fileName,
+        sha256: p.sha256,
+        bytes: p.bytes,
+      })),
+    [embeddedPdfs],
+  );
 
   const workbenchDb = useMemo(
     () => (snapshot ? hydrateWorkbenchDb(snapshot) : null),
@@ -93,7 +115,7 @@ export default function App() {
       <DropzoneV2
         recent={recent}
         initialRejection={launcherRejection}
-        onLoadSnapshot={(s) => void handleLoadSnapshot(s)}
+        onLoadSnapshot={(s, pdfs) => void handleLoadSnapshot(s, pdfs)}
         onSelectRecent={(id) => void handleSelectRecent(id)}
         onDeleteRecent={(id) => void handleDeleteRecent(id)}
       />
@@ -104,6 +126,7 @@ export default function App() {
     <ReadOnlyWorkbenchApp
       db={workbenchDb}
       brandLabel="SLR-Magic Viewer"
+      embeddedPdfs={mappedEmbeddedPdfs}
       onSwitchSnapshot={handleSwitchSnapshot}
       onExportSnapshot={handleExportSnapshot}
     />

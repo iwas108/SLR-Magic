@@ -12,12 +12,19 @@ export function ImportBundlePreviewCard({ v2Meta, stageMeta, paperCount }) {
             {stageMeta.label}
           </span>
         </div>
-        {v2Meta.sha256Verified && (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">
-            <ShieldCheck className="w-3 h-3" />
-            SHA-256 Verified
-          </span>
-        )}
+        <div className="flex items-center gap-1.5">
+          {v2Meta.hasEmbeddedPdfs && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-600 text-white text-[10px] font-bold">
+              Internal · {v2Meta.embeddedPdfCount || 0} Embedded PDFs
+            </span>
+          )}
+          {v2Meta.sha256Verified && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">
+              <ShieldCheck className="w-3 h-3" />
+              SHA-256 Verified
+            </span>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">

@@ -7,6 +7,7 @@ import { Button } from '@/ui/components/Button';
 
 export interface TopBarReadOnlyActionsProps {
   readonly localPdfCount: number;
+  readonly hasEmbeddedPdfs?: boolean;
   readonly onOpenLocalPdfLibrary?: () => void;
   readonly onOpenArchiveIntegrity?: () => void;
   readonly onExportSnapshot?: () => void;
@@ -15,6 +16,7 @@ export interface TopBarReadOnlyActionsProps {
 
 export function TopBarReadOnlyActions({
   localPdfCount,
+  hasEmbeddedPdfs = false,
   onOpenLocalPdfLibrary,
   onOpenArchiveIntegrity,
   onExportSnapshot,
@@ -25,6 +27,14 @@ export function TopBarReadOnlyActions({
       <Badge variant="outline" className="text-xs font-medium">
         Read-Only Archive
       </Badge>
+      {hasEmbeddedPdfs && (
+        <Badge
+          variant="outline"
+          className="text-xs font-semibold border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+        >
+          Internal (Embedded PDFs)
+        </Badge>
+      )}
       {onOpenLocalPdfLibrary && (
         <Button
           type="button"
@@ -60,7 +70,7 @@ export function TopBarReadOnlyActions({
           className="h-8 text-xs gap-1.5"
         >
           <Download className="h-3.5 w-3.5" />
-          <span>Export v2.0</span>
+          <span>{hasEmbeddedPdfs ? 'Re-export Without PDFs' : 'Export .slr-viewer'}</span>
         </Button>
       )}
       {onSwitchSnapshot && (

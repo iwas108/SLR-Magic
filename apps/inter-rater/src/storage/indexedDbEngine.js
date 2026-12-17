@@ -44,6 +44,12 @@ export function getDb() {
         papers: '[Paper_ID+sessionId], sessionId, Paper_ID',
         config: 'key',
       });
+      _dbInstance.version(2).stores({
+        sessions: '++id, projectName, poolType, exportDate',
+        papers: '[Paper_ID+sessionId], sessionId, Paper_ID',
+        pdfBlobs: '[paperId+sessionId], sessionId, paperId',
+        config: 'key',
+      });
     } catch (e) {
       disableIndexedDB(e);
     }

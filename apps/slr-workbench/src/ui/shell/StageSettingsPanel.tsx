@@ -116,6 +116,7 @@ export function StageSettingsPanel({
             <select id="stage-tier-select" value={s.editTier} onChange={(e) => s.setEditTier(e.target.value as ServiceTier)} className="w-full rounded border border-[var(--border-default)] bg-[var(--bg-base)] p-1.5">
               <option value="standard">Standard</option>
               <option value="flex">Flex</option>
+              <option value="batch">Batch (24h async, 50% off)</option>
             </select>
           </div>
           <div>
@@ -134,9 +135,18 @@ export function StageSettingsPanel({
         </div>
 
         <div className="flex items-center gap-2">
-          <input type="checkbox" id="edit-stream-check" checked={s.editStream} onChange={(e) => s.setEditStream(e.target.checked)} className="rounded border-[var(--border-default)]" />
+          <input
+            type="checkbox"
+            id="edit-stream-check"
+            checked={s.editTier === 'batch' ? false : s.editStream}
+            disabled={s.editTier === 'batch'}
+            onChange={(e) => s.setEditStream(e.target.checked)}
+            className="rounded border-[var(--border-default)]"
+          />
           <label htmlFor="edit-stream-check" className="font-medium cursor-pointer">
-            Stream output (recommended for large Stage 4 extraction payloads)
+            {s.editTier === 'batch'
+              ? 'Stream output disabled in Batch mode (32,768 max tokens; Stage 4 cutoffs fall back to live streaming)'
+              : 'Stream output (recommended for large Stage 4 extraction payloads)'}
           </label>
         </div>
 

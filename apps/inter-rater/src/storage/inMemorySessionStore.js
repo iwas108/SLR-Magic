@@ -51,6 +51,7 @@ export class InMemorySessionStore {
     this.config = new Map();
     this.sessions = new Map();
     this.papers = new Map();
+    this.pdfBlobs = new Map();
     this.nextSessionId = 1;
   }
 
@@ -163,6 +164,39 @@ export class InMemorySessionStore {
         this.papers.delete(key);
       }
     }
+    for (const [key, entry] of this.pdfBlobs.entries()) {
+      if (entry.sessionId === id) {
+        this.pdfBlobs.delete(key);
+      }
+    }
+  }
+
+  async saveSessionPdfBlobs(sessionId, pdfsMap) {
+    const sId = parseInt(sessionId, 10);
+    if (!pdfsMap || pdfsMap.size === 0) return;
+    for (const [paperId, entry] of pdfsMap.entries()) {
+      this.pdfBlobs.set(`${paperId}___${sId}`, {
+        paperId,
+        sessionId: sId,
+        fileName: entry.fileName,
+        sha256: entry.sha256,
+        bytes: entry.bytes,
+      });
+    }
+  }
+
+  async getPaperPdfBlob(sessionId, paperId) {
+    const sId = parseInt(sessionId, 10);
+    return this.pdfBlobs.get(`${paperId}___${sId}`) || null;
+  }
+
+  async getSessionPdfBlobs(sessionId) {
+    const sId = parseInt(sessionId, 10);
+    const map = new Map();
+    for (const entry of this.pdfBlobs.values()) {
+      if (entry.sessionId === sId) map.set(entry.paperId, entry);
+    }
+    return map;
   }
 
   async updateSessionData(sessionId, newMetadata, newPapersArray) {

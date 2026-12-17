@@ -2,9 +2,13 @@ import { QuoteSpanSchema, TrackBVerificationModeSchema } from '@slr-magic/contra
 import { z } from 'zod';
 import {
   computeTrackAInterRaterAgreement,
-  exportBlindedReviewBundleV2,
   importSignedTrackAConsensus,
 } from '@/application/use-cases/hitl-track-a-use-cases';
+import {
+  handleEstimateTrackABundle,
+  handleExportTrackABundle,
+  parseMultipartTrackARequest,
+} from './v2-hitl-track-a-export';
 import {
   adjudicateOrVerifyPaperTrackB,
   exportAuthoritativeCohort,
@@ -28,11 +32,20 @@ const Bundle = Json;
 
 const TrackABodySchema = z.discriminatedUnion('action', [
   z.object({
+    action: z.literal('estimate_blinded_bundle'),
+    stage: Stage,
+    paperIds: Ids.optional(),
+    sampleId: z.string().min(1).optional(),
+  }),
+  z.object({
     action: z.literal('export_blinded_bundle'),
     protocolVersionId: z.string().min(1),
     stage: Stage,
     reviewerSlotId: z.string().min(1),
-    paperIds: Ids.min(1),
+    paperIds: Ids.optional(),
+    sampleId: z.string().min(1).optional(),
+    compress: z.boolean().optional(),
+    embedPdfs: z.boolean().optional(),
   }),
   z.object({
     action: z.literal('compute_irr'),
@@ -49,22 +62,28 @@ const TrackABodySchema = z.discriminatedUnion('action', [
 
 /** POST: Track A (H >= 2 humans) blinded export, IRR computation, signed consensus import. */
 export async function handleTrackA(request: Request, projectId: string): Promise<Response> {
-  const body = await parseBody(request, TrackABodySchema);
-  if (!body.ok) return body.response;
+  const ct = request.headers.get('content-type') ?? '';
+  let parsedData: z.infer<typeof TrackABodySchema>;
+  if (ct.includes('multipart/form-data')) {
+    const rawMp = await parseMultipartTrackARequest(request);
+    const mpParsed = TrackABodySchema.safeParse(rawMp);
+    if (!mpParsed.success) {
+      return badRequest(`Invalid Track A multipart payload: ${mpParsed.error.message}`);
+    }
+    parsedData = mpParsed.data;
+  } else {
+    const body = await parseBody(request, TrackABodySchema);
+    if (!body.ok) return body.response;
+    parsedData = body.data;
+  }
   const container = await getDefaultContainer();
-  const data = body.data;
+  const data = parsedData;
 
   switch (data.action) {
+    case 'estimate_blinded_bundle':
+      return handleEstimateTrackABundle(container, projectId, data);
     case 'export_blinded_bundle':
-      return resultResponse(
-        exportBlindedReviewBundleV2(container, {
-          projectId,
-          protocolVersionId: data.protocolVersionId,
-          stage: data.stage,
-          reviewerSlotId: data.reviewerSlotId,
-          paperIds: data.paperIds,
-        })
-      );
+      return handleExportTrackABundle(container, projectId, data);
     case 'compute_irr':
       return resultResponse(
         computeTrackAInterRaterAgreement(container, {
