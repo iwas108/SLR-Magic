@@ -35,10 +35,14 @@ export function BenchmarkRecallSection(props: {
           </h2>
           <p className="text-xs text-muted">
             Verification that known benchmark papers are identified and not prematurely excluded.
-            Benchmark recall: databases {benchmarkRecall.databaseBenchmarksCount ?? 40}/46, plus citation chasing
-            {benchmarkRecall.citationChasingRecoveredCount
-              ? ` (${benchmarkRecall.citationChasingRecoveredCount} recovered)`
-              : ''}.
+            {benchmarkRecall.totalBenchmarks > 0 && (
+              <>
+                {' '}Benchmark recall: databases {benchmarkRecall.databaseBenchmarksCount ?? benchmarkRecall.totalBenchmarks}/{benchmarkRecall.totalBenchmarks}
+                {benchmarkRecall.citationChasingRecoveredCount
+                  ? `, plus citation chasing (${benchmarkRecall.citationChasingRecoveredCount} recovered)`
+                  : ''}.
+              </>
+            )}
           </p>
         </div>
         <div className="text-xs text-secondary font-medium">
@@ -121,7 +125,13 @@ export function BenchmarkRecallSection(props: {
                   </td>
                   <td className="py-2 px-2.5">
                     <StatusBadge
-                      status={item.stage1Decision === 'INCLUDE' ? 'include' : 'exclude'}
+                      status={
+                        item.stage1Decision === 'INCLUDE'
+                          ? 'include'
+                          : item.stage1Decision === 'EXCLUDE'
+                            ? 'exclude'
+                            : 'neutral'
+                      }
                       label={formatEnumLabel(item.stage1Decision)}
                     />
                   </td>
@@ -141,7 +151,10 @@ export function BenchmarkRecallSection(props: {
                     {(() => {
                       let statusKind: 'include' | 'exclude' | 'neutral' = 'neutral';
                       let label = 'Passed Stage 1';
-                      if (item.stage1Decision === 'EXCLUDE') {
+                      if (item.stage1Decision === 'UNSCREENED') {
+                        statusKind = 'neutral';
+                        label = 'Unscreened';
+                      } else if (item.stage1Decision === 'EXCLUDE') {
                         statusKind = 'exclude';
                         label = 'Missed at Stage 1';
                       } else if (item.stage2Decision === 'EXCLUDE') {

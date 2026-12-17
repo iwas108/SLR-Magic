@@ -25,7 +25,10 @@ export function resolveTrackAPaperIds(
   if (input.paperIds && input.paperIds.length > 0) {
     return [...input.paperIds];
   }
-  return container.identification.listRecords(projectId).map((r) => r.id);
+  return container.identification
+    .listRecords(projectId)
+    .filter((r) => r.canonicalIntoId === null)
+    .map((r) => r.id);
 }
 
 export function handleEstimateTrackABundle(

@@ -124,8 +124,23 @@ export function getPaperValidationIssuesV2(paper, metadata = {}) {
     for (const item of rubric) {
       const entry = qaScores[item.code];
       const val = entry && typeof entry === 'object' ? entry.value : entry;
-      if (val === undefined || val === null || val === '' || ![0, 0.5, 1].includes(Number(val))) {
-        issues.push(`${item.code}: choose score 1.0, 0.5, or 0.0.`);
+      const numVal = val === undefined || val === null || val === '' ? NaN : Number(val);
+      let isValidScore = false;
+      let rangeHint = '1.0, 0.5, or 0.0';
+      if (Array.isArray(item.options) && item.options.length > 0) {
+        const allowed = item.options.map((o) => Number(o)).filter((n) => Number.isFinite(n));
+        isValidScore = Number.isFinite(numVal) && allowed.includes(numVal);
+        rangeHint = item.options.join(', ');
+      } else if (Number.isFinite(Number(item.minScore)) && Number.isFinite(Number(item.maxScore))) {
+        const min = Number(item.minScore);
+        const max = Number(item.maxScore);
+        isValidScore = Number.isFinite(numVal) && numVal >= min && numVal <= max;
+        rangeHint = `${min}..${max}`;
+      } else {
+        isValidScore = Number.isFinite(numVal) && [0, 0.5, 1].includes(numVal);
+      }
+      if (!isValidScore) {
+        issues.push(`${item.code}: choose score ${rangeHint}.`);
       } else {
         const evidence = entry && typeof entry === 'object' ? String(entry.evidence || '').trim() : '';
         if (!evidence && !rationale) issues.push(`${item.code}: add supporting evidence or overall rationale.`);

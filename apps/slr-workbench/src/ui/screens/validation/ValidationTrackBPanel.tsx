@@ -24,7 +24,7 @@ export function ValidationTrackBPanel({
     rationale, setRationale,
     runGroupId, setRunGroupId,
     signOffNote, setSignOffNote,
-    busy, status, error, provenance,
+    busy, status, error, provenance, revealedGating,
     refreshCohort,
     postTrackB,
   } = useTrackBPanel(projectId, protocolVersionId, onUpdated);
@@ -188,6 +188,32 @@ export function ValidationTrackBPanel({
           </div>
         </div>
       </div>
+
+      {revealedGating && (
+        <div className="p-3 rounded border border-default bg-subtle space-y-2">
+          <div className="flex flex-wrap items-center gap-2 font-mono">
+            <span className="font-sans font-semibold text-primary">Revealed Gating:</span>
+            <Badge variant="outline">Mandatory Adjudication: {revealedGating.mandatoryAdjudicationIds.length}</Badge>
+            <Badge variant="outline">Eligible Unanimous: {revealedGating.eligibleUnanimousIds.length}</Badge>
+            <Badge variant="outline">Insufficient Models: {revealedGating.insufficientModelsIds.length}</Badge>
+          </div>
+          {revealedGating.mandatoryAdjudicationIds.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-muted">Adjudicate:</span>
+              {revealedGating.mandatoryAdjudicationIds.map((pid) => (
+                <button
+                  key={pid}
+                  type="button"
+                  onClick={() => setPaperId(pid)}
+                  className="px-2 py-0.5 rounded border border-default bg-surface hover:bg-subtle font-mono cursor-pointer"
+                >
+                  {pid}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {status && <p className="text-emerald-600 dark:text-emerald-400">{status}</p>}
       {error && <p className="text-rose-600 dark:text-rose-400">{error}</p>}

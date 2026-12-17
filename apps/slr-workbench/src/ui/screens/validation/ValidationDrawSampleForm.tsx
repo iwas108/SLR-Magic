@@ -67,10 +67,18 @@ export function ValidationDrawSampleForm(props: ValidationDrawSampleFormProps): 
 
       <div className="flex items-center justify-between text-xs text-muted pt-1 border-t border-default">
         <span className="truncate">
-          Exclusions:{' '}
-          <strong className="text-primary font-semibold">
-            {props.populationCounts.stage1Exclusions}
-          </strong>
+          {(() => {
+            const c = props.populationCounts;
+            if (sampleType === 'STAGE2_EXCLUSION_AUDIT') return <>Stage 2 exclusions: <strong className="text-primary font-semibold">{c.stage2Exclusions ?? 0}</strong></>;
+            if (sampleType === 'STAGE1_PILOT') return <>Canonical records: <strong className="text-primary font-semibold">{c.canonicalRecords}</strong></>;
+            if (sampleType === 'STAGE2_PILOT') return <>Stage 1 includes: <strong className="text-primary font-semibold">{c.stage1Included}</strong></>;
+            if (sampleType === 'REPEAT_RUN') return <>Stage 1 screened: <strong className="text-primary font-semibold">{c.stage1Screened}</strong></>;
+            if (sampleType === 'INTRA_RATER') return <>Human reviewed: <strong className="text-primary font-semibold">{c.stage1HumanReviewed}</strong></>;
+            if (sampleType === 'STAGE3_4_PILOT' || sampleType === 'BLIND_CODING' || sampleType === 'STAGE4_INDEPENDENT_CORE') {
+              return <>Stage 2 includes: <strong className="text-primary font-semibold">{c.stage2Included}</strong></>;
+            }
+            return <>Stage 1 exclusions: <strong className="text-primary font-semibold">{c.stage1Exclusions}</strong></>;
+          })()}
         </span>
         <Button
           size="sm"

@@ -8,7 +8,7 @@ import {
   type Stage3RecordAgreementDetail,
   type Stage3StudyScores,
 } from '@/domain/screening/stage3-agreement';
-import { STAGE3_ITEM_KEYS } from '@/domain/screening/stage3-validator';
+import { extractStage3ValidationSpec, STAGE3_ITEM_KEYS } from '@/domain/screening/stage3-validator';
 import { err, ok, type Result } from '@/domain/shared/result';
 import { selectActiveProtocolVersion } from '@/domain/protocol/protocol-selection';
 import { loadStage3_4PilotSample } from './pilot-sample-use-cases';
@@ -76,6 +76,9 @@ export function computeStage3PilotAgreement(
     }
   }
 
+  const spec = extractStage3ValidationSpec(activePv.schemas.stage3);
+  const itemKeys = spec.itemKeys.length > 0 ? spec.itemKeys : STAGE3_ITEM_KEYS;
+
   const pairs: Stage3StudyScores[] = [];
   const bandPairs: Array<{ humanBand: string; modelBand: string }> = [];
   const recordDetails: Stage3RecordAgreementDetail[] = [];
@@ -112,7 +115,7 @@ export function computeStage3PilotAgreement(
     if (!items) continue;
 
     const modelScores: Partial<Record<Stage3ItemKey, number>> = {};
-    for (const key of STAGE3_ITEM_KEYS) {
+    for (const key of itemKeys) {
       const rawScore = items[key]?.score;
       if (typeof rawScore === 'number') {
         modelScores[key] = rawScore;
@@ -130,7 +133,7 @@ export function computeStage3PilotAgreement(
       modelScores,
     });
 
-    for (const key of STAGE3_ITEM_KEYS) {
+    for (const key of itemKeys) {
       const hScore = humanScores[key];
       const mScore = modelScores[key];
       recordDetails.push({
@@ -146,7 +149,7 @@ export function computeStage3PilotAgreement(
     }
   }
 
-  const items = pairs.length > 0 ? computeStage3ItemAgreement(pairs) : [];
+  const items = pairs.length > 0 ? computeStage3ItemAgreement(pairs, itemKeys, spec.allowedScoresByKey) : [];
   const bandItem =
     bandPairs.length > 0
       ? computeStage3BandAgreement(bandPairs)

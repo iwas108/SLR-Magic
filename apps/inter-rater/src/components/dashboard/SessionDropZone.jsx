@@ -71,28 +71,45 @@ export function SessionDropZone({
   }
 
   return (
-    <div
-      onDragOver={onDragOver}
-      onDragLeave={onDragLeave}
-      onDrop={onDrop}
-      onClick={onBrowseClick}
-      className={`mb-5 px-4 py-3 rounded-lg border border-dashed cursor-pointer transition-all flex flex-col sm:flex-row items-center justify-between gap-2.5 ${
-        isDragging
-          ? 'border-primary bg-primary/5'
-          : 'border-border bg-card hover:border-primary/60'
-      }`}
-    >
-      <div>
-        <span className="text-[13px] font-semibold text-foreground">
-          {isDragging ? 'Drop file to import...' : 'Quick Import Blinded Bundle (.slr-review)'}
+    <div className="mb-5 space-y-2">
+      {uploadError && (
+        <div className="w-full p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 rounded-lg text-rose-700 dark:text-rose-300 text-xs font-medium flex items-center justify-between gap-3">
+          <span>{uploadError}</span>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onClearError();
+            }}
+            className="text-rose-500 font-bold text-xs cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+      <div
+        onDragOver={onDragOver}
+        onDragLeave={onDragLeave}
+        onDrop={onDrop}
+        onClick={onBrowseClick}
+        className={`px-4 py-3 rounded-lg border border-dashed cursor-pointer transition-all flex flex-col sm:flex-row items-center justify-between gap-2.5 ${
+          isDragging
+            ? 'border-primary bg-primary/5'
+            : 'border-border bg-card hover:border-primary/60'
+        }`}
+      >
+        <div>
+          <span className="text-[13px] font-semibold text-foreground">
+            {isDragging ? 'Drop file to import...' : 'Quick Import Blinded Bundle (.slr-review)'}
+          </span>
+          <p className="text-xs text-muted-foreground">
+            Drag &amp; drop a Stage 1–4 .slr-review v2.0 file here or click to browse.
+          </p>
+        </div>
+        <span className="px-3 py-1 bg-primary/10 text-primary text-xs font-semibold rounded-md shrink-0">
+          Select .slr-review File
         </span>
-        <p className="text-xs text-muted-foreground">
-          Drag &amp; drop a Stage 1–4 .slr-review v2.0 file here or click to browse.
-        </p>
       </div>
-      <span className="px-3 py-1 bg-primary/10 text-primary text-xs font-semibold rounded-md shrink-0">
-        Select .slr-review File
-      </span>
     </div>
   );
 }

@@ -54,6 +54,9 @@ export function computeTrackAInterRaterAgreement(
     if (bundle.projectId !== input.projectId || bundle.protocol.id !== input.protocolVersionId) {
       return err('VALIDATION_ERROR', 'Review bundle projectId or protocolId does not match target.');
     }
+    if (bundle.stage !== input.stage) {
+      return err('VALIDATION_ERROR', `Review bundle stage (${bundle.stage}) does not match requested stage (${input.stage}).`);
+    }
     if (bundle.bundleSha256) {
       const actual = computeReviewBundleSha256(bundle as unknown as Record<string, unknown>);
       if (actual !== bundle.bundleSha256) {

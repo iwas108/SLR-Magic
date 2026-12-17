@@ -97,6 +97,11 @@ export function ValidationScreen(): React.ReactElement {
         }
       >
         <div className="flex flex-col flex-1 min-h-0 w-full overflow-hidden">
+          {wb.error && (
+            <div role="alert" className="mx-4 mt-3 px-3 py-2 rounded border border-status-exclude-border bg-status-exclude-bg/20 text-xs text-status-exclude-fg shrink-0">
+              {wb.error}
+            </div>
+          )}
           {wb.workbench ? (
             <div className="flex-1 min-h-0 overflow-hidden">
               {wb.activeTab === 'SAMPLES' && (

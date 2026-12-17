@@ -44,6 +44,7 @@ const BlindedReviewForm = ({
   qualityAssuranceDefinition = '',
   reasoningTemplate = [],
   onAddReasoningTemplate,
+  onJumpToPdf,
 }) => {
   const isV2 = sessionMetadata?.format === 'slr-review' && Boolean(sessionMetadata?.protocol);
   const protocol = sessionMetadata?.protocol || null;
@@ -135,6 +136,7 @@ const BlindedReviewForm = ({
           handleAddQuoteSpan={handleAddQuoteSpan}
           handleQuoteSpanChange={handleQuoteSpanChange}
           handleRemoveQuoteSpan={handleRemoveQuoteSpan}
+          onJumpToPdf={onJumpToPdf}
         />
       )}
 
@@ -155,6 +157,7 @@ const BlindedReviewForm = ({
           handleExtractedChange={handleExtractedChange}
           handleAddQuoteSpan={handleAddQuoteSpan}
           handleQuoteSpanChange={handleQuoteSpanChange}
+          onJumpToPdf={onJumpToPdf}
         />
       )}
 

@@ -1,10 +1,11 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import BlindedReviewForm from './BlindedReviewForm';
 import AutofillModal from './features/modals/AutofillModal';
 import { resolveStageQaRubric } from '../lib/slrReviewV2';
 import { useReviewSession } from '../hooks/useReviewSession';
 import { ReviewTopBar } from './review/ReviewTopBar';
 import { ReviewPaperPane } from './review/ReviewPaperPane';
+import { PaperNavigatorDrawer } from './review/PaperNavigatorDrawer';
 import { ProtocolCookbookModal, ReviewFooterNav } from './review/ReviewFooterNav';
 
 const ReviewScreen = ({ sessionId, onNavigate, theme, onThemeChange }) => {
@@ -42,8 +43,12 @@ const ReviewScreen = ({ sessionId, onNavigate, theme, onThemeChange }) => {
     handleNext,
     handlePrevious,
     handleComplete,
+    handleJumpToIndex,
+    handleAttachLocalPdf,
   } = useReviewSession(sessionId, onNavigate);
 
+  const [isNavigatorOpen, setIsNavigatorOpen] = useState(false);
+  const [pdfJumpTarget, setPdfJumpTarget] = useState({ pageNumber: null, quoteText: '', nonce: 0 });
   const drawerScrollRef = useRef(null);
   const prevScrollTop = useRef(0);
 
@@ -89,6 +94,7 @@ const ReviewScreen = ({ sessionId, onNavigate, theme, onThemeChange }) => {
         onThemeChange={onThemeChange}
         onNavigateDashboard={() => onNavigate('dashboard')}
         onOpenCookbook={() => setIsCookbookOpen(true)}
+        onOpenNavigator={() => setIsNavigatorOpen(true)}
       />
 
       <div className="flex-1 min-h-0 w-full max-w-[1800px] mx-auto px-4 sm:px-6 mt-3 flex flex-col overflow-hidden">
@@ -104,6 +110,8 @@ const ReviewScreen = ({ sessionId, onNavigate, theme, onThemeChange }) => {
             qaRules={qaRules}
             activePaper={activePaper}
             activePaperPdf={activePaperPdf}
+            pdfJumpTarget={pdfJumpTarget}
+            onAttachLocalPdf={handleAttachLocalPdf}
             isEvaluationOpen={isEvaluationOpen}
             onOpenEvaluation={() => setIsEvaluationOpen(true)}
           />
@@ -148,6 +156,10 @@ const ReviewScreen = ({ sessionId, onNavigate, theme, onThemeChange }) => {
                     session.metadata?.reasoning_template || session.metadata?.reasoningTemplate || []
                   }
                   onAddReasoningTemplate={handleAddReasoningTemplate}
+                  onJumpToPdf={(pageNumber, quoteText) => {
+                    if (showPdfTab) setActiveLeftTab('pdf');
+                    setPdfJumpTarget((prev) => ({ pageNumber, quoteText, nonce: prev.nonce + 1 }));
+                  }}
                 />
               </div>
             </div>
@@ -171,6 +183,15 @@ const ReviewScreen = ({ sessionId, onNavigate, theme, onThemeChange }) => {
         isV2={isV2}
         protocol={protocol}
         onClose={() => setIsCookbookOpen(false)}
+      />
+
+      <PaperNavigatorDrawer
+        isOpen={isNavigatorOpen}
+        onClose={() => setIsNavigatorOpen(false)}
+        papers={papers}
+        currentIndex={currentIndex}
+        sessionMetadata={session.metadata}
+        onJumpToIndex={handleJumpToIndex}
       />
 
       {isAutofillOpen && (

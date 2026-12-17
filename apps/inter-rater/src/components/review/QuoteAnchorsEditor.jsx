@@ -1,7 +1,7 @@
 import React from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 
-export function FieldQuoteGroundingBox({ fieldLabel, quote, onPatchQuote }) {
+export function FieldQuoteGroundingBox({ fieldLabel, quote, onPatchQuote, onJumpToPdf }) {
   return (
     <div className="p-4 rounded-md bg-background border border-border space-y-1.5">
       <div className="flex items-center justify-between gap-2">
@@ -9,6 +9,15 @@ export function FieldQuoteGroundingBox({ fieldLabel, quote, onPatchQuote }) {
           [Page N] Verbatim Quote Grounding *
         </span>
         <div className="flex items-center gap-1.5">
+          {onJumpToPdf && quote.quoteText && (
+            <button
+              type="button"
+              onClick={() => onJumpToPdf(quote.pageNumber || 1, quote.quoteText)}
+              className="px-2 py-0.5 bg-primary/10 text-primary rounded text-xs font-semibold cursor-pointer hover:bg-primary/20"
+            >
+              Jump to PDF
+            </button>
+          )}
           <span className="text-xs text-muted-foreground font-semibold">Page #</span>
           <input
             type="number"
@@ -39,6 +48,7 @@ export function QuoteAnchorsEditor({
   handleAddQuoteSpan,
   handleQuoteSpanChange,
   handleRemoveQuoteSpan,
+  onJumpToPdf,
 }) {
   return (
     <div className="bg-muted/30 p-3.5 rounded-lg border border-border space-y-2.5">
@@ -91,6 +101,15 @@ export function QuoteAnchorsEditor({
                     }
                     className="w-16 px-2 py-1 border border-border bg-muted/30 rounded text-xs font-mono text-center"
                   />
+                  {onJumpToPdf && q.quoteText && (
+                    <button
+                      type="button"
+                      onClick={() => onJumpToPdf(q.pageNumber || 1, q.quoteText)}
+                      className="px-2 py-0.5 bg-primary/10 text-primary rounded text-xs font-semibold cursor-pointer hover:bg-primary/20"
+                    >
+                      Jump to PDF
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => handleRemoveQuoteSpan(idx)}

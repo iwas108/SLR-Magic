@@ -162,4 +162,32 @@ describe('stage3-agreement domain module', () => {
     expect(csvWithDetails).toContain('rec1,QA1,1,1');
     expect(csvWithDetails).toContain('rec1,QA_BAND,HIGH,HIGH');
   });
+
+  it('supports dynamic allowedCategories, degenerate zero-span categories, and custom itemKeys', () => {
+    const scaled = computeLinearWeightedKappa(
+      [
+        { scoreA: 0, scoreB: 0 },
+        { scoreA: 2, scoreB: 2 },
+        { scoreA: 1, scoreB: 2 },
+      ],
+      [0, 1, 2]
+    );
+    expect(typeof scaled.kappa).toBe('number');
+
+    const zeroSpan = computeLinearWeightedKappa(
+      [
+        { scoreA: 1, scoreB: 1 },
+        { scoreA: 1, scoreB: 0 },
+      ],
+      [1]
+    );
+    expect(zeroSpan.n).toBe(2);
+
+    const customItems = computeStage3ItemAgreement(
+      [{ recordId: 'r1', humanScores: { MMAT1: 2 }, modelScores: { MMAT1: 1 } }],
+      ['MMAT1'],
+      { MMAT1: [0, 1, 2] }
+    );
+    expect(customItems).toEqual([{ item: 'MMAT1', n: 1, percentAgreement: 0, weightedKappa: 'NA' }]);
+  });
 });

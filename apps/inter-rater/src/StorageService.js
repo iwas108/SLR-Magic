@@ -11,6 +11,15 @@ export { InMemorySessionStore, memoryStore, isIndexedDBAvailable, getDb, db };
 
 const FALLBACK = Symbol('FALLBACK');
 
+function isQuotaExceededError(error) {
+  return Boolean(
+    error &&
+      (error.name === 'QuotaExceededError' ||
+        error.inner?.name === 'QuotaExceededError' ||
+        error.code === 22)
+  );
+}
+
 async function withDbFallback(dbAction, fallbackAction) {
   const database = getDb();
   if (database) {
@@ -18,6 +27,9 @@ async function withDbFallback(dbAction, fallbackAction) {
       const result = await dbAction(database);
       if (result !== FALLBACK) return result;
     } catch (error) {
+      if (isQuotaExceededError(error)) {
+        throw error;
+      }
       disableIndexedDB(error);
     }
   }
@@ -223,8 +235,11 @@ export const StorageService = {
           newMetadata,
           { ...session.metadata, currentIndex }
         );
-        await database.transaction('rw', [database.sessions, database.papers], async () => {
-          for (const pid of pidsToDelete) await database.papers.delete([pid, sId]);
+        await database.transaction('rw', [database.sessions, database.papers, database.pdfBlobs], async () => {
+          for (const pid of pidsToDelete) {
+            await database.papers.delete([pid, sId]);
+            await database.pdfBlobs.delete([pid, sId]);
+          }
           if (papersToAdd.length > 0) await database.papers.bulkAdd(papersToAdd);
           for (const item of papersToUpdate) await database.papers.update(item.key, item.changes);
           await database.sessions.update(sId, {

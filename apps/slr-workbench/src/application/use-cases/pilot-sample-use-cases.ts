@@ -72,9 +72,17 @@ export function createOrUpdateStage3_4PilotSample(
   }
 
   const s2HumanDecisions = deps.screening.listHumanDecisions(projectId, 'STAGE_2');
+  const latestS2Standard = new Map<string, (typeof s2HumanDecisions)[number]>();
+  for (const h of s2HumanDecisions) {
+    if (h.mode !== 'STANDARD') continue;
+    const prev = latestS2Standard.get(h.recordId);
+    if (!prev || prev.createdAt <= h.createdAt) {
+      latestS2Standard.set(h.recordId, h);
+    }
+  }
   const s2HumanIncludes = new Set(
-    s2HumanDecisions
-      .filter((h) => h.mode === 'STANDARD' && h.decision === 'INCLUDE')
+    Array.from(latestS2Standard.values())
+      .filter((h) => h.decision === 'INCLUDE')
       .map((h) => h.recordId)
   );
 

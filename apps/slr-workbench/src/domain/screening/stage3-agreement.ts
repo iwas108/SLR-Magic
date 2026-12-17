@@ -46,8 +46,9 @@ export interface Stage3RecordAgreementDetail {
 
 const QA_CATEGORIES = [0.0, 0.5, 1.0] as const;
 
-function linearWeight(a: number, b: number): number {
-  return Math.max(0, 1.0 - Math.abs(a - b));
+function linearWeight(a: number, b: number, span = 1.0): number {
+  if (span <= 0) return a === b ? 1.0 : 0;
+  return Math.max(0, 1.0 - Math.abs(a - b) / span);
 }
 
 function round4(val: number): number {
@@ -69,12 +70,19 @@ function getCount<K>(map: Map<K, number>, key: K): number {
 }
 
 export function computeLinearWeightedKappa(
-  pairs: readonly Stage3ScorePair[]
+  pairs: readonly Stage3ScorePair[],
+  allowedCategories?: readonly number[]
 ): Stage3AgreementMetric {
   const n = pairs.length;
   if (n === 0) {
     return { n: 0, percentAgreement: 0, kappa: 'NA' };
   }
+
+  const categories =
+    allowedCategories && allowedCategories.length > 0
+      ? allowedCategories
+      : QA_CATEGORIES;
+  const span = Math.max(...categories) - Math.min(...categories);
 
   let exactMatches = 0;
   let totalObservedWeight = 0;
@@ -83,7 +91,7 @@ export function computeLinearWeightedKappa(
 
   for (const p of pairs) {
     if (p.scoreA === p.scoreB) exactMatches += 1;
-    totalObservedWeight += linearWeight(p.scoreA, p.scoreB);
+    totalObservedWeight += linearWeight(p.scoreA, p.scoreB, span);
     incrementCount(countA, p.scoreA);
     incrementCount(countB, p.scoreB);
   }
@@ -107,13 +115,13 @@ export function computeLinearWeightedKappa(
   const pO = totalObservedWeight / n;
 
   let pE = 0;
-  for (const c1 of QA_CATEGORIES) {
+  for (const c1 of categories) {
     const p1 = getCount(countA, c1) / n;
     if (p1 === 0) continue;
-    for (const c2 of QA_CATEGORIES) {
+    for (const c2 of categories) {
       const p2 = getCount(countB, c2) / n;
       if (p2 === 0) continue;
-      pE += linearWeight(c1, c2) * p1 * p2;
+      pE += linearWeight(c1, c2, span) * p1 * p2;
     }
   }
 
@@ -132,9 +140,12 @@ export interface Stage3StudyScores {
 }
 
 export function computeStage3ItemAgreement(
-  studies: readonly Stage3StudyScores[]
+  studies: readonly Stage3StudyScores[],
+  itemKeys?: readonly Stage3ItemKey[],
+  allowedScoresByKey?: Readonly<Record<string, readonly number[]>>
 ): readonly Stage3ItemAgreementItem[] {
-  return STAGE3_ITEM_KEYS.map((key) => {
+  const keys = itemKeys && itemKeys.length > 0 ? itemKeys : STAGE3_ITEM_KEYS;
+  return keys.map((key) => {
     const pairs: Stage3ScorePair[] = [];
     for (const s of studies) {
       const a = s.humanScores[key];
@@ -143,7 +154,7 @@ export function computeStage3ItemAgreement(
         pairs.push({ scoreA: a, scoreB: b });
       }
     }
-    const res = computeLinearWeightedKappa(pairs);
+    const res = computeLinearWeightedKappa(pairs, allowedScoresByKey?.[key]);
     return {
       item: key,
       n: res.n,

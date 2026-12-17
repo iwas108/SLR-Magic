@@ -80,12 +80,16 @@ export function useValidationWorkbench() {
     try {
       const res = await postValidationAction<T>(activeProjectId, body, fallbackError);
       if (res.error || !res.data) {
-        setError(res.error ?? fallbackError);
+        const msg = res.error ?? fallbackError;
+        setError(msg);
+        toast.error(msg);
         return null;
       }
       return res.data;
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : fallbackError);
+      const msg = err instanceof Error ? err.message : fallbackError;
+      setError(msg);
+      toast.error(msg);
       return null;
     } finally {
       setBusy(false);
@@ -143,9 +147,13 @@ export function useValidationWorkbench() {
 
   const handleSubmitBlindDecision = async (params: {
     sampleId: string; recordId: string; decision: ScreeningDecision; exclusionCodes: ExclusionCode[]; rationale: string;
-  }) => {
+  }): Promise<boolean> => {
     const data = await postAction({ action: 'submit_blind_decision', ...params }, 'Failed to save blind decision.');
-    if (data && activeProjectId) await loadWorkbench(activeProjectId, params.sampleId);
+    if (data && activeProjectId) {
+      await loadWorkbench(activeProjectId, params.sampleId);
+      return true;
+    }
+    return false;
   };
 
   const handleClassifyDisagreement = async (params: {
@@ -165,7 +173,7 @@ export function useValidationWorkbench() {
     const sampleId = workbench?.selectedSample?.id ?? selectedSampleId ?? undefined;
     const data = await postAction({ action: 'promote_audit_false_negative', recordId, sampleId, stage, rationale }, 'Failed to promote false negative.');
     if (data && activeProjectId) {
-      toast.success('Promoted to Stage 1 human include decision.');
+      toast.success(`Promoted to ${stage === 'STAGE_2' ? 'Stage 2' : 'Stage 1'} human include decision.`);
       await loadWorkbench(activeProjectId, selectedSampleId);
     }
   };

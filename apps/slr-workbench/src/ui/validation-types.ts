@@ -69,6 +69,7 @@ export interface UiSampleMemberReviewItem {
 
 export interface UiSamplePopulationCounts {
   readonly stage1Exclusions: number;
+  readonly stage2Exclusions?: number;
   readonly canonicalRecords: number;
   readonly stage1Included: number;
   readonly stage2Included: number;

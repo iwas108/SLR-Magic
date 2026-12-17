@@ -31,7 +31,7 @@ export const PostValidationActionSchema = z.discriminatedUnion('action', [
     sampleId: z.string().min(1),
     recordId: z.string().min(1),
     decision: z.enum(['INCLUDE', 'EXCLUDE']),
-    exclusionCodes: z.array(ExclusionCodeEnum).optional(),
+    exclusionCodes: z.array(z.string().trim().min(1).max(64)).optional(),
     rationale: z.string().optional(),
   }),
   z.object({

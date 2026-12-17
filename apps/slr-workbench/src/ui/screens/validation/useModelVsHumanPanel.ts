@@ -4,21 +4,33 @@ import { useEffect, useState } from 'react';
 import type { ModelVsHumanItem, ModelVsHumanReport } from '@/domain/validation/model-vs-human';
 import { workbenchDownload } from '@/ui/lib/workbench-mode';
 
+export interface AvailableRunSummary {
+  readonly id: string;
+  readonly stage: string;
+  readonly modelId: string;
+  readonly runKind: string | null;
+  readonly createdAt: string;
+}
+
 export function useModelVsHumanPanel(
   projectId: string,
-  availableRuns: ReadonlyArray<{ readonly id: string }>,
+  availableRuns: ReadonlyArray<AvailableRunSummary>,
 ) {
-  const [selectedRunId, setSelectedRunId] = useState<string>(availableRuns[0]?.id ?? '');
+  const screeningRuns = availableRuns.filter(
+    (r) => r.stage === 'STAGE_1' || r.stage === 'STAGE_2',
+  );
+  const [selectedRunId, setSelectedRunId] = useState<string>(screeningRuns[0]?.id ?? '');
   const [report, setReport] = useState<ModelVsHumanReport | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [disagreementsOnly, setDisagreementsOnly] = useState(false);
 
   useEffect(() => {
-    if (!selectedRunId && availableRuns.length > 0 && availableRuns[0]) {
-      setSelectedRunId(availableRuns[0].id);
+    const valid = screeningRuns.some((r) => r.id === selectedRunId);
+    if (!valid) {
+      setSelectedRunId(screeningRuns[0]?.id ?? '');
     }
-  }, [availableRuns, selectedRunId]);
+  }, [screeningRuns, selectedRunId]);
 
   useEffect(() => {
     if (!selectedRunId) return;
@@ -62,6 +74,7 @@ export function useModelVsHumanPanel(
   );
 
   return {
+    screeningRuns,
     selectedRunId,
     setSelectedRunId,
     report,

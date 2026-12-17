@@ -5,6 +5,7 @@ import {
   fetchTrackASamplePools,
   postTrackAAction,
   postTrackABinaryExport,
+  postTrackAMultipartConsensus,
   postTrackAMultipartIrr,
   stripPdfsFromBundleFile,
   type TrackABundleEstimate,
@@ -71,26 +72,36 @@ export function useTrackAPanel(
     setStatus(null);
     try {
       const manual = paperIdsInput.split(/[\s,]+/).map((s) => s.trim()).filter(Boolean);
-      const slot = reviewerSlotId.trim() || 'rev-1';
-      const out = await postTrackABinaryExport(
-        projectId,
-        {
-          action: 'export_blinded_bundle',
-          protocolVersionId,
-          stage: Number(stage),
-          reviewerSlotId: slot,
-          ...(selectedSampleId ? { sampleId: selectedSampleId } : {}),
-          ...(manual.length > 0 ? { paperIds: manual } : {}),
-          compress,
-          embedPdfs,
-        },
-        `${slot}_stage${stage}.slr-review`,
-      );
-      const mb = (out.byteLength / (1024 * 1024)).toFixed(2);
+      const slots = reviewerSlotId
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const targets = slots.length > 0 ? slots : ['rev-1'];
+      let totalBytes = 0;
+      let totalPdfs = 0;
+      for (const slot of targets) {
+        const out = await postTrackABinaryExport(
+          projectId,
+          {
+            action: 'export_blinded_bundle',
+            protocolVersionId,
+            stage: Number(stage),
+            reviewerSlotId: slot,
+            ...(selectedSampleId ? { sampleId: selectedSampleId } : {}),
+            ...(manual.length > 0 ? { paperIds: manual } : {}),
+            compress,
+            embedPdfs,
+          },
+          `${slot}_stage${stage}.slr-review`,
+        );
+        totalBytes += out.byteLength;
+        totalPdfs = Math.max(totalPdfs, out.pdfCount);
+      }
+      const mb = (totalBytes / (1024 * 1024)).toFixed(2);
       setStatus(
-        out.pdfCount > 0
-          ? `Exported INTERNAL .slr-review (${out.pdfCount} embedded PDFs, ${mb} MB). Strip PDFs before publishing.`
-          : `Exported ${compress ? 'compressed ' : ''}Stage ${stage} .slr-review v2.0 (${mb} MB).`,
+        totalPdfs > 0
+          ? `Exported ${targets.length} INTERNAL .slr-review bundle(s) (${totalPdfs} embedded PDFs, ${mb} MB total). Strip PDFs before publishing.`
+          : `Exported ${targets.length} ${compress ? 'compressed ' : ''}Stage ${stage} .slr-review v2.0 bundle(s) (${mb} MB total).`,
       );
     } catch (e) {
       setError((e as Error).message);
@@ -125,11 +136,10 @@ export function useTrackAPanel(
     setError(null);
     setStatus(null);
     try {
-      const bundle = JSON.parse(await file.text()) as unknown;
-      const body = await postTrackAAction<{
+      const body = await postTrackAMultipartConsensus<{
         importedCount?: number;
         provenanceSummary?: { totalIncluded: number; humanVerifiedCount: number };
-      }>(projectId, { action: 'import_consensus', bundle }, 'Consensus import failed');
+      }>(projectId, file);
       setStatus(
         `Imported ${body.importedCount ?? 0} HUMAN_VERIFIED consensus decision(s) (included: ${body.provenanceSummary?.totalIncluded ?? 0}).`,
       );
@@ -160,6 +170,31 @@ export function useTrackAPanel(
     }
   }
 
+  function handleExportIrrCsv(): void {
+    if (!irr) return;
+    const rows = [
+      ['metric', 'value'],
+      ['stage', `Stage ${stage}`],
+      ['reviewers', irr.reviewerIds.join('; ')],
+      ['evaluated_papers', String(irr.evaluatedPaperCount)],
+      ['percent_agreement', String(irr.percentAgreement)],
+      ['cohens_kappa', String(irr.cohensKappa ?? 'n/a')],
+      ['fleiss_kappa', String(irr.fleissKappa ?? 'n/a')],
+      ['krippendorff_alpha', String(irr.krippendorffAlpha ?? 'n/a')],
+      ['unanimous_count', String(irr.unanimousPaperIds.length)],
+      ['disagreement_count', String(irr.disagreementPaperIds.length)],
+      ['disagreement_paper_ids', irr.disagreementPaperIds.join('; ')],
+    ];
+    const csv = rows.map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(',')).join('\n') + '\n';
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `track-a-irr-stage${stage}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   return {
     stage, setStage,
     reviewerSlotId, setReviewerSlotId,
@@ -173,5 +208,6 @@ export function useTrackAPanel(
     handleComputeIrr,
     handleImportConsensus,
     handleStripPdfsForPublication,
+    handleExportIrrCsv,
   };
 }

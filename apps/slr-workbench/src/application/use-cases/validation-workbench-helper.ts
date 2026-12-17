@@ -85,6 +85,7 @@ export function buildStageStatusMaps(params: {
 
   let canonicalRecords = 0;
   let stage1Exclusions = 0;
+  let stage2Exclusions = 0;
   let stage1Included = 0;
   let stage2Included = 0;
   let stage1Screened = 0;
@@ -119,6 +120,7 @@ export function buildStageStatusMaps(params: {
     if (isCanonical) {
       canonicalRecords += 1;
       if (s1Ai === 'EXCLUDE') stage1Exclusions += 1;
+      if (s2Ai === 'EXCLUDE') stage2Exclusions += 1;
       if (eff1.effectiveDecision === 'INCLUDE') stage1Included += 1;
       if (eff2.effectiveDecision === 'INCLUDE') stage2Included += 1;
       if (s1Ai !== null) stage1Screened += 1;
@@ -150,6 +152,7 @@ export function buildStageStatusMaps(params: {
     populationCounts: {
       canonicalRecords,
       stage1Exclusions,
+      stage2Exclusions,
       stage1Included,
       stage2Included,
       stage1Screened,

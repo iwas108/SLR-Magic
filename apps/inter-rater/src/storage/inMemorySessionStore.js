@@ -215,6 +215,7 @@ export class InMemorySessionStore {
     existingPapers.forEach((p) => {
       if (!newPids.has(p.Paper_ID)) {
         this.papers.delete(`${p.Paper_ID}___${sId}`);
+        this.pdfBlobs.delete(`${p.Paper_ID}___${sId}`);
       }
     });
 

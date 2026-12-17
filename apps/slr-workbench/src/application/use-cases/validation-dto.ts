@@ -9,6 +9,7 @@ import type {
 } from '../ports';
 import type { FulltextRepositoryPort } from '../ports/fulltext-ports';
 import type { CodingRepositoryPort } from '../ports/coding-ports';
+import type { HitlDecisionRepositoryPort } from '../ports/hitl-ports';
 import type { ExclusionCode, ScreeningDecision } from '@/domain/screening/types';
 import type {
   BenchmarkRecallReport,
@@ -41,6 +42,7 @@ export interface ValidationUseCaseDeps {
   readonly coding: CodingRepositoryPort;
   readonly protocols: ProtocolRepositoryPort;
   readonly fulltexts: FulltextRepositoryPort;
+  readonly hitlDecisions?: HitlDecisionRepositoryPort;
 }
 
 export interface SampleMemberReviewItemDto {
@@ -65,6 +67,7 @@ export interface SampleMemberReviewItemDto {
 
 export interface SamplePopulationCountsDto {
   readonly stage1Exclusions: number;
+  readonly stage2Exclusions?: number;
   readonly canonicalRecords: number;
   readonly stage1Included: number;
   readonly stage2Included: number;

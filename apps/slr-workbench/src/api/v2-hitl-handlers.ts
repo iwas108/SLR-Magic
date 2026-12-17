@@ -196,7 +196,10 @@ export async function handleTrackBCohort(request: Request, projectId: string): P
   const explicit = params.get('cohortPaperIds');
   const cohortPaperIds = explicit
     ? explicit.split(',').map((s) => s.trim()).filter((s) => s.length > 0)
-    : container.identification.listRecords(projectId).map((r) => r.id);
+    : container.identification
+        .listRecords(projectId)
+        .filter((r) => r.canonicalIntoId === null)
+        .map((r) => r.id);
 
   const result = exportAuthoritativeCohort(container, {
     projectId,

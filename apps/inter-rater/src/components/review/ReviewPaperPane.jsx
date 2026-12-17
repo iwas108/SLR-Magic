@@ -12,6 +12,8 @@ export function ReviewPaperPane({
   qaRules,
   activePaper,
   activePaperPdf,
+  pdfJumpTarget,
+  onAttachLocalPdf,
   isEvaluationOpen,
   onOpenEvaluation,
 }) {
@@ -68,6 +70,10 @@ export function ReviewPaperPane({
                 base64={activePaper.standard_metadata?.PDF_Base64}
                 bytes={activePaperPdf?.bytes}
                 embeddedName={activePaperPdf?.fileName}
+                targetPage={pdfJumpTarget?.pageNumber ?? null}
+                highlightQuote={pdfJumpTarget?.quoteText ?? ''}
+                targetNonce={pdfJumpTarget?.nonce ?? 0}
+                onAttachLocalPdf={onAttachLocalPdf}
               />
             </div>
           )}

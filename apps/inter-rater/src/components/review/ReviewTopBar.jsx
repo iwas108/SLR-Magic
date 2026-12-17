@@ -12,6 +12,7 @@ export function ReviewTopBar({
   onThemeChange,
   onNavigateDashboard,
   onOpenCookbook,
+  onOpenNavigator,
 }) {
   return (
     <nav className="bg-card border-b border-border py-2 px-4 sm:px-6 shrink-0">
@@ -55,9 +56,14 @@ export function ReviewTopBar({
           >
             Protocol Cookbook
           </button>
-          <span className="px-2.5 py-1 bg-secondary rounded-md text-xs font-semibold border border-border">
+          <button
+            type="button"
+            onClick={onOpenNavigator}
+            title="Open Paper Navigator"
+            className="px-2.5 py-1 bg-secondary hover:bg-secondary/80 rounded-md text-xs font-semibold border border-border cursor-pointer"
+          >
             Paper {currentIndex + 1} of {totalPapers}
-          </span>
+          </button>
           <select
             value={theme}
             onChange={(e) => onThemeChange(e.target.value)}

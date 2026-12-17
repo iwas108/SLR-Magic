@@ -9,6 +9,7 @@ import { GitMerge, CheckCircle2, Download } from 'lucide-react';
 import { ConsensusBundleLoader } from './consensus/ConsensusBundleLoader';
 import { ConsensusIrrHeader } from './consensus/ConsensusIrrHeader';
 import { ConsensusAdjudicationCard } from './consensus/ConsensusAdjudicationCard';
+import { buildConsensusIrrCsv } from '../lib/consensus/irrCsvExport';
 
 const ConsensusWorkbench = ({ onNavigate }) => {
   const [loadedFiles, setLoadedFiles] = useState([]);
@@ -75,11 +76,28 @@ const ConsensusWorkbench = ({ onNavigate }) => {
     }).length;
   }, [workspace, resolutions]);
 
+  const incompleteCount = useMemo(() => {
+    if (!workspace) return 0;
+    return workspace.rows.filter((r) => r.status === 'INCOMPLETE').length;
+  }, [workspace]);
+
   const filteredRows = useMemo(() => {
     if (!workspace) return [];
     if (filterMode === 'ALL') return workspace.rows;
     return workspace.rows.filter((r) => r.status === filterMode);
   }, [workspace, filterMode]);
+
+  const handleExportIrrCsv = () => {
+    if (!workspace) return;
+    const csv = buildConsensusIrrCsv(workspace, resolutions);
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${workspace.projectId}_stage${workspace.stage}_irr.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
 
   const handleSignAndExport = () => {
     if (!workspace) return;
@@ -142,11 +160,12 @@ const ConsensusWorkbench = ({ onNavigate }) => {
           <div className="bg-card border border-border rounded-lg p-4 space-y-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2.5">
               <h3 className="text-[13px] font-semibold">2. Disagreement Adjudication ({filteredRows.length} papers)</h3>
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 {[
                   { id: 'ALL', label: `All (${workspace.rows.length})` },
                   { id: 'DISAGREEMENT', label: `Disagreements (${workspace.disagreementPaperIds.length})` },
                   { id: 'UNANIMOUS', label: `Unanimous (${workspace.unanimousPaperIds.length})` },
+                  { id: 'INCOMPLETE', label: `Incomplete (${incompleteCount})` },
                 ].map((tab) => (
                   <button
                     key={tab.id}
@@ -161,13 +180,29 @@ const ConsensusWorkbench = ({ onNavigate }) => {
                     {tab.label}
                   </button>
                 ))}
+                <button
+                  type="button"
+                  onClick={handleExportIrrCsv}
+                  className="px-2.5 py-1 rounded-md text-xs font-medium border border-border hover:bg-secondary cursor-pointer inline-flex items-center gap-1"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  Export IRR CSV
+                </button>
               </div>
             </div>
+
+            {incompleteCount > 0 && (
+              <div className="p-2.5 rounded-md border border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300 text-xs">
+                {incompleteCount} paper(s) have incomplete reviewer decisions and still need missing reviewer submissions or manual adjudication.
+              </div>
+            )}
 
             <div className="space-y-3">
               {filteredRows.map((row) => (
                 <ConsensusAdjudicationCard
                   key={row.paperId}
+                  stage={workspace.stage}
+                  protocol={workspace.protocol}
                   row={row}
                   resolution={resolutions[row.paperId] || row.initialResolution}
                   onUpdateResolution={updateRowResolution}

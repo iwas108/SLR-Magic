@@ -1,7 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { fetchTrackBCohort, postTrackBAction, type ProvenanceSummary } from './trackBApi';
+import {
+  fetchTrackBCohort,
+  postTrackBAction,
+  type ProvenanceSummary,
+  type RevealProposalsResponse,
+} from './trackBApi';
 
 export function useTrackBPanel(
   projectId: string,
@@ -19,6 +24,7 @@ export function useTrackBPanel(
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [provenance, setProvenance] = useState<ProvenanceSummary | null>(null);
+  const [revealedGating, setRevealedGating] = useState<RevealProposalsResponse | null>(null);
 
   async function refreshCohort(): Promise<void> {
     if (!protocolVersionId) return;
@@ -44,7 +50,10 @@ export function useTrackBPanel(
     setError(null);
     setStatus(null);
     try {
-      await postTrackBAction(projectId, protocolVersionId, stage, payload);
+      const res = await postTrackBAction<RevealProposalsResponse>(projectId, protocolVersionId, stage, payload);
+      if (payload.action === 'reveal_proposals') {
+        setRevealedGating(res);
+      }
       setStatus(okMsg);
       await refreshCohort();
       onUpdated?.();
@@ -63,7 +72,7 @@ export function useTrackBPanel(
     rationale, setRationale,
     runGroupId, setRunGroupId,
     signOffNote, setSignOffNote,
-    busy, status, error, provenance,
+    busy, status, error, provenance, revealedGating,
     refreshCohort,
     postTrackB,
   };

@@ -96,6 +96,22 @@ export async function postTrackAMultipartIrr(
   return body;
 }
 
+export async function postTrackAMultipartConsensus<T extends object>(
+  projectId: string,
+  file: File,
+): Promise<T> {
+  const fd = new FormData();
+  fd.set('action', 'import_consensus');
+  fd.set('file', file);
+  const res = await fetch(`/api/projects/${encodeURIComponent(projectId)}/hitl/track-a`, {
+    method: 'POST',
+    body: fd,
+  });
+  const body = (await res.json()) as T & { error?: string };
+  if (!res.ok) throw new Error(body.error ?? `Consensus import failed (${res.status})`);
+  return body;
+}
+
 export async function stripPdfsFromBundleFile(
   projectId: string,
   file: File,

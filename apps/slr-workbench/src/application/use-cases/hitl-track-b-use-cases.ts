@@ -109,6 +109,15 @@ export function revealProposalsAfterCalibration(
   if (!calCheck.ok) return calCheck;
 
   const proposals = deps.llmProposals.listByRunGroup(input.projectId, input.runGroupId);
+  const mismatched = proposals.find(
+    (p) => p.protocolVersionId !== input.protocolVersionId || p.stage !== input.stage
+  );
+  if (mismatched) {
+    return err(
+      'VALIDATION_ERROR',
+      `Run group ${input.runGroupId} belongs to protocol ${mismatched.protocolVersionId} stage ${mismatched.stage}, not ${input.protocolVersionId} stage ${input.stage}.`
+    );
+  }
   const byPaper = new Map<string, StoredLlmProposal[]>();
   for (const p of proposals) {
     const arr = byPaper.get(p.paperId);
@@ -207,6 +216,15 @@ export function signOffSupervisedUnanimousTrackB(
   if (!precheck.ok) return precheck;
 
   const proposals = deps.llmProposals.listByRunGroup(input.projectId, input.runGroupId);
+  const mismatched = proposals.find(
+    (p) => p.protocolVersionId !== input.protocolVersionId || p.stage !== input.stage
+  );
+  if (mismatched) {
+    return err(
+      'VALIDATION_ERROR',
+      `Run group ${input.runGroupId} belongs to protocol ${mismatched.protocolVersionId} stage ${mismatched.stage}, not ${input.protocolVersionId} stage ${input.stage}.`
+    );
+  }
   const byPaper = new Map<string, StoredLlmProposal[]>();
   for (const p of proposals) {
     const arr = byPaper.get(p.paperId);

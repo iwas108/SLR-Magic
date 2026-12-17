@@ -44,8 +44,9 @@ export function ValidationTrackAPanel({
           aria-label="Reviewer slot ID"
           value={t.reviewerSlotId}
           onChange={(e) => t.setReviewerSlotId(e.target.value)}
-          placeholder="rev-alice"
-          className="h-7 w-28 px-2 rounded border border-default bg-surface font-mono"
+          placeholder="rev-alice, rev-bob"
+          title="Enter one slot ID or comma-separated slots for batch export"
+          className="h-7 w-36 px-2 rounded border border-default bg-surface font-mono"
         />
         {t.samplePools.length > 0 && (
           <select
@@ -113,16 +114,24 @@ export function ValidationTrackAPanel({
             multiple
             accept=".json,.slr-review,.gz,.zip"
             className="hidden"
-            onChange={(e) => void t.handleComputeIrr(e.target.files)}
+            onChange={(e) => {
+              const files = e.target.files;
+              void t.handleComputeIrr(files);
+              e.currentTarget.value = '';
+            }}
           />
         </label>
         <label className="inline-flex items-center px-3 py-1.5 rounded border border-default cursor-pointer hover:bg-subtle">
           Import Signed Consensus (.slr-review-consensus)
           <input
             type="file"
-            accept=".json,.slr-review-consensus"
+            accept=".json,.slr-review-consensus,.gz,.zip"
             className="hidden"
-            onChange={(e) => void t.handleImportConsensus(e.target.files?.[0] ?? null)}
+            onChange={(e) => {
+              const file = e.target.files?.[0] ?? null;
+              void t.handleImportConsensus(file);
+              e.currentTarget.value = '';
+            }}
           />
         </label>
         <label className="inline-flex items-center px-3 py-1.5 rounded border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 cursor-pointer hover:bg-emerald-500/10">
@@ -131,18 +140,25 @@ export function ValidationTrackAPanel({
             type="file"
             accept=".slr-review,.slr-viewer,.slr-archive,.json,.gz,.zip"
             className="hidden"
-            onChange={(e) => void t.handleStripPdfsForPublication(e.target.files?.[0] ?? null)}
+            onChange={(e) => {
+              const file = e.target.files?.[0] ?? null;
+              void t.handleStripPdfsForPublication(file);
+              e.currentTarget.value = '';
+            }}
           />
         </label>
       </div>
 
       {t.irr && (
-        <div className="flex flex-wrap gap-2 pt-1 font-mono">
+        <div className="flex flex-wrap items-center gap-2 pt-1 font-mono">
           <Badge variant="outline">Agreement: {(t.irr.percentAgreement * 100).toFixed(1)}%</Badge>
           <Badge variant="outline">Cohen&apos;s &kappa;: {t.irr.cohensKappa ?? 'n/a'}</Badge>
           <Badge variant="outline">Fleiss&apos; &kappa;: {t.irr.fleissKappa ?? 'n/a'}</Badge>
           <Badge variant="outline">Krippendorff&apos;s &alpha;: {t.irr.krippendorffAlpha ?? 'n/a'}</Badge>
           <Badge variant="outline">Disagreements: {t.irr.disagreementPaperIds.length}</Badge>
+          <Button size="sm" variant="outline" onClick={t.handleExportIrrCsv} className="h-6 px-2 text-xs font-sans">
+            Export IRR CSV
+          </Button>
         </div>
       )}
 

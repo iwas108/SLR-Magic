@@ -8,6 +8,7 @@ export function Stage4CodebookForm({
   handleExtractedChange,
   handleAddQuoteSpan,
   handleQuoteSpanChange,
+  onJumpToPdf,
 }) {
   const findQuoteForField = (fieldKey) => {
     const idx = quotes.findIndex((q) => q && q.fieldKey === fieldKey);
@@ -190,6 +191,7 @@ export function Stage4CodebookForm({
                 fieldLabel={field.label}
                 quote={quote}
                 onPatchQuote={(patch) => upsertFieldQuote(field.key, patch)}
+                onJumpToPdf={onJumpToPdf}
               />
             )}
           </div>

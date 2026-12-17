@@ -22,17 +22,29 @@ export async function fetchTrackBCohort(
   return body;
 }
 
-export async function postTrackBAction(
+export interface RevealProposalsResponse {
+  readonly proposals: ReadonlyArray<{
+    readonly paperId: string;
+    readonly modelId: string;
+    readonly decision: string | null;
+  }>;
+  readonly mandatoryAdjudicationIds: readonly string[];
+  readonly eligibleUnanimousIds: readonly string[];
+  readonly insufficientModelsIds: readonly string[];
+}
+
+export async function postTrackBAction<T extends object = Record<string, unknown>>(
   projectId: string,
   protocolVersionId: string,
   stage: string,
   payload: Record<string, unknown>,
-): Promise<void> {
+): Promise<T> {
   const res = await fetch(`/api/projects/${encodeURIComponent(projectId)}/hitl/track-b`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ protocolVersionId, stage: Number(stage), ...payload }),
   });
-  const body = (await res.json()) as { error?: string };
+  const body = (await res.json()) as T & { error?: string };
   if (!res.ok) throw new Error(body.error ?? `Track B action failed (${res.status})`);
+  return body;
 }

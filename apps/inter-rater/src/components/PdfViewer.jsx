@@ -16,17 +16,68 @@ function base64ToUint8Array(base64) {
   }
 }
 
-const PdfViewer = ({ url, base64, bytes = null, embeddedName = '', highlightQuote = '', targetPage = null }) => {
-  const [localFile, setLocalFile] = useState(null); // { name, bytes }
+function computeHighlightRects(textItems, needle, viewport, scale) {
+  if (!needle || needle.length < 3) return [];
+  const norm = (s) => s.toLowerCase().replace(/\s+/g, ' ').trim();
+  const target = norm(needle);
+  let joined = '';
+  const spans = [];
+  for (const item of textItems) {
+    const s = item.str || '';
+    if (!s) continue;
+    if (joined.length > 0) joined += ' ';
+    const start = joined.length;
+    joined += s.toLowerCase().replace(/\s+/g, ' ');
+    spans.push({ item, start, end: joined.length });
+  }
+  const phraseIdx = joined.indexOf(target);
+  const matched = [];
+  if (phraseIdx >= 0) {
+    const phraseEnd = phraseIdx + target.length;
+    for (const sp of spans) {
+      if (sp.end > phraseIdx && sp.start < phraseEnd) matched.push(sp.item);
+    }
+  } else {
+    const tokens = target.split(/\s+/).filter((t) => t.length >= 4);
+    for (const item of textItems) {
+      const str = (item.str || '').toLowerCase();
+      if (str && (str.includes(target) || (tokens.length > 0 && tokens.some((t) => str.includes(t))))) {
+        matched.push(item);
+      }
+    }
+  }
+  return matched.map((item) => {
+    const tx = pdfjsLib.Util.transform(viewport.transform, item.transform);
+    const h = Math.max(10, Math.hypot(tx[2], tx[3]) || (item.height || 10) * scale);
+    return { x: tx[4], y: tx[5] - h, w: Math.max(12, (item.width || 20) * scale), h };
+  });
+}
+
+const PdfViewer = ({
+  url,
+  base64,
+  bytes = null,
+  embeddedName = '',
+  highlightQuote = '',
+  targetPage = null,
+  targetNonce = 0,
+  onAttachLocalPdf,
+}) => {
+  const [localFile, setLocalFile] = useState(null);
   const [pdfDoc, setPdfDoc] = useState(null);
   const [numPages, setNumPages] = useState(0);
-  const [userPage, setUserPage] = useState(null);
+  const [pageState, setPageState] = useState({ nonce: 0, page: null });
   const [scale, setScale] = useState(1.15);
-  const [userQuery, setUserQuery] = useState(null);
+  const [queryState, setQueryState] = useState({ nonce: 0, query: null });
   const [matchRects, setMatchRects] = useState([]);
   const [loadError, setLoadError] = useState(null);
   const fileInputRef = useRef(null);
   const canvasRef = useRef(null);
+  const textLayerRef = useRef(null);
+  const renderTaskRef = useRef(null);
+
+  const setUserPage = (p) => setPageState({ nonce: targetNonce, page: p });
+  const setUserQuery = (q) => setQueryState({ nonce: targetNonce, query: q });
 
   const activeBytes = useMemo(() => {
     if (localFile?.bytes) return localFile.bytes;
@@ -37,8 +88,10 @@ const PdfViewer = ({ url, base64, bytes = null, embeddedName = '', highlightQuot
 
   const activeDoc = activeBytes ? pdfDoc : null;
   const activeNumPages = activeBytes ? numPages : 0;
-  const searchQuery = userQuery !== null ? userQuery : (highlightQuote || '');
-  const rawPage = userPage !== null ? userPage : (targetPage ? Number(targetPage) : 1);
+  const activeUserQuery = queryState.nonce === targetNonce ? queryState.query : null;
+  const activeUserPage = pageState.nonce === targetNonce ? pageState.page : null;
+  const searchQuery = activeUserQuery !== null ? activeUserQuery : (highlightQuote || '');
+  const rawPage = activeUserPage !== null ? activeUserPage : (targetPage ? Number(targetPage) : 1);
   const pageNum = activeNumPages > 0 ? Math.min(Math.max(1, rawPage || 1), activeNumPages) : 1;
 
   useEffect(() => {
@@ -64,6 +117,11 @@ const PdfViewer = ({ url, base64, bytes = null, embeddedName = '', highlightQuot
   useEffect(() => {
     let cancelled = false;
     if (!activeDoc || !canvasRef.current) return undefined;
+    if (renderTaskRef.current) {
+      try { renderTaskRef.current.cancel(); } catch { /* ignore */ }
+      renderTaskRef.current = null;
+    }
+
     activeDoc.getPage(pageNum).then(async (page) => {
       if (cancelled || !canvasRef.current) return;
       const viewport = page.getViewport({ scale });
@@ -72,41 +130,54 @@ const PdfViewer = ({ url, base64, bytes = null, embeddedName = '', highlightQuot
       if (!ctx) return;
       canvas.width = viewport.width;
       canvas.height = viewport.height;
-      await page.render({ canvasContext: ctx, viewport }).promise;
+      const task = page.render({ canvasContext: ctx, viewport });
+      renderTaskRef.current = task;
+      try {
+        await task.promise;
+      } catch (err) {
+        if (err?.name === 'RenderingCancelledException') return;
+        throw err;
+      }
       if (cancelled) return;
 
-      const needle = searchQuery.trim().toLowerCase();
-      if (!needle || needle.length < 3) {
-        setMatchRects([]);
-        return;
-      }
       const textContent = await page.getTextContent();
       if (cancelled) return;
-      const tokens = needle.split(/\s+/).filter((t) => t.length >= 3);
-      const rects = [];
-      for (const item of textContent.items) {
-        const str = (item.str || '').toLowerCase();
-        if (!str) continue;
-        if (str.includes(needle) || (tokens.length > 0 && tokens.some((t) => str.includes(t)))) {
-          const tx = pdfjsLib.Util.transform(viewport.transform, item.transform);
-          const x = tx[4];
-          const h = Math.max(10, Math.hypot(tx[2], tx[3]) || (item.height || 10) * scale);
-          const y = tx[5] - h;
-          const w = Math.max(12, (item.width || 20) * scale);
-          rects.push({ x, y, w, h });
+      if (textLayerRef.current && typeof pdfjsLib.TextLayer === 'function') {
+        textLayerRef.current.innerHTML = '';
+        textLayerRef.current.style.width = `${viewport.width}px`;
+        textLayerRef.current.style.height = `${viewport.height}px`;
+        try {
+          const tl = new pdfjsLib.TextLayer({
+            textContentSource: textContent,
+            container: textLayerRef.current,
+            viewport,
+          });
+          await tl.render();
+        } catch {
+          // ignore TextLayer fallback error in headless environments
         }
       }
-      setMatchRects(rects);
+      if (cancelled) return;
+      setMatchRects(computeHighlightRects(textContent.items, searchQuery, viewport, scale));
     }).catch(() => {});
-    return () => { cancelled = true; };
+
+    return () => {
+      cancelled = true;
+      if (renderTaskRef.current) {
+        try { renderTaskRef.current.cancel(); } catch { /* ignore */ }
+      }
+    };
   }, [activeDoc, pageNum, scale, searchQuery]);
 
   const handleAttachLocalPdf = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const buf = await file.arrayBuffer();
+    const u8 = new Uint8Array(buf);
     setUserPage(1);
-    setLocalFile({ name: file.name, bytes: new Uint8Array(buf) });
+    setLocalFile({ name: file.name, bytes: u8 });
+    onAttachLocalPdf?.(file.name, u8);
+    e.target.value = '';
   };
 
   const sourceLabel = localFile
@@ -134,20 +205,20 @@ const PdfViewer = ({ url, base64, bytes = null, embeddedName = '', highlightQuot
                   value={searchQuery}
                   onChange={(e) => setUserQuery(e.target.value)}
                   placeholder="Highlight quote..."
-                  className="w-28 text-[11px] bg-transparent outline-none"
+                  className="w-28 text-xs bg-transparent outline-none"
                 />
               </div>
               <button type="button" onClick={() => setUserPage(Math.max(1, pageNum - 1))} disabled={pageNum <= 1} className="p-1 border border-border rounded-lg disabled:opacity-40 cursor-pointer"><ChevronLeft className="w-3.5 h-3.5" /></button>
-              <span className="text-[11px] font-mono px-1">{pageNum}/{activeNumPages}</span>
+              <span className="text-xs font-mono px-1">{pageNum}/{activeNumPages}</span>
               <button type="button" onClick={() => setUserPage(Math.min(activeNumPages, pageNum + 1))} disabled={pageNum >= activeNumPages} className="p-1 border border-border rounded-lg disabled:opacity-40 cursor-pointer"><ChevronRight className="w-3.5 h-3.5" /></button>
               <button type="button" onClick={() => setScale((s) => Math.max(0.6, Number((s - 0.15).toFixed(2))))} className="p-1 border border-border rounded-lg cursor-pointer"><ZoomOut className="w-3.5 h-3.5" /></button>
               <button type="button" onClick={() => setScale((s) => Math.min(2.4, Number((s + 0.15).toFixed(2))))} className="p-1 border border-border rounded-lg cursor-pointer"><ZoomIn className="w-3.5 h-3.5" /></button>
             </>
           )}
           <input ref={fileInputRef} type="file" accept="application/pdf,.pdf" className="hidden" onChange={handleAttachLocalPdf} />
-          <button type="button" onClick={() => fileInputRef.current?.click()} className="inline-flex items-center gap-1 px-2.5 py-1 bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 rounded-lg text-[11px] font-bold cursor-pointer">
+          <button type="button" onClick={() => fileInputRef.current?.click()} className="inline-flex items-center gap-1 px-2.5 py-1 bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 rounded-lg text-xs font-bold cursor-pointer">
             <Upload className="w-3 h-3" />
-            {localFile ? 'Replace PDF' : 'Attach Local PDF'}
+            {localFile || bytes ? 'Replace PDF' : 'Attach Local PDF'}
           </button>
         </div>
       </div>
@@ -176,8 +247,9 @@ const PdfViewer = ({ url, base64, bytes = null, embeddedName = '', highlightQuot
         ) : loadError ? (
           <div className="text-xs text-rose-600 p-4">{loadError}</div>
         ) : (
-          <div className="relative inline-block shadow-sm bg-white">
+          <div className="relative inline-block shadow-sm bg-white select-text">
             <canvas ref={canvasRef} className="block" />
+            <div ref={textLayerRef} className="textLayer absolute inset-0 overflow-hidden opacity-25 select-text" />
             {matchRects.map((r, i) => (
               <div
                 key={i}

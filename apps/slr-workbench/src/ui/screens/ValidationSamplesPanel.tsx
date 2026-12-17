@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronUp, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { extractStageCriteriaCodes } from '@/domain/screening/effective-status';
 import type { ExclusionCode, ScreeningDecision } from '@/domain/screening/types';
 import type { ExclusionAuditReport, SampleRecord, SampleType } from '@/domain/validation/types';
 import { Button } from '@/ui/components/Button';
@@ -31,7 +32,7 @@ export interface ValidationSamplesPanelProps {
   readonly busy: boolean;
   readonly onSelectSample: (sampleId: string) => void;
   readonly onDrawSample: (params: { sampleType: SampleType; targetSize: number; seed: string }) => Promise<void>;
-  readonly onSubmitBlindDecision: (params: { sampleId: string; recordId: string; decision: ScreeningDecision; exclusionCodes: ExclusionCode[]; rationale: string }) => Promise<void>;
+  readonly onSubmitBlindDecision: (params: { sampleId: string; recordId: string; decision: ScreeningDecision; exclusionCodes: ExclusionCode[]; rationale: string }) => Promise<boolean | void>;
   readonly onPromoteFalseNegative?: (recordId: string) => Promise<void>;
   readonly stage2PilotEligibility?: UiStage2PilotEligibility | null;
   readonly onDrawStage2Pilot?: (params: { seed?: string; overrideReason?: string }) => Promise<void>;
@@ -71,7 +72,12 @@ export function ValidationSamplesPanel(props: ValidationSamplesPanelProps): Reac
     props.selectedSample?.sampleType === 'BLIND_CODING' ||
     props.selectedSample?.stage === 'STAGE_3' ||
     props.selectedSample?.stage === 'STAGE_4';
-  const allowedCodes = props.selectedSample?.stage === 'STAGE_2' ? STAGE2_CODES : STAGE1_CODES;
+  const allowedCodes = useMemo(() => {
+    const stage = props.selectedSample?.stage === 'STAGE_2' ? 'STAGE_2' : 'STAGE_1';
+    const dynamic = extractStageCriteriaCodes(props.criteria, stage);
+    if (dynamic && dynamic.length > 0) return dynamic;
+    return stage === 'STAGE_2' ? STAGE2_CODES : STAGE1_CODES;
+  }, [props.criteria, props.selectedSample?.stage]);
 
   useEffect(() => {
     if (!activeItem) return;
@@ -92,14 +98,14 @@ export function ValidationSamplesPanel(props: ValidationSamplesPanelProps): Reac
 
   const handleSaveBlind = async () => {
     if (!props.selectedSample || !activeItem) return;
-    await props.onSubmitBlindDecision({
+    const saved = await props.onSubmitBlindDecision({
       sampleId: props.selectedSample.id,
       recordId: activeItem.recordId,
       decision,
       exclusionCodes: decision === 'EXCLUDE' ? codes : [],
       rationale,
     });
-    if (activeIndex + 1 < props.items.length) {
+    if (saved !== false && activeIndex + 1 < props.items.length) {
       setActiveIndex(activeIndex + 1);
     }
   };
@@ -142,7 +148,7 @@ export function ValidationSamplesPanel(props: ValidationSamplesPanelProps): Reac
                 {isControlsCollapsed ? 'Sample Controls' : 'Draw Seeded Random Sample'}
               </span>
               {isControlsCollapsed && props.selectedSample && (
-                <span className="text-[11px] text-muted truncate">
+                <span className="text-xs text-muted truncate">
                   ({formatEnumLabel(props.selectedSample.sampleType)})
                 </span>
               )}
@@ -157,26 +163,13 @@ export function ValidationSamplesPanel(props: ValidationSamplesPanelProps): Reac
                 title={isControlsCollapsed ? 'Expand sample controls' : 'Collapse sample controls to enlarge list view'}
                 className="h-6 px-2 text-xs text-muted hover:text-primary gap-1"
               >
-                {isControlsCollapsed ? (
-                  <>
-                    <ChevronDown className="h-3.5 w-3.5" />
-                    <span>Expand</span>
-                  </>
-                ) : (
-                  <>
-                    <ChevronUp className="h-3.5 w-3.5" />
-                    <span>Collapse</span>
-                  </>
-                )}
+                {isControlsCollapsed ? (<><ChevronDown className="h-3.5 w-3.5" /><span>Expand</span></>) : (<><ChevronUp className="h-3.5 w-3.5" /><span>Collapse</span></>)}
               </Button>
               <Button
-                type="button"
-                variant="ghost"
-                size="icon"
+                type="button" variant="ghost" size="icon"
                 onClick={() => setIsSidebarCollapsed(true)}
                 className="h-6 w-6 text-muted hover:text-primary"
-                aria-label="Collapse validation sidebar to rail"
-                title="Collapse sidebar to rail"
+                aria-label="Collapse validation sidebar to rail" title="Collapse sidebar to rail"
               >
                 <PanelLeftClose className="h-3.5 w-3.5" />
               </Button>
@@ -274,6 +267,8 @@ export function ValidationSamplesPanel(props: ValidationSamplesPanelProps): Reac
           />
         ) : (
           <ValidationBlindReaderPane
+            sampleId={props.selectedSample?.id ?? null}
+            sampleStage={props.selectedSample?.stage ?? null}
             activeItem={activeItem}
             activeIndex={activeIndex}
             totalItems={props.items.length}

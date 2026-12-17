@@ -65,6 +65,10 @@ export function validateReviewerBundlesForMerge(rawBundles) {
 
 function stableStringifyField(val) {
   if (val === undefined || val === null) return '';
+  if (Array.isArray(val)) {
+    const normalized = val.map((v) => String(v).trim()).sort();
+    return JSON.stringify(normalized);
+  }
   if (typeof val === 'object') return JSON.stringify(val);
   return String(val).trim();
 }

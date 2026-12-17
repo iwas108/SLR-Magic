@@ -28,6 +28,7 @@ export function useReviewShortcuts({
     const handleKeyDown = (e) => {
       const activeEl = document.activeElement;
       const isInputActive = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'SELECT' || activeEl.isContentEditable);
+      const isButtonOrLink = activeEl && (activeEl.tagName === 'BUTTON' || activeEl.tagName === 'A');
       const key = e.key.toLowerCase();
       const ecRules = isV2 ? (protocol?.exclusionCriteria || []).map((c) => ({ code: c.id, description: c.text })) : session.metadata?.ec_rules || session.metadata?.ecRules || [];
 
@@ -54,12 +55,12 @@ export function useReviewShortcuts({
 
       if (key === 'i') { e.preventDefault(); handleInputChange('Human_Decision', 'Include'); setIsEvaluationOpen(true); }
       else if (key === 'e') { e.preventDefault(); handleInputChange('Human_Decision', 'Exclude'); setIsEvaluationOpen(true); }
-      else if (key === ' ' || key === 'v') { e.preventDefault(); setIsEvaluationOpen((p) => !p); }
+      else if ((key === ' ' || key === 'v') && !isButtonOrLink) { e.preventDefault(); setIsEvaluationOpen((p) => !p); }
       else if (key === 'r') { e.preventDefault(); setIsCookbookOpen((p) => !p); }
       else if (key === 'a') { e.preventDefault(); setActiveLeftTab('abstract'); }
       else if (key === 'p' && ((isV2 && stage >= 2) || !isPoolA)) { e.preventDefault(); setActiveLeftTab('pdf'); }
       else if (key === 'arrowleft') { e.preventDefault(); handlePrevious(); }
-      else if ((key === 'arrowright' || key === 'enter') && isValid) {
+      else if ((key === 'arrowright' || (key === 'enter' && !isButtonOrLink)) && isValid) {
         e.preventDefault();
         if (currentIndex === papersLength - 1) handleComplete();
         else handleNext();

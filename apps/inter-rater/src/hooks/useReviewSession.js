@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { StorageService } from '../StorageService';
+import { computeSha256Hex } from '../lib/sha256';
 import { getStageMeta } from '../lib/slrReviewV2';
 import { useReviewShortcuts } from './useReviewShortcuts';
 import {
@@ -157,6 +158,23 @@ export function useReviewSession(sessionId, onNavigate) {
     }
   }, [currentIndex, sessionId]);
 
+  const handleJumpToIndex = useCallback(async (idx) => {
+    if (idx >= 0 && idx < papers.length) {
+      setCurrentIndex(idx);
+      await StorageService.updateSession(sessionId, { currentIndex: idx });
+    }
+  }, [papers.length, sessionId]);
+
+  const handleAttachLocalPdf = useCallback(async (fileName, bytes) => {
+    const activePaper = papers[currentIndex];
+    if (!activePaper || !sessionId) return;
+    const sha256 = await computeSha256Hex(bytes);
+    const entry = { fileName, sha256, bytes };
+    const map = new Map([[activePaper.Paper_ID, entry]]);
+    await StorageService.saveSessionPdfBlobs(sessionId, map);
+    setActivePaperPdf({ paperId: activePaper.Paper_ID, ...entry });
+  }, [papers, currentIndex, sessionId]);
+
   const handleComplete = useCallback(async () => {
     await StorageService.updateSession(sessionId, { status: 'completed' });
     onNavigate('dashboard');
@@ -190,5 +208,6 @@ export function useReviewSession(sessionId, onNavigate) {
     handleInputChange, handleDynamicChange, handleNestedDynamicChange, handleExtractedChange,
     handleQuoteSpanChange, handleAddQuoteSpan, handleRemoveQuoteSpan, handleAutofillAppraisal,
     handleAddReasoningTemplate, handleNext, handlePrevious, handleComplete,
+    handleJumpToIndex, handleAttachLocalPdf,
   };
 }

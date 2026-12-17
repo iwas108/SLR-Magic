@@ -1,7 +1,9 @@
 import {
+  extractStageCriteriaCodes,
   validateHumanStage1DecisionInput,
   validateHumanStage2DecisionInput,
 } from '@/domain/screening/effective-status';
+import { mirrorHumanScreeningToHitl } from './hitl-sync-bridge';
 import type { HumanDecision, HumanDecisionMode } from '@/domain/screening/types';
 import { err, ok, type Result } from '@/domain/shared/result';
 import { generateUlid } from '@/domain/shared/ulid';
@@ -126,30 +128,18 @@ export function submitSampleBlindDecision(
     );
   }
 
-  const mode: HumanDecisionMode =
-    sample.sampleType === 'INTRA_RATER' ? 'INTRA_RATER' : 'BLIND_AUDIT';
-  const stage: 'STAGE_1' | 'STAGE_2' =
-    sample.stage === 'STAGE_2' ? 'STAGE_2' : 'STAGE_1';
+  const mode: HumanDecisionMode = sample.sampleType === 'INTRA_RATER' ? 'INTRA_RATER' : 'BLIND_AUDIT';
+  const stage: 'STAGE_1' | 'STAGE_2' = sample.stage === 'STAGE_2' ? 'STAGE_2' : 'STAGE_1';
+  const activePv = selectActiveProtocolVersion(deps.protocols.listByProject(input.projectId));
+  const activePvId = activePv?.id ?? null;
+  const allowedCodes = extractStageCriteriaCodes(activePv?.criteria, stage);
 
-  const validated =
-    stage === 'STAGE_2'
-      ? validateHumanStage2DecisionInput({
-          decision: input.decision,
-          exclusionCodes: input.exclusionCodes ?? [],
-          mode,
-          rationale: input.rationale,
-        })
-      : validateHumanStage1DecisionInput({
-          decision: input.decision,
-          exclusionCodes: input.exclusionCodes ?? [],
-          mode,
-          rationale: input.rationale,
-        });
+  const validated = stage === 'STAGE_2'
+    ? validateHumanStage2DecisionInput({ decision: input.decision, exclusionCodes: input.exclusionCodes ?? [], allowedCodes, mode, rationale: input.rationale })
+    : validateHumanStage1DecisionInput({ decision: input.decision, exclusionCodes: input.exclusionCodes ?? [], allowedCodes, mode, rationale: input.rationale });
   if (!validated.ok) return validated;
 
   const nowIso = deps.clock.nowIso();
-  const activePv = selectActiveProtocolVersion(deps.protocols.listByProject(input.projectId));
-  const activePvId = activePv?.id ?? null;
   const decisionRow: HumanDecision = {
     id: generateId(deps),
     projectId: input.projectId,
@@ -287,6 +277,7 @@ export function promoteAuditIncludeToHumanOverride(
   };
 
   deps.screening.insertHumanDecision(input.projectId, humanDecision);
+  mirrorHumanScreeningToHitl(deps, input.projectId, humanDecision, activePv?.id ?? null);
   deps.auditEvents.insertProjectScoped(input.projectId, {
     id: generateId(deps), eventType: 'HUMAN_SCREENING_DECISION_RECORDED',
     entityType: 'record', entityId: input.recordId,

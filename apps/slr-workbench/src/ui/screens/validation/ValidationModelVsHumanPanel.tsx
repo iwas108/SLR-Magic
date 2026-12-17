@@ -20,6 +20,7 @@ export function ValidationModelVsHumanPanel({
   availableRuns = [],
 }: ValidationModelVsHumanPanelProps): React.ReactElement {
   const {
+    screeningRuns,
     selectedRunId,
     setSelectedRunId,
     report,
@@ -50,8 +51,8 @@ export function ValidationModelVsHumanPanel({
             onChange={(e) => setSelectedRunId(e.target.value)}
             className="text-xs py-1 px-2 border rounded border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
           >
-            {availableRuns.length === 0 && <option value="">No screening runs available</option>}
-            {availableRuns.map((r) => (
+            {screeningRuns.length === 0 && <option value="">No screening runs available</option>}
+            {screeningRuns.map((r) => (
               <option key={r.id} value={r.id}>
                 {r.stage} ({r.modelId}) — {new Date(r.createdAt).toLocaleString()} {r.runKind ? `[${r.runKind}]` : ''}
               </option>

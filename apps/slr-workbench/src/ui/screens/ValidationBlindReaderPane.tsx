@@ -14,6 +14,8 @@ import { findCriterionByCode } from '@/ui/lib/protocol-criteria';
 import type { UiSampleMemberReviewItem } from '../validation-types';
 
 export function ValidationBlindReaderPane(props: {
+  readonly sampleId?: string | null;
+  readonly sampleStage?: string | null;
   readonly activeItem: UiSampleMemberReviewItem | null;
   readonly activeIndex: number;
   readonly totalItems: number;
@@ -35,6 +37,10 @@ export function ValidationBlindReaderPane(props: {
   const { activeItem } = props;
   const [promotingRecordId, setPromotingRecordId] = React.useState<string | null>(null);
   const [promotedRecordIds, setPromotedRecordIds] = React.useState<ReadonlySet<string>>(() => new Set());
+
+  React.useEffect(() => {
+    setPromotedRecordIds(new Set());
+  }, [props.sampleId]);
 
   if (!activeItem) {
     return (
@@ -144,7 +150,9 @@ export function ValidationBlindReaderPane(props: {
                     onClick={() => void handlePromoteClick(activeItem.recordId)}
                     className="text-xs h-7 px-2 font-semibold border-status-include-border text-status-include-fg hover:bg-status-include-bg/30"
                   >
-                    {isAlreadyPromoted ? 'Promoted' : 'Promote to Stage 1 Human Include'}
+                    {isAlreadyPromoted
+                      ? 'Promoted'
+                      : `Promote to ${props.sampleStage === 'STAGE_2' ? 'Stage 2' : 'Stage 1'} Human Include`}
                   </Button>
                 </div>
               )}

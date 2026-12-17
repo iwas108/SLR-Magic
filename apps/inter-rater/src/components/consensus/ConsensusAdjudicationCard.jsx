@@ -1,6 +1,7 @@
 import React from 'react';
+import { ConsensusFieldEditors } from './ConsensusFieldEditors';
 
-export function ConsensusAdjudicationCard({ row, resolution, onUpdateResolution }) {
+export function ConsensusAdjudicationCard({ stage, protocol, row, resolution, onUpdateResolution }) {
   const isDisagreement = row.status === 'DISAGREEMENT';
 
   return (
@@ -80,6 +81,16 @@ export function ConsensusAdjudicationCard({ row, resolution, onUpdateResolution 
           </div>
         ))}
       </div>
+
+      {(stage === 3 || stage === 4) && (
+        <ConsensusFieldEditors
+          stage={stage}
+          protocol={protocol}
+          row={row}
+          resolution={resolution}
+          onUpdateResolution={onUpdateResolution}
+        />
+      )}
 
       <div className="p-4 rounded-lg bg-background border border-border grid grid-cols-1 md:grid-cols-3 gap-2.5 items-start">
         <div>
