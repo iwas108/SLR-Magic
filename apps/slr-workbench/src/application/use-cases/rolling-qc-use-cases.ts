@@ -14,6 +14,8 @@ import {
   type GroundTruthBinaryLabel,
   type GroundTruthStage,
 } from '@/domain/prompt-lab/ground-truth-types';
+import { selectActiveProtocolVersion } from '@/domain/protocol/protocol-selection';
+import type { HumanDecision } from '@/domain/screening/types';
 import { err, ok, type Result } from '@/domain/shared/result';
 import { generateUlid } from '@/domain/shared/ulid';
 import type {
@@ -22,8 +24,11 @@ import type {
   ClockPort,
   IdentificationRepositoryPort,
   ProjectRepositoryPort,
+  ProtocolRepositoryPort,
   ScreeningRepositoryPort,
 } from '../ports';
+import type { HitlDecisionRepositoryPort } from '../ports/hitl-ports';
+import { mirrorHumanScreeningToHitl } from './hitl-sync-bridge';
 import { loadProjectExperiments } from './prompt-lab-use-cases';
 
 export function rollingQcConfigKey(projectId: string): string {
@@ -41,6 +46,8 @@ export interface RollingQcUseCaseDeps {
   readonly screening: ScreeningRepositoryPort;
   readonly auditEvents: AuditEventRepositoryPort;
   readonly clock: ClockPort;
+  readonly protocols?: ProtocolRepositoryPort;
+  readonly hitlDecisions?: HitlDecisionRepositoryPort;
 }
 
 function loadConfig(deps: Pick<RollingQcUseCaseDeps, 'appSettings'>, projectId: string): RollingQcConfig {
@@ -102,8 +109,22 @@ export function drawRollingQcBatch(
 
   const poolMap = new Map<string, RollingQcItem>();
   if (input.stage === 'STAGE_1' || input.stage === 'STAGE_2' || input.stage === 'STAGE_3') {
-    const recordsById = new Map(deps.identification.listRecords(projectId).map((r) => [r.id, r]));
-    for (const sr of deps.screening.listAllStageResultsAcrossVersions(projectId, input.stage, false)) {
+    const recordsById = new Map(
+      deps.identification
+        .listRecords(projectId)
+        .filter((r) => r.canonicalIntoId === null)
+        .map((r) => [r.id, r])
+    );
+    const activePv = deps.protocols
+      ? selectActiveProtocolVersion(deps.protocols.listByProject(projectId))
+      : null;
+    const stageResults = activePv
+      ? deps.screening.listStageResults(projectId, input.stage, activePv.id)
+      : deps.screening.listAllStageResultsAcrossVersions(projectId, input.stage, false);
+    const results = stageResults.length > 0
+      ? stageResults
+      : deps.screening.listAllStageResultsAcrossVersions(projectId, input.stage, false);
+    for (const sr of results) {
       const label = normalizeBinaryDecisionLabel(sr.decision);
       const rec = recordsById.get(sr.recordId);
       if (!label || !rec || sampledIds.has(sr.recordId)) continue;
@@ -187,11 +208,48 @@ export function recordRollingQcReview(
   deps.appSettings.set(rollingQcBatchesKey(projectId), nextBatches, nowIso);
   deps.auditEvents.insertProjectScoped(projectId, {
     id: nextId(deps),
-    eventType: summary.alertStatus === 'DRIFT_ALERT' ? 'ROLLING_QC_DRIFT_ALERT' : 'ROLLING_QC_REVIEW_RECORDED',
+    eventType: summary.alertStatus === 'DRIFT_ALERT' && summary.reviewedCount >= config.minBatchSize
+      ? 'ROLLING_QC_DRIFT_ALERT'
+      : 'ROLLING_QC_REVIEW_RECORDED',
     entityType: 'rolling_qc_batch',
     entityId: batch.id,
     payloadJson: JSON.stringify({ recordId: input.recordId, humanDecision: input.humanDecision, alertStatus: summary.alertStatus }),
     createdAt: nowIso,
   });
   return ok({ batch: updatedBatch, trend: evaluateRollingQcTrend(nextBatches, config) });
+}
+
+export function promoteRollingQcFalseNegative(
+  deps: RollingQcUseCaseDeps,
+  projectId: string,
+  batchId: string,
+  recordId: string,
+  rationale?: string
+): Result<{ readonly decision: HumanDecision }> {
+  if (!deps.projects.findById(projectId)) return err('NOT_FOUND', `Project not found (id: ${projectId}).`);
+  const batch = loadBatches(deps, projectId).find((b) => b.id === batchId);
+  if (!batch) return err('NOT_FOUND', `Rolling QC batch not found (id: ${batchId}).`);
+  const item = batch.items.find((it) => it.recordId === recordId);
+  if (!item) return err('NOT_FOUND', `Record ${recordId} is not in Rolling QC batch ${batchId}.`);
+  if (item.humanDecision !== 'INCLUDE' || item.aiDecision !== 'EXCLUDE') {
+    return err('VALIDATION_ERROR', 'Only false negatives (Human INCLUDE vs AI EXCLUDE) can be promoted.');
+  }
+  if (batch.stage !== 'STAGE_1' && batch.stage !== 'STAGE_2') {
+    return err('VALIDATION_ERROR', `Cannot promote screening decision for ${batch.stage}.`);
+  }
+  const activePv = deps.protocols ? selectActiveProtocolVersion(deps.protocols.listByProject(projectId)) : null;
+  const nowIso = deps.clock.nowIso();
+  const decision: HumanDecision = {
+    id: nextId(deps), projectId, recordId, stage: batch.stage, mode: 'STANDARD', sampleId: null,
+    decision: 'INCLUDE', primaryCode: null, allCodes: [], qaScoresJson: null, qaTotal: null, qaBand: null,
+    rationale: rationale?.trim() || item.humanRationale || `Promoted from Rolling QC batch (${batch.seed})`,
+    protocolVersionId: activePv?.id ?? null, createdAt: nowIso,
+  };
+  deps.screening.insertHumanDecision(projectId, decision);
+  if (deps.hitlDecisions) mirrorHumanScreeningToHitl(deps, projectId, decision, activePv?.id ?? null);
+  deps.auditEvents.insertProjectScoped(projectId, {
+    id: nextId(deps), eventType: 'ROLLING_QC_FN_PROMOTED', entityType: 'human_decision', entityId: decision.id,
+    payloadJson: JSON.stringify({ batchId, recordId, stage: batch.stage }), createdAt: nowIso,
+  });
+  return ok({ decision });
 }

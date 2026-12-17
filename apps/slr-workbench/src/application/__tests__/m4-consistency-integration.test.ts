@@ -160,9 +160,18 @@ describe('M4 integration — edge cases, trap finder, intra/inter bench & rollin
     if (!drawRes.ok) return;
     const firstItem = drawRes.value.batch.items[0]!;
     const opposite: 'INCLUDE' | 'EXCLUDE' = firstItem.aiDecision === 'INCLUDE' ? 'EXCLUDE' : 'INCLUDE';
-    const revRes = recordRollingQcReview(container, projectId, drawRes.value.batch.id, {
+    let revRes = recordRollingQcReview(container, projectId, drawRes.value.batch.id, {
       recordId: firstItem.recordId, humanDecision: opposite, humanRationale: 'Spot-check override',
     });
+    if (drawRes.value.batch.items.length >= 2) {
+      expect(revRes.ok && revRes.value.batch.summary.alertStatus === 'WARNING').toBe(true);
+      const secondItem = drawRes.value.batch.items[1]!;
+      revRes = recordRollingQcReview(container, projectId, drawRes.value.batch.id, {
+        recordId: secondItem.recordId,
+        humanDecision: secondItem.aiDecision === 'INCLUDE' ? 'EXCLUDE' : 'INCLUDE',
+        humanRationale: 'Spot-check override 2',
+      });
+    }
     expect(revRes.ok && revRes.value.batch.summary.alertStatus === 'DRIFT_ALERT').toBe(true);
     expect(getRollingQcState(container, projectId).ok).toBe(true);
 

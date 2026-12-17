@@ -69,6 +69,8 @@ export function useConsistencyWorkbench() {
   }, []);
 
   useEffect(() => {
+    setTraps([]);
+    setTrapMode(null);
     if (activeProjectId) void loadAll(activeProjectId);
   }, [activeProjectId, loadAll]);
 
@@ -140,5 +142,7 @@ export function useConsistencyWorkbench() {
       postAction('rolling-qc', { action: 'draw_batch', ...input }, 'Drew seeded Rolling QC batch.'),
     recordQcReview: (batchId: string, recordId: string, humanDecision: GroundTruthBinaryLabel, humanRationale?: string) =>
       postAction('rolling-qc', { action: 'record_review', batchId, recordId, humanDecision, humanRationale }, 'Recorded spot-check review.'),
+    promoteQcFn: (batchId: string, recordId: string, rationale?: string) =>
+      postAction('rolling-qc', { action: 'promote_fn', batchId, recordId, rationale }, 'Promoted false negative to human include decision.'),
   };
 }

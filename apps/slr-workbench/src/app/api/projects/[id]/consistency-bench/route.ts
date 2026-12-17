@@ -11,6 +11,7 @@ import {
   runIntraModelStabilityBench,
   type ConsistencyBenchDeps,
 } from '@/application/use-cases/consistency-bench-use-cases';
+import { runSameClassConsistencyEvaluation } from '@/application/use-cases/model-consistency-use-cases';
 
 const StageSchema = z.enum(['STAGE_1', 'STAGE_2', 'STAGE_3', 'STAGE_4']);
 const SourceSchema = z.enum(['EDGE_CASES', 'GROUND_TRUTH']);
@@ -40,6 +41,15 @@ const PostBodySchema = z.discriminatedUnion('action', [
   z.object({
     action: z.literal('delete'),
     runId: z.string().min(1),
+  }),
+  z.object({
+    action: z.literal('run_same_class_track_b'),
+    protocolVersionId: z.string().min(1),
+    stage: z.number().int().min(1).max(4),
+    paperIds: z.array(z.string().min(1)).min(1),
+    modelProfileIds: z.array(z.string().min(1)).min(2),
+    systemPrompt: z.string().min(1),
+    responseSchema: z.record(z.string(), z.unknown()),
   }),
 ]);
 
@@ -91,6 +101,12 @@ export async function POST(
     const res = await runInterModelMatrixBench(deps, projectId, body);
     if (!res.ok) return Response.json({ error: res.error }, { status: mapStatus(res.code) });
     return Response.json({ run: res.value }, { status: 201 });
+  }
+  if (body.action === 'run_same_class_track_b') {
+    const profiles = listModelProfiles(container).filter((p) => body.modelProfileIds.includes(p.id));
+    const res = await runSameClassConsistencyEvaluation(container, { ...body, projectId, profiles });
+    if (!res.ok) return Response.json({ error: res.error }, { status: mapStatus(res.code) });
+    return Response.json(res.value, { status: 201 });
   }
   const res = deleteConsistencyBenchRun(deps, projectId, body.runId);
   if (!res.ok) return Response.json({ error: res.error }, { status: mapStatus(res.code) });

@@ -218,5 +218,16 @@ describe('M4 domain — edge cases, trap finder, consistency bench & rolling QC'
     };
     const trend = evaluateRollingQcTrend([batch], DEFAULT_ROLLING_QC_CONFIG);
     expect(trend.driftDetected).toBe(true);
+
+    const earlyItems: RollingQcItem[] = [
+      { recordId: '1', title: 'P1', abstract: '', aiDecision: 'EXCLUDE', humanDecision: 'INCLUDE' },
+      { recordId: '2', title: 'P2', abstract: '', aiDecision: 'INCLUDE', humanDecision: null },
+      { recordId: '3', title: 'P3', abstract: '', aiDecision: 'INCLUDE', humanDecision: null },
+      { recordId: '4', title: 'P4', abstract: '', aiDecision: 'INCLUDE', humanDecision: null },
+      { recordId: '5', title: 'P5', abstract: '', aiDecision: 'INCLUDE', humanDecision: null },
+    ];
+    const earlySummary = evaluateRollingQcBatch(earlyItems, { ...DEFAULT_ROLLING_QC_CONFIG, minBatchSize: 5 });
+    expect(earlySummary.alertStatus).toBe('WARNING');
+    expect(earlySummary.alertMessage).toContain('Early warning');
   });
 });

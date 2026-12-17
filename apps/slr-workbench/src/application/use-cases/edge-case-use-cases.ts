@@ -163,7 +163,13 @@ export function harvestEdgeCasesFromProject(
     for (const r of deps.screening.listAllStageResultsAcrossVersions(projectId, input.stage, false)) {
       if (r.decision) aiByRecord.set(r.recordId, r.decision);
     }
+    const latestStandard = new Map<string, ReturnType<typeof deps.screening.listHumanDecisions>[number]>();
     for (const h of deps.screening.listHumanDecisions(projectId, input.stage)) {
+      if (h.mode !== 'STANDARD') continue;
+      const prev = latestStandard.get(h.recordId);
+      if (!prev || prev.createdAt <= h.createdAt) latestStandard.set(h.recordId, h);
+    }
+    for (const h of latestStandard.values()) {
       const humanLabel = normalizeBinaryDecisionLabel(h.decision);
       const aiLabel = normalizeBinaryDecisionLabel(aiByRecord.get(h.recordId));
       const rec = recordsById.get(h.recordId);
@@ -244,6 +250,7 @@ export async function runTrapFinderOnProject(
 
   const candidates: TrapDocumentInput[] = [];
   for (const rec of deps.identification.listRecords(projectId)) {
+    if (rec.canonicalIntoId !== null) continue;
     if (seenEx.has(rec.title.trim().toLowerCase())) continue;
     candidates.push({ id: `rec-${rec.id}`, recordId: rec.id, title: rec.title, abstract: rec.abstract, currentLabel: null });
   }
@@ -256,16 +263,21 @@ export async function runTrapFinderOnProject(
   if (input.embeddingProfileId && deps.embeddingRunner) {
     const prof = getModelProfileById(deps, input.embeddingProfileId);
     if (prof) {
-      const combined = [...positives, ...negatives, ...candidates].slice(0, 64);
-      const embRes = await deps.embeddingRunner.embedTexts({
-        profile: prof,
-        texts: combined.map((d) => `${d.title}\n${d.abstract}`.trim()),
-      });
-      if (embRes.ok) {
-        denseMap = new Map();
-        combined.forEach((d, idx) => denseMap!.set(d.id, embRes.value[idx]!));
-      } else {
-        warning = `Embeddings unavailable (${embRes.error}); fell back to TF-IDF.`;
+      const combined = [...positives, ...negatives, ...candidates].slice(0, 256);
+      denseMap = new Map();
+      for (let i = 0; i < combined.length; i += 64) {
+        const chunk = combined.slice(i, i + 64);
+        const embRes = await deps.embeddingRunner.embedTexts({
+          profile: prof,
+          texts: chunk.map((d) => `${d.title}\n${d.abstract}`.trim()),
+        });
+        if (embRes.ok) {
+          chunk.forEach((d, idx) => denseMap!.set(d.id, embRes.value[idx]!));
+        } else {
+          warning = `Embeddings unavailable (${embRes.error}); fell back to TF-IDF.`;
+          denseMap = undefined;
+          break;
+        }
       }
     }
   }

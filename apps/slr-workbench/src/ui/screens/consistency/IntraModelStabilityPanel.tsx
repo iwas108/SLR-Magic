@@ -9,6 +9,7 @@ import {
   type GroundTruthStage,
 } from '@/domain/prompt-lab/ground-truth-types';
 import { themeTokens } from '@/ui/theme/tokens';
+import { downloadConsistencyJson, exportIntraRunCsv } from './consistencyCsvExport';
 
 const STAGES: readonly GroundTruthStage[] = ['STAGE_1', 'STAGE_2', 'STAGE_3', 'STAGE_4'];
 
@@ -17,12 +18,13 @@ export interface IntraModelStabilityPanelProps {
   readonly modelProfiles: readonly ModelProfile[];
   readonly datasets: readonly GroundTruthDataset[];
   readonly benchBusy: boolean;
+  readonly isReadOnly?: boolean;
   readonly onRunIntra: (input: { name: string; stage: GroundTruthStage; sourceKind: BenchSourceKind; datasetId?: string; modelProfileId: string; repeatCount: number; temperatureOverride?: number }) => Promise<unknown>;
   readonly onDeleteRun: (runId: string) => Promise<unknown>;
 }
 
 export function IntraModelStabilityPanel({
-  runs, modelProfiles, datasets, benchBusy, onRunIntra, onDeleteRun,
+  runs, modelProfiles, datasets, benchBusy, isReadOnly = false, onRunIntra, onDeleteRun,
 }: IntraModelStabilityPanelProps): React.ReactElement {
   const intraRuns = runs.filter((r): r is Extract<ConsistencyBenchRun, { kind: 'INTRA_STABILITY' }> => r.kind === 'INTRA_STABILITY');
   const [name, setName] = useState('');
@@ -102,7 +104,7 @@ export function IntraModelStabilityPanel({
             <input aria-label="Temperature override" type="number" step="0.1" min={0} max={2} value={temperature} onChange={(e) => setTemperature(e.target.value)} className={themeTokens.classes.input} />
           </label>
         </div>
-        <button type="submit" disabled={benchBusy || !profileId || (sourceKind === 'GROUND_TRUTH' && !datasetId)} className={themeTokens.classes.buttonPrimary}>
+        <button type="submit" disabled={isReadOnly || benchBusy || !profileId || (sourceKind === 'GROUND_TRUTH' && !datasetId)} className={themeTokens.classes.buttonPrimary}>
           {benchBusy ? 'Running R-Run Bench...' : 'Run Stability Bench'}
         </button>
       </form>
@@ -119,9 +121,15 @@ export function IntraModelStabilityPanel({
 
       {activeRun && (
         <section className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-semibold text-[var(--text-primary)]">{activeRun.name} — {activeRun.intraReport.modelLabel}</h3>
-            <button type="button" onClick={() => void onDeleteRun(activeRun.id)} className="text-[var(--status-error-text)] hover:underline">Delete Run</button>
+            <div className="flex items-center gap-2">
+              <button type="button" onClick={() => exportIntraRunCsv(activeRun)} className={themeTokens.classes.buttonSecondary}>Export CSV</button>
+              <button type="button" onClick={() => downloadConsistencyJson(`intra-stability-${activeRun.id}.json`, activeRun)} className={themeTokens.classes.buttonSecondary}>Export JSON</button>
+              {!isReadOnly && (
+                <button type="button" onClick={() => void onDeleteRun(activeRun.id)} className="text-[var(--status-error-text)] hover:underline">Delete Run</button>
+              )}
+            </div>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
             <div className={themeTokens.classes.surfaceCardCompact}><div className="text-[var(--text-secondary)]">Exact Stability</div><div className="font-mono font-semibold text-base">{(activeRun.intraReport.exactStabilityRate * 100).toFixed(1)}%</div></div>

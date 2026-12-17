@@ -4,6 +4,7 @@ import { getDefaultContainer } from '@/infra/container';
 import {
   drawRollingQcBatch,
   getRollingQcState,
+  promoteRollingQcFalseNegative,
   recordRollingQcReview,
   updateRollingQcConfig,
 } from '@/application/use-cases/rolling-qc-use-cases';
@@ -28,6 +29,12 @@ const PostBodySchema = z.discriminatedUnion('action', [
     recordId: z.string().min(1),
     humanDecision: z.enum(['INCLUDE', 'EXCLUDE']),
     humanRationale: z.string().optional(),
+  }),
+  z.object({
+    action: z.literal('promote_fn'),
+    batchId: z.string().min(1),
+    recordId: z.string().min(1),
+    rationale: z.string().optional(),
   }),
 ]);
 
@@ -72,7 +79,12 @@ export async function POST(
     if (!res.ok) return Response.json({ error: res.error }, { status: mapStatus(res.code) });
     return Response.json(res.value, { status: 201 });
   }
-  const res = recordRollingQcReview(container, projectId, body.batchId, body);
+  if (body.action === 'record_review') {
+    const res = recordRollingQcReview(container, projectId, body.batchId, body);
+    if (!res.ok) return Response.json({ error: res.error }, { status: mapStatus(res.code) });
+    return Response.json(res.value);
+  }
+  const res = promoteRollingQcFalseNegative(container, projectId, body.batchId, body.recordId, body.rationale);
   if (!res.ok) return Response.json({ error: res.error }, { status: mapStatus(res.code) });
-  return Response.json(res.value);
+  return Response.json(res.value, { status: 201 });
 }

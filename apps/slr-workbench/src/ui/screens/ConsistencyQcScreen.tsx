@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { AppShell } from '@/ui/shell/AppShell';
 import { ScreenLayout } from '@/ui/layout/ScreenLayout';
 import { Badge } from '@/ui/components/Badge';
+import { useWorkbenchMode } from '@/ui/lib/workbench-mode';
 import { themeTokens } from '@/ui/theme/tokens';
 import { EdgeCaseAndTrapPanel } from './consistency/EdgeCaseAndTrapPanel';
 import { InterModelMatrixPanel } from './consistency/InterModelMatrixPanel';
@@ -15,6 +16,7 @@ type ConsistencyTab = 'edges' | 'intra' | 'inter' | 'qc';
 
 export function ConsistencyQcScreen(): React.ReactElement {
   const wb = useConsistencyWorkbench();
+  const { isReadOnly } = useWorkbenchMode();
   const [tab, setTab] = useState<ConsistencyTab>('edges');
 
   return (
@@ -80,6 +82,7 @@ export function ConsistencyQcScreen(): React.ReactElement {
                   traps={wb.traps}
                   trapMode={wb.trapMode}
                   busy={wb.busy}
+                  isReadOnly={isReadOnly}
                   onPin={wb.pinEdgeCase}
                   onRemove={wb.removeEdgeCase}
                   onHarvest={wb.harvestEdgeCases}
@@ -93,6 +96,7 @@ export function ConsistencyQcScreen(): React.ReactElement {
                   modelProfiles={wb.modelProfiles}
                   datasets={wb.datasets}
                   benchBusy={wb.benchBusy}
+                  isReadOnly={isReadOnly}
                   onRunIntra={wb.runIntraBench}
                   onDeleteRun={wb.deleteBenchRun}
                 />
@@ -103,8 +107,10 @@ export function ConsistencyQcScreen(): React.ReactElement {
                   modelProfiles={wb.modelProfiles}
                   datasets={wb.datasets}
                   benchBusy={wb.benchBusy}
+                  isReadOnly={isReadOnly}
                   onRunInter={wb.runInterBench}
                   onDeleteRun={wb.deleteBenchRun}
+                  onPinEdgeCase={wb.pinEdgeCase}
                 />
               )}
               {tab === 'qc' && (
@@ -113,9 +119,11 @@ export function ConsistencyQcScreen(): React.ReactElement {
                   batches={wb.qcBatches}
                   trend={wb.qcTrend}
                   busy={wb.busy}
+                  isReadOnly={isReadOnly}
                   onUpdateConfig={wb.updateQcConfig}
                   onDrawBatch={wb.drawQcBatch}
                   onRecordReview={wb.recordQcReview}
+                  onPromoteFn={wb.promoteQcFn}
                 />
               )}
             </>

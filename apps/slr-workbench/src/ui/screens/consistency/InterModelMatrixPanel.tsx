@@ -9,6 +9,7 @@ import {
   type GroundTruthStage,
 } from '@/domain/prompt-lab/ground-truth-types';
 import { themeTokens } from '@/ui/theme/tokens';
+import { downloadConsistencyJson, exportInterRunCsv } from './consistencyCsvExport';
 
 const STAGES: readonly GroundTruthStage[] = ['STAGE_1', 'STAGE_2', 'STAGE_3', 'STAGE_4'];
 
@@ -17,12 +18,14 @@ export interface InterModelMatrixPanelProps {
   readonly modelProfiles: readonly ModelProfile[];
   readonly datasets: readonly GroundTruthDataset[];
   readonly benchBusy: boolean;
+  readonly isReadOnly?: boolean;
   readonly onRunInter: (input: { name: string; stage: GroundTruthStage; sourceKind: BenchSourceKind; datasetId?: string; modelProfileIds: readonly string[]; enforceSamePeerClass: boolean }) => Promise<unknown>;
   readonly onDeleteRun: (runId: string) => Promise<unknown>;
+  readonly onPinEdgeCase?: (item: { title: string; abstract: string; stage: GroundTruthStage; expectedDecision?: 'INCLUDE' | 'EXCLUDE' | null; source?: 'CONSISTENCY_DISAGREEMENT'; severity?: 'HIGH'; reason?: string; recordId?: string | null }) => Promise<unknown>;
 }
 
 export function InterModelMatrixPanel({
-  runs, modelProfiles, datasets, benchBusy, onRunInter, onDeleteRun,
+  runs, modelProfiles, datasets, benchBusy, isReadOnly = false, onRunInter, onDeleteRun, onPinEdgeCase,
 }: InterModelMatrixPanelProps): React.ReactElement {
   const interRuns = runs.filter((r): r is Extract<ConsistencyBenchRun, { kind: 'INTER_MATRIX' }> => r.kind === 'INTER_MATRIX');
   const [name, setName] = useState('');
@@ -101,7 +104,7 @@ export function InterModelMatrixPanel({
           <input type="checkbox" checked={enforcePeer} onChange={(e) => setEnforcePeer(e.target.checked)} />
           <span>Enforce Track B same-peer-class eligibility check</span>
         </label>
-        <button type="submit" disabled={benchBusy || selectedIds.length < 2 || (sourceKind === 'GROUND_TRUTH' && !datasetId)} className={themeTokens.classes.buttonPrimary}>
+        <button type="submit" disabled={isReadOnly || benchBusy || selectedIds.length < 2 || (sourceKind === 'GROUND_TRUTH' && !datasetId)} className={themeTokens.classes.buttonPrimary}>
           {benchBusy ? 'Running K-Model Matrix...' : 'Run K-Model Matrix'}
         </button>
       </form>
@@ -119,13 +122,23 @@ export function InterModelMatrixPanel({
       {activeRun && (
         <section className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-sm font-semibold text-[var(--text-primary)]">{activeRun.name}</h3>
               <span className={`px-2 py-0.5 rounded font-medium ${activeRun.interReport.samePeerClassEligible ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'}`}>
                 {activeRun.interReport.samePeerClassEligible ? 'Track B Peer-Class Eligible' : 'Mixed Peer Class'}
               </span>
+              <span className="font-mono text-xs px-2 py-0.5 rounded border border-[var(--border-default)] bg-[var(--bg-subtle)] select-all" title="Copyable Track B runGroupId">
+                runGroupId: {activeRun.id}
+              </span>
             </div>
-            <button type="button" onClick={() => void onDeleteRun(activeRun.id)} className="text-[var(--status-error-text)] hover:underline">Delete Run</button>
+            <div className="flex flex-wrap items-center gap-2">
+              <a href="/?screen=validation" className={themeTokens.classes.buttonSecondary}>Open in Track B Validation</a>
+              <button type="button" onClick={() => exportInterRunCsv(activeRun)} className={themeTokens.classes.buttonSecondary}>Export CSV</button>
+              <button type="button" onClick={() => downloadConsistencyJson(`inter-matrix-${activeRun.id}.json`, activeRun)} className={themeTokens.classes.buttonSecondary}>Export JSON</button>
+              {!isReadOnly && (
+                <button type="button" onClick={() => void onDeleteRun(activeRun.id)} className="text-[var(--status-error-text)] hover:underline">Delete Run</button>
+              )}
+            </div>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
             <div className={themeTokens.classes.surfaceCardCompact}><div className="text-[var(--text-secondary)]">Unanimous</div><div className="font-mono font-semibold text-base">{(activeRun.interReport.unanimousAgreementRate * 100).toFixed(1)}%</div></div>
@@ -177,6 +190,41 @@ export function InterModelMatrixPanel({
                     <td className="py-2 px-3 font-mono">{m.precisionVsGroundTruth !== null ? `${(m.precisionVsGroundTruth * 100).toFixed(1)}%` : '—'}</td>
                     <td className="py-2 px-3 font-mono">{m.f1VsGroundTruth !== null ? `${(m.f1VsGroundTruth * 100).toFixed(1)}%` : '—'}</td>
                     <td className="py-2 px-3 font-mono">${m.totalCostUsd.toFixed(4)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="overflow-x-auto border border-[var(--border-default)] rounded bg-[var(--bg-surface)]">
+            <table className="w-full border-collapse text-left text-xs">
+              <thead>
+                <tr className="border-b border-[var(--border-default)] bg-[var(--bg-subtle)] text-[var(--text-secondary)]">
+                  <th className="py-2 px-3">Paper Disagreement Drilldown ({activeRun.interReport.disagreementItemIds.length})</th>
+                  <th className="py-2 px-3">Model Votes</th>
+                  <th className="py-2 px-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border-default)]">
+                {activeRun.interReport.items.filter((it) => !it.isUnanimous).map((it) => (
+                  <tr key={it.itemId}>
+                    <td className="py-2 px-3 font-medium text-[var(--text-primary)]">{it.title}</td>
+                    <td className="py-2 px-3 font-mono text-[var(--text-secondary)]">
+                      {activeRun.interReport.modelProfileIds.map((m) => `${m}: ${it.decisionsByModel[m] ?? 'ERR'}`).join(' | ')}
+                    </td>
+                    <td className="py-2 px-3 text-right">
+                      {!isReadOnly && onPinEdgeCase && (
+                        <button
+                          type="button"
+                          onClick={() => void onPinEdgeCase({
+                            title: it.title, abstract: '', stage: activeRun.stage, expectedDecision: it.expectedDecision ?? null,
+                            source: 'CONSISTENCY_DISAGREEMENT', severity: 'HIGH', reason: `Inter-model disagreement in "${activeRun.name}"`, recordId: it.itemId,
+                          })}
+                          className="text-[var(--primary)] hover:underline"
+                        >
+                          Pin as Edge Case
+                        </button>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>

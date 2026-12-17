@@ -162,11 +162,22 @@ export function evaluateRollingQcBatch(
   const fnRate = humanPos > 0 ? round4(fn / humanPos) : 0;
   const fnRateUpper95 = humanPos > 0 ? computeClopperPearsonExactUpper95(fn, humanPos) : 0;
 
+  const agreementCi95 = computeWilsonCi95(report.matrix.tp + report.matrix.tn, reviewed.length);
+  const effectiveMinSample = Math.min(config.minBatchSize, items.length);
+  const sampleSufficient = reviewed.length >= effectiveMinSample;
+  const fnBreached = fnRate > config.maxFalseNegativeRate && (!sampleSufficient || fnRateUpper95 > config.maxFalseNegativeRate);
+  const agreeBreached = report.percentAgreement < config.minAgreementThreshold && (agreementCi95.upper < config.minAgreementThreshold || sampleSufficient);
+
   let alertStatus: RollingQcAlertStatus = 'HEALTHY';
   let alertMessage = 'AI screening aligns with human spot-checks within thresholds.';
-  if (fnRate > config.maxFalseNegativeRate || report.percentAgreement < config.minAgreementThreshold) {
-    alertStatus = 'DRIFT_ALERT';
-    alertMessage = `Drift detected: agreement ${(report.percentAgreement * 100).toFixed(1)}%, FN rate ${(fnRate * 100).toFixed(1)}%.`;
+  if (fnBreached || agreeBreached) {
+    if (sampleSufficient) {
+      alertStatus = 'DRIFT_ALERT';
+      alertMessage = `Drift detected: agreement ${(report.percentAgreement * 100).toFixed(1)}%, FN rate ${(fnRate * 100).toFixed(1)}%.`;
+    } else {
+      alertStatus = 'WARNING';
+      alertMessage = `Early warning (${reviewed.length}/${effectiveMinSample} min batch): agreement ${(report.percentAgreement * 100).toFixed(1)}%, FN rate ${(fnRate * 100).toFixed(1)}%.`;
+    }
   } else if (fn > 0 || report.percentAgreement < Math.min(1, config.minAgreementThreshold + 0.05)) {
     alertStatus = 'WARNING';
     alertMessage = `Minor disagreement (${fn} false negatives, ${fp} false positives).`;
@@ -176,7 +187,7 @@ export function evaluateRollingQcBatch(
     totalCount: items.length,
     reviewedCount: reviewed.length,
     agreementRate: report.percentAgreement,
-    agreementCi95: computeWilsonCi95(report.matrix.tp + report.matrix.tn, reviewed.length),
+    agreementCi95,
     falseNegatives: fn,
     falsePositives: fp,
     fnRate,
