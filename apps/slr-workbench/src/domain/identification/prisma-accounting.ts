@@ -65,6 +65,7 @@ function groupBatchesByPrismaColumn(batches: ReadonlyArray<ImportBatch>, searchB
   const dbAutoReasons = new Set<string>(), otherAutoReasons = new Set<string>();
   const dbOtherReasons = new Set<string>(), otherOtherReasons = new Set<string>();
   const batchPrismaCol = new Map<string, PrismaColumn>();
+  const seenDbSearchIds = new Set<string>();
 
   for (const b of batches) {
     totalRowsInFiles += b.rowsInFile;
@@ -83,7 +84,14 @@ function groupBatchesByPrismaColumn(batches: ReadonlyArray<ImportBatch>, searchB
       if (b.otherRemovedReason) dbOtherReasons.add(b.otherRemovedReason);
       const g = dbGroups.get(sourceDb) ?? { batchesCount: 0, hitsReportedTotal: 0, rowsInFileTotal: 0, automationRemovedTotal: 0, otherRemovedTotal: 0, byArm: {} };
       g.batchesCount += 1;
-      g.hitsReportedTotal += search?.hitsReported ?? b.rowsInFile;
+      if (search && search.hitsReported !== null) {
+        if (!seenDbSearchIds.has(search.id)) {
+          g.hitsReportedTotal += search.hitsReported;
+          seenDbSearchIds.add(search.id);
+        }
+      } else {
+        g.hitsReportedTotal += b.rowsInFile;
+      }
       g.rowsInFileTotal += b.rowsInFile;
       g.automationRemovedTotal += b.automationRemovedCount;
       g.otherRemovedTotal += b.otherRemovedCount;
@@ -213,7 +221,7 @@ export function computePrismaIdentification(input: {
     },
     otherRemoved: {
       total: grouped.totalPreImportOtherRemoved + dup.invalidRows,
-      databaseTotal: grouped.dbPreImportOtherRemoved,
+      databaseTotal: grouped.dbPreImportOtherRemoved + (dup.invalidRows - dup.otherInvalidRows),
       otherMethodsTotal: grouped.otherPreImportOtherRemoved + dup.otherInvalidRows,
       invalidRows: dup.invalidRows, preImportRemoved: grouped.totalPreImportOtherRemoved,
       reasons: Array.from(new Set([...grouped.dbOtherReasons, ...grouped.otherOtherReasons])),

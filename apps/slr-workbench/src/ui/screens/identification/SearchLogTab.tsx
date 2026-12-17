@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { assessPrismaSCompleteness } from '@/domain/identification/search-log-export';
 import type {
   ImportBatch,
   SearchEntry,
@@ -98,13 +99,20 @@ export function SearchLogTab({
             },
             {
               id: 'searchArm',
-              header: 'Search Arm',
-              render: (s) => (
-                <div className="flex items-center gap-1.5">
-                  <span className="text-xs">{s.searchArm}</span>
-                  <StatusBadge status={s.prismaColumn === 'DATABASES' ? 'include' : 'neutral'} label={formatEnumLabel(s.prismaColumn)} />
-                </div>
-              ),
+              header: 'Search Arm & PRISMA-S',
+              render: (s) => {
+                const prismaS = assessPrismaSCompleteness(s);
+                return (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-xs">{s.searchArm}</span>
+                    <StatusBadge status={s.prismaColumn === 'DATABASES' ? 'include' : 'neutral'} label={formatEnumLabel(s.prismaColumn)} />
+                    <StatusBadge
+                      status={prismaS.complete ? 'include' : 'needs_review'}
+                      label={prismaS.complete ? 'PRISMA-S OK' : `Missing ${prismaS.missingFields.length}`}
+                    />
+                  </div>
+                );
+              },
             },
           ]}
         />

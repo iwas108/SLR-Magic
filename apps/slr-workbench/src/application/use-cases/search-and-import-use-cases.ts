@@ -227,6 +227,7 @@ export function importBatchToProject(
     updatedRecords: processed.updatedExistingRecords,
     recordSources: processed.recordSources,
   });
+  deps.appSettings?.deleteKey?.(`identification.dedupe_candidates.${projectId}`);
 
   deps.auditEvents.insertProjectScoped(projectId, {
     id: nextId(deps.clock),

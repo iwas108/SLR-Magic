@@ -1,10 +1,10 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { CsvColumnMapping } from '@/domain/identification/csv-parser';
 import type { SearchEntry } from '@/domain/identification/types';
-import { StatusBadge } from '@/ui/primitives/StatusBadge';
 import { themeTokens } from '@/ui/theme/tokens';
+import { BatchColumnMappingPreview } from './BatchColumnMappingPreview';
 import type {
   ImportBatchInputUiDto,
   ImportFilePreviewUiDto,
@@ -19,24 +19,8 @@ export interface BatchImportTabProps {
     fileContent: string
   ) => Promise<ImportFilePreviewUiDto | null>;
   readonly onImportBatch: (input: ImportBatchInputUiDto) => Promise<boolean>;
+  readonly onClearPreview?: () => void;
 }
-
-const MAPPING_FIELDS: ReadonlyArray<{
-  readonly key: keyof CsvColumnMapping;
-  readonly label: string;
-}> = [
-  { key: 'title', label: 'Title (Required)' },
-  { key: 'authors', label: 'Authors' },
-  { key: 'year', label: 'Year' },
-  { key: 'doi', label: 'DOI' },
-  { key: 'abstract', label: 'Abstract' },
-  { key: 'venue', label: 'Venue / Journal' },
-  { key: 'authorKeywords', label: 'Author Keywords' },
-  { key: 'indexTerms', label: 'Index Terms / Keywords' },
-  { key: 'documentType', label: 'Document Type' },
-  { key: 'dbRecordId', label: 'Database Record ID (EID / AR)' },
-  { key: 'citationCount', label: 'Citation Count' },
-];
 
 export function BatchImportTab({
   searches,
@@ -44,6 +28,7 @@ export function BatchImportTab({
   busy,
   onPreviewFile,
   onImportBatch,
+  onClearPreview,
 }: BatchImportTabProps): React.ReactElement {
   const [selectedSearchId, setSelectedSearchId] = useState(
     searches[0]?.id ?? ''
@@ -55,7 +40,10 @@ export function BatchImportTab({
   );
   const [automationRemovedCount, setAutomationRemovedCount] = useState('0');
   const [automationRemovedReason, setAutomationRemovedReason] = useState('');
+  const [otherRemovedCount, setOtherRemovedCount] = useState('0');
+  const [otherRemovedReason, setOtherRemovedReason] = useState('');
   const [notes, setNotes] = useState('');
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (!selectedSearchId && searches.length > 0) {
@@ -83,6 +71,7 @@ export function BatchImportTab({
   const handleCommit = async (): Promise<void> => {
     if (!selectedSearchId || !fileContent.trim()) return;
     const autoCount = Number.parseInt(automationRemovedCount, 10);
+    const otherCount = Number.parseInt(otherRemovedCount, 10);
     const ok = await onImportBatch({
       searchId: selectedSearchId,
       fileName,
@@ -91,11 +80,18 @@ export function BatchImportTab({
       columnMapping: customMapping,
       automationRemovedCount: Number.isNaN(autoCount) ? 0 : autoCount,
       automationRemovedReason,
+      otherRemovedCount: Number.isNaN(otherCount) ? 0 : otherCount,
+      otherRemovedReason,
       notes,
     });
     if (ok) {
       setFileContent('');
+      setAutomationRemovedCount('0');
+      setAutomationRemovedReason('');
+      setOtherRemovedCount('0');
+      setOtherRemovedReason('');
       setNotes('');
+      if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
 
@@ -144,6 +140,7 @@ export function BatchImportTab({
           <label className="flex flex-col gap-1 text-xs font-medium">
             Load File from Disk
             <input
+              ref={fileInputRef}
               type="file"
               accept=".csv,.ris,.bib,.txt"
               onChange={(e) => void handleFileUpload(e)}
@@ -158,7 +155,10 @@ export function BatchImportTab({
             rows={6}
             aria-label="Raw File Content"
             value={fileContent}
-            onChange={(e) => setFileContent(e.target.value)}
+            onChange={(e) => {
+              setFileContent(e.target.value);
+              if (preview && onClearPreview) onClearPreview();
+            }}
             className={`${themeTokens.classes.input} font-mono text-xs`}
             placeholder="Paste CSV, RIS, or BibTeX content here or choose a file above..."
           />
@@ -183,6 +183,26 @@ export function BatchImportTab({
               onChange={(e) => setAutomationRemovedReason(e.target.value)}
               className={themeTokens.classes.input}
               placeholder="e.g. Conference proceedings / Retracted items excluded"
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-xs font-medium">
+            Other Pre-Import Removed Count
+            <input
+              type="number"
+              min={0}
+              value={otherRemovedCount}
+              onChange={(e) => setOtherRemovedCount(e.target.value)}
+              className={themeTokens.classes.input}
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-xs font-medium">
+            Other Removal Reason
+            <input
+              type="text"
+              value={otherRemovedReason}
+              onChange={(e) => setOtherRemovedReason(e.target.value)}
+              className={themeTokens.classes.input}
+              placeholder="e.g. Non-English or inaccessible pre-filter"
             />
           </label>
           <label className="flex flex-col gap-1 text-xs font-medium">
@@ -218,55 +238,11 @@ export function BatchImportTab({
       </div>
 
       {preview && (
-        <div className="p-5 rounded border border-[var(--border-default)] bg-[var(--bg-surface)] flex flex-col gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <h4 className="text-sm font-semibold">Import Preview</h4>
-              <StatusBadge status="include" label={preview.detectedFormat} />
-              <span className="text-xs font-mono text-[var(--text-secondary)]">
-                Rows: {preview.totalRows} | SHA-256:{' '}
-                {preview.fileSha256.slice(0, 16)}…
-              </span>
-            </div>
-            {preview.duplicateBatches.length > 0 && (
-              <StatusBadge
-                status="needs_review"
-                label={`Warning: SHA-256 already imported (${preview.duplicateBatches.length}x)`}
-              />
-            )}
-          </div>
-
-          {preview.detectedFormat !== 'RIS' &&
-            preview.detectedFormat !== 'BIBTEX' && (
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                {MAPPING_FIELDS.map((field) => (
-                  <label
-                    key={field.key}
-                    className="flex flex-col gap-1 text-xs font-medium"
-                  >
-                    {field.label}
-                    <select
-                      value={customMapping[field.key] ?? ''}
-                      onChange={(e) =>
-                        setCustomMapping((prev) => ({
-                          ...prev,
-                          [field.key]: e.target.value || null,
-                        }))
-                      }
-                      className={themeTokens.classes.input}
-                    >
-                      <option value="">(Unmapped)</option>
-                      {preview.headers.map((h) => (
-                        <option key={h} value={h}>
-                          {h}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                ))}
-              </div>
-            )}
-        </div>
+        <BatchColumnMappingPreview
+          preview={preview}
+          customMapping={customMapping}
+          onChangeMapping={setCustomMapping}
+        />
       )}
     </div>
   );

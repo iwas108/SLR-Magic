@@ -82,6 +82,7 @@ export type DedupeMatchStrategy =
 export type DedupeDecisionAction =
   | 'CANDIDATE'
   | 'MERGE_B_INTO_A'
+  | 'MERGE_A_INTO_B'
   | 'KEEP_SEPARATE'
   | 'SPLIT';
 
@@ -232,6 +233,14 @@ export function derivePrismaColumn(
   searchArm: SearchArm,
   sourceDb?: SourceDatabase
 ): PrismaColumn {
+  if (
+    searchArm === 'BACKWARD_CITATION' ||
+    searchArm === 'FORWARD_CITATION' ||
+    searchArm === 'REVIEW_SEEDS' ||
+    searchArm === 'MANUAL'
+  ) {
+    return 'OTHER_METHODS';
+  }
   if (sourceDb && OTHER_METHOD_SOURCES.has(sourceDb)) {
     return 'OTHER_METHODS';
   }

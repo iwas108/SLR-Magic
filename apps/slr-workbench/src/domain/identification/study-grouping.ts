@@ -97,4 +97,5 @@ export interface StudyGroupingDetailDto {
   readonly hasPreExistingStage3Or4Results: boolean;
   readonly isInPilotSample: boolean;
   readonly isPilotLocked: boolean;
+  readonly candidatePilotSampleIds?: readonly string[];
 }

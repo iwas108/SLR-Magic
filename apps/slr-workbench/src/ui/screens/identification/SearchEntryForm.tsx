@@ -31,7 +31,7 @@ export function SearchEntryForm({
   const [sourceDb, setSourceDb] = useState<SourceDatabase>('Scopus');
   const [searchArm, setSearchArm] = useState<SearchArm>('S1');
   const [platformInterface, setPlatformInterface] = useState('Elsevier Scopus');
-  const [searchDate, setSearchDate] = useState('2026-10-17');
+  const [searchDate, setSearchDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [hitsReported, setHitsReported] = useState('');
   const [searchString, setSearchString] = useState('');
   const [seedTag, setSeedTag] = useState('');
@@ -77,13 +77,18 @@ export function SearchEntryForm({
             onChange={(e) => {
               const next = e.target.value as SourceDatabase;
               setSourceDb(next);
-              if (next === 'IEEE Xplore') setPlatformInterface('IEEE Xplore');
-              else if (next === 'Scopus') setPlatformInterface('Elsevier Scopus');
-              else if (next === 'Web of Science') setPlatformInterface('Clarivate Web of Science');
-              else if (next === 'Google Scholar') {
-                setPlatformInterface('Google Scholar');
-                if (searchArm === 'S1') setSearchArm('GS1');
-              }
+              const interfaceMap: Record<string, string> = {
+                Scopus: 'Elsevier Scopus',
+                'IEEE Xplore': 'IEEE Xplore',
+                'Web of Science': 'Clarivate Web of Science',
+                'Google Scholar': 'Google Scholar',
+                PubMed: 'NCBI PubMed',
+                Embase: 'Elsevier Embase',
+                'ACM Digital Library': 'ACM Digital Library',
+                SpringerLink: 'SpringerLink',
+              };
+              if (interfaceMap[next]) setPlatformInterface(interfaceMap[next]!);
+              if (next === 'Google Scholar' && searchArm === 'S1') setSearchArm('GS1');
             }}
             className={themeTokens.classes.input}
           >
@@ -201,7 +206,7 @@ export function SearchEntryForm({
       <div className="flex justify-end pt-2">
         <button
           type="submit"
-          disabled={busy || !searchString.trim()}
+          disabled={busy}
           className={themeTokens.classes.buttonPrimary}
         >
           {busy ? 'Saving...' : 'Add Search Log Entry'}

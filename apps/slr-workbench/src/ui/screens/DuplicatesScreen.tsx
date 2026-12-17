@@ -40,7 +40,7 @@ export function DuplicatesScreen(): React.ReactElement {
     candidates[selectedIdx] ?? candidates[0] ?? null;
 
   const handleDecision = async (
-    action: 'MERGE_B_INTO_A' | 'KEEP_SEPARATE'
+    action: 'MERGE_B_INTO_A' | 'MERGE_A_INTO_B' | 'KEEP_SEPARATE'
   ): Promise<void> => {
     if (!activeCandidate || !reason.trim()) return;
     const ok = await wb.handleResolveDuplicate({
@@ -186,7 +186,8 @@ export function DuplicatesScreen(): React.ReactElement {
                         placeholder="Mandatory reason for manual merge or separation..."
                         className="h-8 text-xs bg-surface"
                         onKeyDown={(e) => {
-                          if (e.key === 'Enter' && reason.trim()) {
+                          if (e.key === 'Enter' && !wb.busy && reason.trim()) {
+                            e.preventDefault();
                             void handleDecision('MERGE_B_INTO_A');
                           }
                         }}
@@ -203,6 +204,17 @@ export function DuplicatesScreen(): React.ReactElement {
                       >
                         <Check className="h-3.5 w-3.5" />
                         <span>Merge B into A</span>
+                      </Button>
+
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={wb.busy || !reason.trim()}
+                        onClick={() => void handleDecision('MERGE_A_INTO_B')}
+                        className="text-xs h-8 gap-1.5"
+                      >
+                        <Check className="h-3.5 w-3.5" />
+                        <span>Merge A into B</span>
                       </Button>
 
                       <Button

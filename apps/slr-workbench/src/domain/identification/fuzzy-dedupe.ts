@@ -1,5 +1,6 @@
 import { err, ok, type Result } from '../shared/result';
 import { enrichCanonicalRecord } from './dedupe-engine';
+import { extractFirstAuthorSurname } from './dedupe-record-ops';
 import type { CanonicalRecord, DedupeDecision } from './types';
 
 export function computeTitleSimilarity(
@@ -42,7 +43,7 @@ export function findFuzzyDuplicateCandidates(
   threshold = 0.82
 ): ReadonlyArray<FuzzyCandidatePair> {
   const active = records.filter(
-    (r) => r.canonicalIntoId === null && r.titleNorm.length >= 20
+    (r) => r.canonicalIntoId === null && r.titleNorm.length >= 4
   );
 
   const pairKey = (a: string, b: string): string =>
@@ -84,6 +85,13 @@ export function findFuzzyDuplicateCandidates(
         continue;
       }
 
+      if (a.titleNorm.length < 20 || b.titleNorm.length < 20) {
+        if (a.year === null || b.year === null || a.year !== b.year) continue;
+        const sA = extractFirstAuthorSurname(a.authors);
+        const sB = extractFirstAuthorSurname(b.authors);
+        if (sA.length < 2 || sA !== sB) continue;
+      }
+
       const score = computeTitleSimilarity(a.titleNorm, b.titleNorm);
       if (score >= threshold) {
         candidates.push({
@@ -102,7 +110,7 @@ export interface ResolveDedupeDecisionInput {
   readonly projectId: string;
   readonly recordA: CanonicalRecord;
   readonly recordB: CanonicalRecord;
-  readonly action: 'MERGE_B_INTO_A' | 'KEEP_SEPARATE' | 'SPLIT';
+  readonly action: 'MERGE_B_INTO_A' | 'MERGE_A_INTO_B' | 'KEEP_SEPARATE' | 'SPLIT';
   readonly reason: string;
   readonly nowIso: string;
   readonly decisionId: string;
@@ -136,32 +144,31 @@ export function resolveHumanDedupeDecision(
     input.recordB.titleNorm
   );
 
-  if (input.action === 'MERGE_B_INTO_A') {
-    if (input.recordA.canonicalIntoId !== null) {
+  if (input.action === 'MERGE_B_INTO_A' || input.action === 'MERGE_A_INTO_B') {
+    const keepA = input.action === 'MERGE_B_INTO_A';
+    const target = keepA ? input.recordA : input.recordB;
+    const dup = keepA ? input.recordB : input.recordA;
+    if (target.canonicalIntoId !== null) {
       return err(
         'CONFLICT',
-        `Target record ${input.recordA.id} is already merged into ${input.recordA.canonicalIntoId}.`
+        `Target record ${target.id} is already merged into ${target.canonicalIntoId}.`
       );
     }
     if (
-      input.recordA.doiNorm !== null &&
-      input.recordB.doiNorm !== null &&
-      input.recordA.doiNorm !== input.recordB.doiNorm
+      target.doiNorm !== null &&
+      dup.doiNorm !== null &&
+      target.doiNorm !== dup.doiNorm
     ) {
       return err(
         'CONFLICT',
-        `Cannot merge records ${input.recordA.id} and ${input.recordB.id} because they have different DOIs (${input.recordA.doiNorm} vs ${input.recordB.doiNorm}).`
+        `Cannot merge records ${target.id} and ${dup.id} because they have different DOIs (${target.doiNorm} vs ${dup.doiNorm}).`
       );
     }
 
-    const enrichedA = enrichCanonicalRecord(
-      input.recordA,
-      input.recordB,
-      input.nowIso
-    );
-    const mergedB: CanonicalRecord = {
-      ...input.recordB,
-      canonicalIntoId: input.recordA.id,
+    const enrichedTarget = enrichCanonicalRecord(target, dup, input.nowIso);
+    const mergedDup: CanonicalRecord = {
+      ...dup,
+      canonicalIntoId: target.id,
       updatedAt: input.nowIso,
     };
 
@@ -172,28 +179,25 @@ export function resolveHumanDedupeDecision(
         recordAId: input.recordA.id,
         recordBId: input.recordB.id,
         similarityScore,
-        action: 'MERGE_B_INTO_A',
+        action: input.action,
         actor: 'HUMAN',
         reason: trimmedReason,
         createdAt: input.nowIso,
       },
-      updatedRecordA: enrichedA.changed ? enrichedA.record : null,
-      updatedRecordB: mergedB,
+      updatedRecordA: keepA ? (enrichedTarget.changed ? enrichedTarget.record : null) : mergedDup,
+      updatedRecordB: keepA ? mergedDup : (enrichedTarget.changed ? enrichedTarget.record : null),
     });
   }
 
   if (input.action === 'SPLIT') {
-    if (input.recordB.canonicalIntoId !== input.recordA.id) {
+    const bMergedIntoA = input.recordB.canonicalIntoId === input.recordA.id;
+    const aMergedIntoB = input.recordA.canonicalIntoId === input.recordB.id;
+    if (!bMergedIntoA && !aMergedIntoB) {
       return err(
         'CONFLICT',
-        `Record ${input.recordB.id} is not currently merged into ${input.recordA.id}.`
+        `Records ${input.recordA.id} and ${input.recordB.id} are not currently merged into each other.`
       );
     }
-    const splitB: CanonicalRecord = {
-      ...input.recordB,
-      canonicalIntoId: null,
-      updatedAt: input.nowIso,
-    };
     return ok({
       decision: {
         id: input.decisionId,
@@ -206,8 +210,8 @@ export function resolveHumanDedupeDecision(
         reason: trimmedReason,
         createdAt: input.nowIso,
       },
-      updatedRecordA: null,
-      updatedRecordB: splitB,
+      updatedRecordA: aMergedIntoB ? { ...input.recordA, canonicalIntoId: null, updatedAt: input.nowIso } : null,
+      updatedRecordB: bMergedIntoA ? { ...input.recordB, canonicalIntoId: null, updatedAt: input.nowIso } : null,
     });
   }
 

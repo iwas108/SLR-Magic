@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { toast } from '@/ui/components/Sonner';
 import {
   getWorkbenchSearchParams,
   safeStorageGet,
@@ -32,6 +33,8 @@ export function useRecordsExplorer() {
   const [status, setStatus] = useState<'CANONICAL' | 'MERGED' | 'EMPTY_DOI' | 'ALL'>('CANONICAL');
   const [tagFilter, setTagFilter] = useState<string>('ALL');
   const [busy, setBusy] = useState(false);
+  const selectedRecordIdRef = useRef<string | null>(null);
+  selectedRecordIdRef.current = selectedRecordId;
 
   const loadRecordDetail = useCallback(async (projectId: string, recordId: string) => {
     setDetail((prev) => (prev?.record.id === recordId ? prev : null));
@@ -55,10 +58,10 @@ export function useRecordsExplorer() {
         benchmarkCount: data.benchmarkCount,
       });
       const urlRecord = typeof window !== 'undefined' ? getWorkbenchSearchParams().get('record') : null;
+      const curSelected = selectedRecordIdRef.current;
       const targetId =
         (urlRecord ? data.records.find((r) => r.id === urlRecord || r.id.endsWith(urlRecord))?.id : null) ??
-        data.records.find((r) => r.id === selectedRecordId)?.id ??
-        data.records[0]?.id ??
+        (curSelected ? data.records.find((r) => r.id === curSelected)?.id : null) ??
         null;
       setSelectedRecordId(targetId);
       if (typeof window !== 'undefined') {
@@ -69,7 +72,7 @@ export function useRecordsExplorer() {
       if (targetId) await loadRecordDetail(projectId, targetId);
       else setDetail(null);
     },
-    [query, sourceDb, searchArm, status, tagFilter, selectedRecordId, loadRecordDetail]
+    [query, sourceDb, searchArm, status, tagFilter, loadRecordDetail]
   );
 
   const loadProjects = useCallback(async () => {
@@ -108,6 +111,42 @@ export function useRecordsExplorer() {
     [activeProjectId, selectedRecordId, loadRecords, loadRecordDetail]
   );
 
+  const handleClearSelection = useCallback(() => {
+    setSelectedRecordId(null);
+    setDetail(null);
+    if (typeof window !== 'undefined') {
+      const sp = getWorkbenchSearchParams();
+      sp.delete('record');
+      syncWorkbenchSearchParams(sp);
+    }
+  }, []);
+
+  const handleResolveMissingDois = useCallback(async (): Promise<void> => {
+    if (!activeProjectId) return;
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/projects/${encodeURIComponent(activeProjectId)}/records`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'resolve_missing_dois', limit: 20 }),
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        scanned?: number;
+        resolved?: number;
+        skippedConflict?: number;
+        error?: string;
+      };
+      if (!res.ok) {
+        toast.error(json.error ?? 'Failed to resolve missing DOIs.');
+        return;
+      }
+      toast.success(`DOI lookup scanned ${json.scanned ?? 0} record(s): ${json.resolved ?? 0} resolved, ${json.skippedConflict ?? 0} conflict(s).`);
+      await loadRecords(activeProjectId);
+    } finally {
+      setBusy(false);
+    }
+  }, [activeProjectId, loadRecords]);
+
   return {
     projects,
     activeProject: projects.find((p) => p.id === activeProjectId) ?? null,
@@ -115,5 +154,6 @@ export function useRecordsExplorer() {
     query, sourceDb, searchArm, status, tagFilter, busy,
     setActiveProjectId, setSelectedRecordId, setQuery, setSourceDb, setSearchArm, setStatus, setTagFilter,
     loadProjects, loadRecordDetail, handleToggleBenchmarkTag, handleDoiUpdated,
+    handleClearSelection, handleResolveMissingDois,
   };
 }

@@ -19,6 +19,8 @@ export function useDuplicatesAsyncOps(
   const [progress, setProgress] = useState<DedupeScanProgressUi | null>(null);
   const [isStarting, setIsStarting] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+  const onCompletedRef = useRef(onCompleted);
+  onCompletedRef.current = onCompleted;
 
   const pollExistingOrNew = useCallback(
     (requestId: string) => {
@@ -36,14 +38,15 @@ export function useDuplicatesAsyncOps(
         intervalMs: 500,
         onProgress: (prog) => {
           const partial = prog.partialResult as
-            | { candidatesCount?: number }
+            | { candidatesCount?: number; partialResult?: { candidatesCount?: number } }
             | undefined;
+          const candidatesFound = partial?.candidatesCount ?? partial?.partialResult?.candidatesCount ?? 0;
           setProgress({
             running: true,
             cancelling: ac.signal.aborted,
             done: prog.countedRecords ?? 0,
             total: prog.totalRecords ?? 0,
-            candidatesFound: partial?.candidatesCount ?? 0,
+            candidatesFound,
           });
         },
       }).then((res) => {
@@ -54,7 +57,7 @@ export function useDuplicatesAsyncOps(
           toast.success(
             `Duplicate scan completed: ${count} candidate pair${count === 1 ? '' : 's'} identified.`
           );
-          void onCompleted();
+          void onCompletedRef.current();
         } else if (res.errorCode === 'CANCELLED') {
           toast.info('Duplicate scan was cancelled.');
         } else {
@@ -62,7 +65,7 @@ export function useDuplicatesAsyncOps(
         }
       });
     },
-    [onCompleted]
+    []
   );
 
   useEffect(() => {

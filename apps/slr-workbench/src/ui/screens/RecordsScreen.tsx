@@ -3,13 +3,14 @@
 import React, { useMemo } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import type { RecordListItemUiDto } from '@/ui/types';
-import { SOURCE_DATABASES, type SourceDatabase } from '@/domain/identification/types';
+import { SOURCE_DATABASES, type SearchArm, type SourceDatabase } from '@/domain/identification/types';
 import { VirtualizedDataTable } from '@/ui/components/DataTable';
 import {
   ResizableHandle,
   ResizablePanel,
   ResizablePanelGroup,
 } from '@/ui/components/ResizablePanels';
+import { Button } from '@/ui/components/Button';
 import { Input } from '@/ui/components/Input';
 import { Badge } from '@/ui/components/Badge';
 import { StatusBadge } from '@/ui/primitives/StatusBadge';
@@ -96,7 +97,7 @@ export function RecordsScreen(): React.ReactElement {
   );
 
   const breadcrumbs: BreadcrumbItem[] = [
-    { label: 'Records', href: '/?screen=records', onClick: rx.selectedRecordId ? () => rx.setSelectedRecordId(null) : undefined },
+    { label: 'Records', href: '/?screen=records', onClick: rx.selectedRecordId ? rx.handleClearSelection : undefined },
   ];
   if (rx.selectedRecordId) {
     breadcrumbs.push({ label: rx.selectedRecordId.slice(-8), isIdentifier: true });
@@ -123,6 +124,27 @@ export function RecordsScreen(): React.ReactElement {
             {rx.counts.totalCanonical} canonical · {rx.counts.totalMerged} merged
           </Badge>
         }
+        primaryAction={
+          activeProject ? (
+            <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={rx.busy}
+                onClick={() => void rx.handleResolveMissingDois()}
+                className="text-xs h-8"
+              >
+                Resolve Missing DOIs
+              </Button>
+              <a
+                href={`/api/projects/${encodeURIComponent(activeProject.id)}/records?export=csv`}
+                className="inline-flex items-center h-8 px-3 rounded border border-default bg-surface text-xs font-medium text-primary hover:bg-subtle"
+              >
+                Export CSV
+              </a>
+            </div>
+          ) : undefined
+        }
         filters={[
           <select
             key="sourceDb"
@@ -141,27 +163,50 @@ export function RecordsScreen(): React.ReactElement {
             ))}
           </select>,
 
-          <select
-            key="status"
-            aria-label="Filter by Status"
-            data-testid="records-status-filter"
-            value={rx.status}
-            onChange={(e) =>
-              rx.setStatus(
-                e.target.value as 'CANONICAL' | 'MERGED' | 'EMPTY_DOI' | 'ALL'
-              )
-            }
-            className="h-8 text-xs rounded border border-default bg-surface px-2 text-primary"
-          >
-            <option value="CANONICAL">
-              Canonical Only ({rx.counts.totalCanonical})
-            </option>
-            <option value="MERGED">
-              Merged Duplicates ({rx.counts.totalMerged})
-            </option>
-            <option value="EMPTY_DOI">Empty DOI Only</option>
-            <option value="ALL">All Records ({rx.records.length})</option>
-          </select>,
+          <div key="status-arm-tag" className="flex items-center gap-2">
+            <select
+              aria-label="Filter by Status"
+              data-testid="records-status-filter"
+              value={rx.status}
+              onChange={(e) =>
+                rx.setStatus(
+                  e.target.value as 'CANONICAL' | 'MERGED' | 'EMPTY_DOI' | 'ALL'
+                )
+              }
+              className="h-8 text-xs rounded border border-default bg-surface px-2 text-primary"
+            >
+              <option value="CANONICAL">
+                Canonical Only ({rx.counts.totalCanonical})
+              </option>
+              <option value="MERGED">
+                Merged Duplicates ({rx.counts.totalMerged})
+              </option>
+              <option value="EMPTY_DOI">Empty DOI Only</option>
+              <option value="ALL">All Records ({rx.counts.totalCanonical + rx.counts.totalMerged})</option>
+            </select>
+
+            <select
+              aria-label="Filter by Search Arm"
+              value={rx.searchArm}
+              onChange={(e) => rx.setSearchArm(e.target.value as SearchArm | 'ALL')}
+              className="h-8 text-xs rounded border border-default bg-surface px-2 text-primary"
+            >
+              <option value="ALL">All Arms</option>
+              {(['S1', 'S2', 'GS1', 'GS2', 'REVIEW_SEEDS', 'BACKWARD_CITATION', 'FORWARD_CITATION', 'MANUAL', 'OTHER'] as const).map((arm) => (
+                <option key={arm} value={arm}>{formatEnumLabel(arm)}</option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Filter by Tag"
+              value={rx.tagFilter}
+              onChange={(e) => rx.setTagFilter(e.target.value)}
+              className="h-8 text-xs rounded border border-default bg-surface px-2 text-primary"
+            >
+              <option value="ALL">All Tags</option>
+              <option value="benchmark">Benchmark ({rx.counts.benchmarkCount})</option>
+            </select>
+          </div>,
         ]}
         search={
           <Input

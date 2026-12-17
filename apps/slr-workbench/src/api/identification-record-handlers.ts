@@ -84,6 +84,22 @@ export async function handlePostRecordAction(
     return Response.json(result.value);
   }
 
+  if (parsed.data.action === 'resolve_missing_dois') {
+    const { resolveMissingDoisBatch } = await import(
+      '@/application/use-cases/batch-doi-resolver-use-cases'
+    );
+    const result = await resolveMissingDoisBatch(container, projectId, {
+      limit: parsed.data.limit,
+    });
+    if (!result.ok) {
+      return Response.json(
+        { error: result.error },
+        { status: mapStatusCode(result.code) }
+      );
+    }
+    return Response.json(result.value);
+  }
+
   const result = getStudyGroupingDetail(
     container,
     projectId,

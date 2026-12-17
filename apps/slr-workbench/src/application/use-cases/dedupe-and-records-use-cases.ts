@@ -94,7 +94,7 @@ export function resolveDuplicatePair(
   input: {
     readonly recordAId: string;
     readonly recordBId: string;
-    readonly action: 'MERGE_B_INTO_A' | 'KEEP_SEPARATE' | 'SPLIT';
+    readonly action: 'MERGE_B_INTO_A' | 'MERGE_A_INTO_B' | 'KEEP_SEPARATE' | 'SPLIT';
     readonly reason: string;
   }
 ): Result<{ readonly decision: DedupeDecision }> {
@@ -206,7 +206,7 @@ export function listProjectRecords(
   const filtered = enriched.filter((item) => {
     if (statusFilter === 'CANONICAL' && item.canonicalIntoId !== null) return false;
     if (statusFilter === 'MERGED' && item.canonicalIntoId === null) return false;
-    if (statusFilter === 'EMPTY_DOI' && item.doiNorm && item.doiNorm.trim().length > 0) return false;
+    if (statusFilter === 'EMPTY_DOI' && (item.canonicalIntoId !== null || (item.doiNorm && item.doiNorm.trim().length > 0))) return false;
     if (filter.sourceDb && filter.sourceDb !== 'ALL' && !item.provenance.foundInDbs.includes(filter.sourceDb)) return false;
     if (filter.searchArm && filter.searchArm !== 'ALL' && !item.provenance.searchArms.includes(filter.searchArm)) return false;
     if (filter.tag && filter.tag !== 'ALL' && !item.tags.includes(filter.tag)) return false;

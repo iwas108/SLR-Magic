@@ -96,6 +96,7 @@ export function SearchesScreen(): React.ReactElement {
                         busy={wb.busy}
                         onPreviewFile={wb.handlePreviewFile}
                         onImportBatch={wb.handleImportBatch}
+                        onClearPreview={() => wb.setPreview(null)}
                       />
                     ),
                   },
@@ -105,6 +106,7 @@ export function SearchesScreen(): React.ReactElement {
                     content: (
                       <ManualAndV1ImportTab
                         busy={wb.busy}
+                        searches={overview.searches}
                         onCreateManualRecord={wb.handleCreateManualRecord}
                       />
                     ),

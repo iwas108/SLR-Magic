@@ -21,13 +21,15 @@ export function parseRis(rawText: string): ReadonlyArray<MappedImportRow> {
       return '';
     };
 
-    const joinAll = (tags: ReadonlyArray<string>, separator = '; '): string => {
+    const joinUnique = (tags: ReadonlyArray<string>, separator = '; '): string => {
+      const seen = new Set<string>();
       const collected: string[] = [];
       for (const t of tags) {
-        const vals = currentFields[t];
-        if (vals) {
-          for (const v of vals) {
-            if (v.trim()) collected.push(v.trim());
+        for (const raw of currentFields[t] ?? []) {
+          const v = raw.trim();
+          if (v && !seen.has(v)) {
+            seen.add(v);
+            collected.push(v);
           }
         }
       }
@@ -42,12 +44,12 @@ export function parseRis(rawText: string): ReadonlyArray<MappedImportRow> {
     rows.push({
       rowIndex: rows.length + 1,
       title: first(['TI', 'T1', 'CT']),
-      abstract: joinAll(['AB', 'N2'], ' '),
-      authors: joinAll(['AU', 'A1']),
+      abstract: joinUnique(['AB', 'N2'], ' '),
+      authors: joinUnique(['AU', 'A1'], '; '),
       year: first(['PY', 'Y1', 'DA']),
       doi: first(['DO', 'DI']),
       authorKeywords: '',
-      indexTerms: joinAll(['KW', 'DE']),
+      indexTerms: joinUnique(['KW', 'DE']),
       venue: first(['JO', 'T2', 'JF', 'BT', 'SO']),
       documentType: first(['TY', 'M3']),
       dbRecordId: first(['AN', 'ID', 'UT']),
@@ -123,14 +125,14 @@ export function parseBibtex(rawText: string): ReadonlyArray<MappedImportRow> {
 
     rows.push({
       rowIndex: rows.length + 1,
-      title: fields['title'] ?? '',
-      abstract: fields['abstract'] ?? '',
+      title: stripBibtexBraces(fields['title'] ?? ''),
+      abstract: stripBibtexBraces(fields['abstract'] ?? ''),
       authors: (fields['author'] ?? '').replace(/\s+and\s+/gi, '; '),
       year: fields['year'] ?? '',
       doi: fields['doi'] ?? '',
-      authorKeywords: fields['author_keywords'] ?? fields['keywords'] ?? '',
-      indexTerms: fields['keywords_plus'] ?? '',
-      venue: fields['journal'] ?? fields['booktitle'] ?? '',
+      authorKeywords: stripBibtexBraces(fields['author_keywords'] ?? fields['keywords'] ?? ''),
+      indexTerms: stripBibtexBraces(fields['keywords_plus'] ?? ''),
+      venue: stripBibtexBraces(fields['journal'] ?? fields['booktitle'] ?? ''),
       documentType: entryType,
       dbRecordId: citationKey,
       citationCount: '',
@@ -187,4 +189,13 @@ function parseBibtexFields(body: string): Record<string, string> {
   }
 
   return fields;
+}
+
+function stripBibtexBraces(raw: string): string {
+  return raw
+    .replaceAll('\\{', '__BIB_LBRACE__')
+    .replaceAll('\\}', '__BIB_RBRACE__')
+    .replace(/[{}]/g, '')
+    .replaceAll('__BIB_LBRACE__', '{')
+    .replaceAll('__BIB_RBRACE__', '}');
 }

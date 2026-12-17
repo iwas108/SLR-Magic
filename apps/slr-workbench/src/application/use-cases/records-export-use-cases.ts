@@ -39,7 +39,7 @@ export function exportRecordsCsv(
       r.year ?? '',
       r.venue,
       r.doi ?? '',
-      manualDoiIds.has(r.id) ? 'MANUAL' : r.doi ? 'IMPORTED' : '',
+      r.doi ? (manualDoiIds.has(r.id) ? 'MANUAL' : 'IMPORTED') : '',
       r.canonicalIntoId ? 'MERGED' : 'CANONICAL',
     ]
       .map(escapeCsvField)

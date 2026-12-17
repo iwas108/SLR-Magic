@@ -19,6 +19,7 @@ export interface StudyGroupingLinkDialogProps {
   readonly record: CanonicalRecord;
   readonly detail: StudyGroupingDetailDto | null;
   readonly busy: boolean;
+  readonly errorMsg?: string | null;
   readonly onConfirmLink: (params: {
     companionId: string;
     primaryId: string;
@@ -33,6 +34,7 @@ export function StudyGroupingLinkDialog({
   record,
   detail,
   busy,
+  errorMsg,
   onConfirmLink,
 }: StudyGroupingLinkDialogProps): React.ReactElement {
   const [selectedCandidateId, setSelectedCandidateId] = React.useState<string>('');
@@ -44,8 +46,10 @@ export function StudyGroupingLinkDialog({
     if (!open) {
       setSelectedCandidateId('');
       setNote('');
+      setConfirmPilotRemoval(false);
       return;
     }
+    setPrimaryChoice((detail?.companionRecords?.length ?? 0) > 0 ? 'current' : 'candidate');
     const hasCandidate = detail?.candidatePrimaryRecords?.some((c) => c.id === selectedCandidateId);
     if (!hasCandidate && detail?.candidatePrimaryRecords && detail.candidatePrimaryRecords.length > 0) {
       setSelectedCandidateId(detail.candidatePrimaryRecords[0]!.id);
@@ -53,8 +57,11 @@ export function StudyGroupingLinkDialog({
   }, [open, detail, selectedCandidateId]);
 
   const selectedCandidate = detail?.candidatePrimaryRecords.find((c) => c.id === selectedCandidateId);
-  const companionCandidateIsInPilot = primaryChoice === 'candidate' ? detail?.isInPilotSample : false;
-  const companionCandidateIsLocked = primaryChoice === 'candidate' ? detail?.isPilotLocked : false;
+  const companionCandidateIsInPilot =
+    primaryChoice === 'candidate'
+      ? Boolean(detail?.isInPilotSample)
+      : Boolean(selectedCandidateId && detail?.candidatePilotSampleIds?.includes(selectedCandidateId));
+  const companionCandidateIsLocked = companionCandidateIsInPilot ? Boolean(detail?.isPilotLocked) : false;
 
   const handleSubmit = async () => {
     if (!selectedCandidateId || !note.trim()) return;
@@ -98,16 +105,16 @@ export function StudyGroupingLinkDialog({
               <div className="flex flex-col gap-1 border-r border-default pr-3">
                 <div className="font-semibold text-primary">Current Record</div>
                 <div className="font-medium text-xs break-words">{record.title}</div>
-                <div className="text-muted text-[11px]">Year: {record.year ?? '—'} | Venue: {record.venue || '—'}</div>
-                <div className="text-muted text-[11px]">DOI: {record.doi || '—'}</div>
-                <div className="text-muted text-[11px] truncate">Authors: {record.authors || '—'}</div>
+                <div className="text-muted text-xs">Year: {record.year ?? '—'} | Venue: {record.venue || '—'}</div>
+                <div className="text-muted text-xs">DOI: {record.doi || '—'}</div>
+                <div className="text-muted text-xs truncate">Authors: {record.authors || '—'}</div>
               </div>
               <div className="flex flex-col gap-1 pl-1">
                 <div className="font-semibold text-primary">Paired Record</div>
                 <div className="font-medium text-xs break-words">{selectedCandidate.title}</div>
-                <div className="text-muted text-[11px]">Year: {selectedCandidate.year ?? '—'} | Venue: {selectedCandidate.venue || '—'}</div>
-                <div className="text-muted text-[11px]">DOI: {selectedCandidate.doi || '—'}</div>
-                <div className="text-muted text-[11px] truncate">Authors: {selectedCandidate.authors || '—'}</div>
+                <div className="text-muted text-xs">Year: {selectedCandidate.year ?? '—'} | Venue: {selectedCandidate.venue || '—'}</div>
+                <div className="text-muted text-xs">DOI: {selectedCandidate.doi || '—'}</div>
+                <div className="text-muted text-xs truncate">Authors: {selectedCandidate.authors || '—'}</div>
               </div>
             </div>
           )}
@@ -164,6 +171,11 @@ export function StudyGroupingLinkDialog({
               className="w-full p-2 rounded border border-default bg-surface text-primary text-xs resize-none"
             />
           </div>
+          {errorMsg && (
+            <div role="alert" className="p-2 rounded border border-[var(--status-error-border)] bg-[var(--status-error-bg)] text-[var(--status-error-text)] text-xs">
+              {errorMsg}
+            </div>
+          )}
         </div>
 
         <DialogFooter className="gap-2">

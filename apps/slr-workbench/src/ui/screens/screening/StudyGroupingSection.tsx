@@ -115,7 +115,7 @@ export function StudyGroupingSection({
           <span>Study Grouping (D23)</span>
         </div>
         {detail?.isCompanion && (
-          <Badge variant="outline" className="text-[10px] uppercase tracking-wider">
+          <Badge variant="outline" className="text-xs uppercase tracking-wider">
             Companion Report
           </Badge>
         )}
@@ -129,7 +129,7 @@ export function StudyGroupingSection({
               <span className="font-semibold text-primary">
                 {detail.primaryRecord?.title ?? detail.record.primaryStudyRecordId}
               </span>
-              <div className="text-[11px] text-muted mt-0.5">
+              <div className="text-xs text-muted mt-0.5">
                 Excluded from Stage 3 quality appraisal and Stage 4 coding scope.
               </div>
             </div>
@@ -145,7 +145,7 @@ export function StudyGroupingSection({
             </Button>
           </div>
           {detail.hasPreExistingStage3Or4Results && (
-            <div className="flex items-center gap-1.5 p-2 rounded bg-status-review-bg border border-status-review-border text-status-review-fg text-[11px] font-medium">
+            <div className="flex items-center gap-1.5 p-2 rounded bg-status-review-bg border border-status-review-border text-status-review-fg text-xs font-medium">
               <AlertCircle className="w-3.5 h-3.5 shrink-0" />
               <span>Has Stage 3/4 results from before it was linked; they are excluded.</span>
             </div>
@@ -162,7 +162,7 @@ export function StudyGroupingSection({
             {detail.companionRecords.map((comp) => (
               <div key={comp.id} className="p-1.5 rounded bg-surface border border-default flex items-center justify-between">
                 <span className="truncate pr-2 font-medium text-primary">{comp.title} ({comp.year ?? '—'})</span>
-                <span className="text-muted shrink-0 text-[11px]">{comp.venue || comp.id}</span>
+                <span className="text-muted shrink-0 text-xs">{comp.venue || comp.id}</span>
               </div>
             ))}
           </div>
@@ -195,7 +195,7 @@ export function StudyGroupingSection({
       )}
 
       {errorMsg && (
-        <div className="text-destructive text-[11px]">{errorMsg}</div>
+        <div className="text-destructive text-xs">{errorMsg}</div>
       )}
 
       <StudyGroupingLinkDialog
@@ -204,6 +204,7 @@ export function StudyGroupingSection({
         record={record}
         detail={detail}
         busy={busy}
+        errorMsg={errorMsg}
         onConfirmLink={handleConfirmLink}
       />
     </div>

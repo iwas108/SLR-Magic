@@ -125,7 +125,7 @@ export function processImportBatchRows(
 
     // 1. Check within-file records first (DOI priority, then TITLE_YEAR)
     const inFileMatch = findBestExactMatch(
-      { doiNorm, titleNorm, year },
+      { doiNorm, titleNorm, year, authors: rawAuthors },
       inFileRecords
     );
     if (inFileMatch) {
@@ -157,7 +157,7 @@ export function processImportBatchRows(
     // 2. Check existing project records (DOI priority, then TITLE_YEAR)
     const existingList = Array.from(existingMap.values());
     const existingMatch = findBestExactMatch(
-      { doiNorm, titleNorm, year },
+      { doiNorm, titleNorm, year, authors: rawAuthors },
       existingList
     );
     if (existingMatch) {
@@ -280,7 +280,7 @@ export function processImportBatchRows(
 }
 
 function findBestExactMatch(
-  candidate: { readonly doiNorm: string | null; readonly titleNorm: string; readonly year: number | null },
+  candidate: { readonly doiNorm: string | null; readonly titleNorm: string; readonly year: number | null; readonly authors?: string },
   pool: ReadonlyArray<CanonicalRecord>
 ): { readonly target: CanonicalRecord; readonly matchedBy: DedupeMatchStrategy } | null {
   if (candidate.doiNorm !== null) {

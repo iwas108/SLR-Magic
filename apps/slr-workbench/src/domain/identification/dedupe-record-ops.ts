@@ -1,15 +1,26 @@
 import type { CanonicalRecord } from './types';
 
+export function extractFirstAuthorSurname(authors?: string | null): string {
+  if (!authors) return '';
+  const firstAuthor = authors.split(';')[0]?.trim() ?? '';
+  if (!firstAuthor) return '';
+  const commaParts = firstAuthor.split(',');
+  const raw = commaParts.length > 1 ? commaParts[0]! : (firstAuthor.split(/\s+/).pop() ?? '');
+  return raw.toLowerCase().replace(/[^a-z]/g, '');
+}
+
 export function matchExactDuplicate(
   candidate: {
     readonly doiNorm: string | null;
     readonly titleNorm: string;
     readonly year: number | null;
+    readonly authors?: string;
   },
   target: {
     readonly doiNorm: string | null;
     readonly titleNorm: string;
     readonly year: number | null;
+    readonly authors?: string;
   }
 ): 'DOI' | 'TITLE_YEAR' | null {
   if (candidate.doiNorm !== null && target.doiNorm !== null) {
@@ -29,6 +40,21 @@ export function matchExactDuplicate(
       target.year === null ||
       candidate.year === target.year
     ) {
+      return 'TITLE_YEAR';
+    }
+  }
+
+  if (
+    candidate.titleNorm.length >= 4 &&
+    candidate.titleNorm.length < 20 &&
+    candidate.titleNorm === target.titleNorm &&
+    candidate.year !== null &&
+    target.year !== null &&
+    candidate.year === target.year
+  ) {
+    const surnameA = extractFirstAuthorSurname(candidate.authors);
+    const surnameB = extractFirstAuthorSurname(target.authors);
+    if (surnameA.length >= 2 && surnameA === surnameB) {
       return 'TITLE_YEAR';
     }
   }
@@ -53,17 +79,27 @@ export function enrichCanonicalRecord(
   },
   nowIso: string
 ): { readonly record: CanonicalRecord; readonly changed: boolean } {
-  const nextAbstract = existing.abstract || incoming.abstract;
-  const nextAuthors = existing.authors || incoming.authors;
+  const pickRicher = (a: string, b: string): string => {
+    const ta = a.trim();
+    const tb = b.trim();
+    if (!ta) return tb;
+    if (!tb) return ta;
+    return tb.length > ta.length + 10 ? tb : ta;
+  };
+  const nextAbstract = pickRicher(existing.abstract, incoming.abstract);
+  const nextAuthors = pickRicher(existing.authors, incoming.authors);
   const nextYear = existing.year ?? incoming.year;
   const nextDoi = existing.doi ?? incoming.doi;
   const nextDoiNorm = existing.doiNorm ?? incoming.doiNorm;
-  const nextAuthorKeywords = existing.authorKeywords || incoming.authorKeywords;
-  const nextIndexTerms = existing.indexTerms || incoming.indexTerms;
-  const nextVenue = existing.venue || incoming.venue;
+  const nextAuthorKeywords = pickRicher(existing.authorKeywords, incoming.authorKeywords);
+  const nextIndexTerms = pickRicher(existing.indexTerms, incoming.indexTerms);
+  const nextVenue = pickRicher(existing.venue, incoming.venue);
   const nextDocType = existing.documentType || incoming.documentType;
   const nextDbRecordId = existing.dbRecordId ?? incoming.dbRecordId;
-  const nextCitations = existing.citationCount ?? incoming.citationCount;
+  const nextCitations =
+    existing.citationCount !== null && incoming.citationCount !== null
+      ? Math.max(existing.citationCount, incoming.citationCount)
+      : (existing.citationCount ?? incoming.citationCount);
 
   const changed =
     nextAbstract !== existing.abstract ||

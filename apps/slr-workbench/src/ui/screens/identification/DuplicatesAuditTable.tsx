@@ -18,6 +18,12 @@ export function DuplicatesAuditTable({
   busy,
   onSplitPair,
 }: DuplicatesAuditTableProps): React.ReactElement {
+  const latestActionByPair = new Map<string, DedupeDecision['action']>();
+  for (const d of decisions) {
+    const key = d.recordAId < d.recordBId ? `${d.recordAId}::${d.recordBId}` : `${d.recordBId}::${d.recordAId}`;
+    latestActionByPair.set(key, d.action);
+  }
+
   return (
     <div className="h-full flex flex-col p-4">
       <h2 className="text-sm font-semibold mb-2">
@@ -41,12 +47,17 @@ export function DuplicatesAuditTable({
                 </td>
               </tr>
             ) : (
-              decisions.map((d) => (
+              decisions.map((d) => {
+                const pairKey = d.recordAId < d.recordBId ? `${d.recordAId}::${d.recordBId}` : `${d.recordBId}::${d.recordAId}`;
+                const latestAction = latestActionByPair.get(pairKey);
+                const isMerge = d.action === 'MERGE_B_INTO_A' || d.action === 'MERGE_A_INTO_B';
+                const canSplit = isMerge && (latestAction === 'MERGE_B_INTO_A' || latestAction === 'MERGE_A_INTO_B');
+                return (
                 <tr key={d.id} className="hover:bg-subtle/50">
                   <td className="p-2.5">
                     <StatusBadge
                       status={
-                        d.action === 'MERGE_B_INTO_A'
+                        isMerge
                           ? 'include'
                           : d.action === 'SPLIT'
                             ? 'needs_review'
@@ -59,7 +70,7 @@ export function DuplicatesAuditTable({
                     <code className="font-mono" data-identifier="true">
                       {d.recordAId.slice(-8)}
                     </code>{' '}
-                    ←{' '}
+                    {d.action === 'MERGE_A_INTO_B' ? '→' : '←'}{' '}
                     <code className="font-mono" data-identifier="true">
                       {d.recordBId.slice(-8)}
                     </code>{' '}
@@ -67,7 +78,7 @@ export function DuplicatesAuditTable({
                   </td>
                   <td className="p-2.5 text-primary">{d.reason}</td>
                   <td className="p-2.5 text-right">
-                    {d.action === 'MERGE_B_INTO_A' && (
+                    {canSplit && (
                       <Button
                         size="sm"
                         variant="outline"
@@ -81,7 +92,8 @@ export function DuplicatesAuditTable({
                     )}
                   </td>
                 </tr>
-              ))
+                );
+              })
             )}
           </tbody>
         </table>

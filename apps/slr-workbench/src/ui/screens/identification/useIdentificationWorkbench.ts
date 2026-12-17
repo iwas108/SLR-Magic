@@ -119,7 +119,7 @@ export function useIdentificationWorkbench() {
   const handleResolveDuplicate = async (input: {
     recordAId: string;
     recordBId: string;
-    decisionAction: 'MERGE_B_INTO_A' | 'KEEP_SEPARATE' | 'SPLIT';
+    decisionAction: 'MERGE_B_INTO_A' | 'MERGE_A_INTO_B' | 'KEEP_SEPARATE' | 'SPLIT';
     reason: string;
   }): Promise<boolean> =>
     (await postAction({ action: 'resolve_duplicate', ...input }, `Recorded deduplication decision: ${formatEnumLabel(input.decisionAction)}.`)) !== null;

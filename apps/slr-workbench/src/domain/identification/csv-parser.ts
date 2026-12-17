@@ -20,8 +20,27 @@ export interface ParsedCsvResult {
   readonly rows: ReadonlyArray<Record<string, string>>;
 }
 
+function detectDelimiter(text: string): ',' | '\t' | ';' {
+  const firstLineEnd = text.search(/\r?\n/);
+  const headerLine = firstLineEnd === -1 ? text : text.slice(0, firstLineEnd);
+  let tabs = 0, semis = 0, commas = 0, inQ = false;
+  for (let i = 0; i < headerLine.length; i += 1) {
+    const ch = headerLine[i]!;
+    if (ch === '"') inQ = !inQ;
+    else if (!inQ) {
+      if (ch === '\t') tabs += 1;
+      else if (ch === ';') semis += 1;
+      else if (ch === ',') commas += 1;
+    }
+  }
+  if (tabs > commas && tabs >= semis && tabs > 0) return '\t';
+  if (semis > commas && semis > 0) return ';';
+  return ',';
+}
+
 export function parseRfc4180Csv(rawText: string): ParsedCsvResult {
   const text = stripUtf8Bom(rawText);
+  const delimiter = detectDelimiter(text);
   const rawRecords: string[][] = [];
   let currentRow: string[] = [];
   let currentField = '';
@@ -45,7 +64,7 @@ export function parseRfc4180Csv(rawText: string): ParsedCsvResult {
 
     if (ch === '"' && currentField.length === 0) {
       inQuotes = true;
-    } else if (ch === ',') {
+    } else if (ch === delimiter) {
       currentRow.push(currentField);
       currentField = '';
     } else if (ch === '\r' || ch === '\n') {

@@ -191,11 +191,21 @@ export function getStudyGroupingDetail(
   const isInPilotSample = Boolean(pilot && pilot.recordIds.includes(record.id));
   const isPilotLocked = Boolean(pilot?.isLocked);
 
-  // Candidate primary records: Stage 2 included, canonical, not this record, not a companion themselves
+  // Candidate primary records: latest Stage 2 decision must be INCLUDE, canonical, not this record, not a companion
   const allRecords = deps.identification.listRecords(projectId);
   const s2Hds = deps.screening.listHumanDecisions(projectId, 'STAGE_2');
+  const latestS2ByRecord = new Map<string, typeof s2Hds[number]>();
+  for (const h of s2Hds) {
+    if (h.mode !== 'STANDARD' || h.decision === null) continue;
+    const prev = latestS2ByRecord.get(h.recordId);
+    if (!prev || h.createdAt.localeCompare(prev.createdAt) > 0) {
+      latestS2ByRecord.set(h.recordId, h);
+    }
+  }
   const s2IncludedIds = new Set(
-    s2Hds.filter((h) => h.mode === 'STANDARD' && h.decision === 'INCLUDE').map((h) => h.recordId)
+    Array.from(latestS2ByRecord.values())
+      .filter((h) => h.decision === 'INCLUDE')
+      .map((h) => h.recordId)
   );
 
   const candidatePrimaryRecords = allRecords.filter((r) => {
@@ -204,6 +214,11 @@ export function getStudyGroupingDetail(
     if (r.primaryStudyRecordId !== null && r.primaryStudyRecordId !== undefined) return false;
     return s2IncludedIds.has(r.id);
   });
+
+  const pilotSet = new Set(pilot?.recordIds ?? []);
+  const candidatePilotSampleIds = candidatePrimaryRecords
+    .filter((r) => pilotSet.has(r.id))
+    .map((r) => r.id);
 
   return ok({
     record,
@@ -214,5 +229,6 @@ export function getStudyGroupingDetail(
     hasPreExistingStage3Or4Results,
     isInPilotSample,
     isPilotLocked,
+    candidatePilotSampleIds,
   });
 }

@@ -1,12 +1,13 @@
 'use client';
 
 import React, { useState } from 'react';
-import type { SearchArm } from '@/domain/identification/types';
+import type { SearchArm, SearchEntry } from '@/domain/identification/types';
 import { themeTokens } from '@/ui/theme/tokens';
 import type { ManualRecordInputUiDto } from '@/ui/types';
 
 export interface ManualAndV1ImportTabProps {
   readonly busy: boolean;
+  readonly searches?: readonly SearchEntry[];
   readonly onCreateManualRecord: (
     input: ManualRecordInputUiDto
   ) => Promise<boolean>;
@@ -24,20 +25,24 @@ const SEARCH_ARMS: readonly SearchArm[] = [
 
 export function ManualAndV1ImportTab({
   busy,
+  searches = [],
   onCreateManualRecord,
 }: ManualAndV1ImportTabProps): React.ReactElement {
   const [title, setTitle] = useState('');
   const [authors, setAuthors] = useState('');
-  const [year, setYear] = useState('2025');
+  const [year, setYear] = useState(() => String(new Date().getFullYear()));
   const [doi, setDoi] = useState('');
   const [venue, setVenue] = useState('');
   const [documentType, setDocumentType] = useState('Article');
+  const [authorKeywords, setAuthorKeywords] = useState('');
+  const [searchId, setSearchId] = useState('');
   const [searchArm, setSearchArm] = useState<SearchArm>('MANUAL');
   const [abstract, setAbstract] = useState('');
 
   const handleManualSubmit = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault();
     const ok = await onCreateManualRecord({
+      ...(searchId ? { searchId } : {}),
       searchArm,
       title,
       authors,
@@ -45,12 +50,14 @@ export function ManualAndV1ImportTab({
       doi,
       venue,
       documentType,
+      ...(authorKeywords.trim() ? { authorKeywords: authorKeywords.trim() } : {}),
       abstract,
     });
     if (ok) {
       setTitle('');
       setAuthors('');
       setDoi('');
+      setAuthorKeywords('');
       setAbstract('');
     }
   };
@@ -151,6 +158,38 @@ export function ManualAndV1ImportTab({
               value={documentType}
               onChange={(e) => setDocumentType(e.target.value)}
               className={themeTokens.classes.input}
+            />
+          </label>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          {searches.length > 0 && (
+            <label className="flex flex-col gap-1 text-xs font-medium">
+              Link to Search Entry (Optional)
+              <select
+                aria-label="Manual Record Search Entry"
+                value={searchId}
+                onChange={(e) => setSearchId(e.target.value)}
+                className={themeTokens.classes.input}
+              >
+                <option value="">Auto-create manual search</option>
+                {searches.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.sourceDb} ({s.searchArm} · {s.searchDate})
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <label className="flex flex-col gap-1 text-xs font-medium">
+            Author Keywords
+            <input
+              type="text"
+              aria-label="Manual Record Author Keywords"
+              value={authorKeywords}
+              onChange={(e) => setAuthorKeywords(e.target.value)}
+              className={themeTokens.classes.input}
+              placeholder="keyword1; keyword2"
             />
           </label>
         </div>

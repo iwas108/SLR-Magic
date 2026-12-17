@@ -98,6 +98,7 @@ export function createManualRecord(
     updatedRecords: processed.updatedExistingRecords,
     recordSources: processed.recordSources,
   });
+  deps.appSettings?.deleteKey?.(`identification.dedupe_candidates.${projectId}`);
 
   const recordId = processed.recordSources[0]?.recordId ?? null;
   deps.auditEvents.insertProjectScoped(projectId, {

@@ -88,7 +88,7 @@ export const PostIdentificationSchema = z.discriminatedUnion('action', [
     action: z.literal('resolve_duplicate'),
     recordAId: z.string(),
     recordBId: z.string(),
-    decisionAction: z.enum(['MERGE_B_INTO_A', 'KEEP_SEPARATE', 'SPLIT']),
+    decisionAction: z.enum(['MERGE_B_INTO_A', 'MERGE_A_INTO_B', 'KEEP_SEPARATE', 'SPLIT']),
     reason: z.string(),
   }),
   z.object({
@@ -124,5 +124,9 @@ export const PostRecordsSchema = z.discriminatedUnion('action', [
     action: z.literal('update_doi'),
     recordId: z.string().min(1),
     doi: z.string(),
+  }),
+  z.object({
+    action: z.literal('resolve_missing_dois'),
+    limit: z.number().int().min(1).max(50).optional(),
   }),
 ]);
