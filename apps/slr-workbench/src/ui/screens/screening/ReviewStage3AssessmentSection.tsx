@@ -34,6 +34,8 @@ export interface ReviewStage3AssessmentSectionProps {
   readonly activeProtocol?: ProtocolVersionUiDto | null;
   readonly onSetQaItemScore: (key: Stage3ItemKey, score: QaScoreString) => void;
   readonly onShowInPdf?: (highlight: PdfHighlightSpan) => void;
+  readonly onJumpToPage?: (pageNum: number) => void;
+  readonly onPrefillFromAi?: () => void;
 }
 
 const SCORE_OPTIONS: readonly QaScoreString[] = ['1.0', '0.5', '0.0'];
@@ -59,6 +61,8 @@ export function ReviewStage3AssessmentSection({
   activeProtocol,
   onSetQaItemScore,
   onShowInPdf,
+  onJumpToPage,
+  onPrefillFromAi,
 }: ReviewStage3AssessmentSectionProps): React.ReactElement {
   const payload =
     stageResult && isStage3Payload(stageResult.payload) ? stageResult.payload : null;
@@ -114,12 +118,21 @@ export function ReviewStage3AssessmentSection({
   return (
     <div className="space-y-3">
       {/* Sticky Running Total & Band Header */}
-      <div className="sticky top-0 z-10 bg-surface/95 backdrop-blur-xs border-b border-default p-2 text-xs font-semibold flex items-center justify-between text-primary">
+      <div className="sticky top-0 z-10 bg-surface/95 backdrop-blur-xs border-b border-default p-2 text-xs font-semibold flex items-center justify-between gap-2 text-primary">
         <span>
           {humanTotal != null && humanBand != null
             ? `Your total ${humanTotal.toFixed(1)} / ${maxTotal} · ${formatEnumLabel(humanBand)} · AI ${aiTotal}`
             : `Your total — · AI ${aiTotal}`}
         </span>
+        {!hideAiForBlindMode && payload?.items && onPrefillFromAi && (
+          <button
+            type="button"
+            onClick={onPrefillFromAi}
+            className="px-2 py-0.5 rounded border border-default bg-subtle hover:bg-surface text-xs font-medium text-primary cursor-pointer shrink-0"
+          >
+            Pre-fill Draft from AI Scores
+          </button>
+        )}
       </div>
 
       {!hideAiForBlindMode && !stageResult && (
@@ -197,9 +210,9 @@ export function ReviewStage3AssessmentSection({
                     )}
                     <StatusBadge
                       status={
-                        aiItem.score === '1.0'
+                        parseFloat(String(aiItem.score)) >= (qaMeta?.maxScore ?? 1)
                           ? 'include'
-                          : aiItem.score === '0.5'
+                          : parseFloat(String(aiItem.score)) > 0
                             ? 'needs_review'
                             : 'exclude'
                       }
@@ -216,43 +229,21 @@ export function ReviewStage3AssessmentSection({
                     <p className="text-xs text-muted leading-relaxed">{aiItem.reasoning}</p>
                   )}
                   {aiItem.quotes.map((q, idx) => {
-                    const matchedCheck = stageResult?.quoteChecks.find(
-                      (qc) => qc.criterionCode === code && qc.quote === q.quote
-                    );
+                    const matchedCheck = stageResult?.quoteChecks.find((qc) => qc.criterionCode === code && qc.quote === q.quote);
                     const verifiedPage = matchedCheck?.page ?? null;
                     return (
-                      <blockquote
-                        key={`${key}-q-${idx}`}
-                        className="text-xs pl-2.5 border-l-2 border-accent text-primary leading-relaxed bg-surface/50 p-1.5 rounded"
-                      >
-                        &ldquo;{q.quote}&rdquo;{' '}
-                        {q.location && <span className="text-muted font-mono">({q.location})</span>}
+                      <blockquote key={`${key}-q-${idx}`} className="text-xs pl-2.5 border-l-2 border-accent text-primary leading-relaxed bg-surface/50 p-1.5 rounded">
+                        &ldquo;{q.quote}&rdquo; {q.location && <span className="text-muted font-mono">({q.location})</span>}
                         {verifiedPage && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              document.getElementById(`pdf-page-${verifiedPage}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                            }}
-                            className="text-accent underline ml-1.5 font-mono cursor-pointer"
-                          >
-                            [Page {verifiedPage}]
-                          </button>
+                          <button type="button" onClick={() => { if (onJumpToPage) onJumpToPage(verifiedPage); else document.getElementById(`pdf-page-${verifiedPage}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} className="text-accent underline ml-1.5 font-mono cursor-pointer">[Page {verifiedPage}]</button>
                         )}
                         <button
-                          type="button"
-                          data-testid={`btn-show-in-pdf-${key}-${idx}`}
-                          onClick={() => {
-                            onShowInPdf?.({
-                              pageNumber: verifiedPage ?? 1,
-                              quote: q.quote,
-                              matchStart: matchedCheck?.matchStart,
-                              matchEnd: matchedCheck?.matchEnd,
-                              matchType: matchedCheck?.matchType,
-                              similarityScore: matchedCheck?.similarityScore,
-                              criterionCode: code,
-                              label: qaMeta ? `${code}: ${formatQaItemLabel(qaMeta)}` : code,
-                            });
-                          }}
+                          type="button" data-testid={`btn-show-in-pdf-${key}-${idx}`}
+                          onClick={() => onShowInPdf?.({
+                            pageNumber: verifiedPage ?? 1, quote: q.quote, matchStart: matchedCheck?.matchStart, matchEnd: matchedCheck?.matchEnd,
+                            matchType: matchedCheck?.matchType, similarityScore: matchedCheck?.similarityScore, criterionCode: code,
+                            label: qaMeta ? `${code}: ${formatQaItemLabel(qaMeta)}` : code,
+                          })}
                           className="text-accent hover:underline ml-2 text-xs font-medium cursor-pointer"
                         >
                           Show in PDF
@@ -268,19 +259,11 @@ export function ReviewStage3AssessmentSection({
                 <span className="text-xs font-medium text-muted">Human Score:</span>
                 <div className="flex items-center gap-1.5">
                   {(qaMeta?.options?.length ? qaMeta.options.map((v) => String(v)) : SCORE_OPTIONS).map((score) => {
-                    const active = draftQaScores[key] === score;
+                    const active = draftQaScores[key] !== undefined && parseFloat(draftQaScores[key]!) === parseFloat(score);
                     return (
                       <button
-                        key={score}
-                        type="button"
-                        aria-label={`${key} score ${score}`}
-                        aria-pressed={active}
-                        onClick={() => onSetQaItemScore(key, score)}
-                        className={`h-7 px-2.5 rounded text-xs transition-colors border cursor-pointer ${
-                          active
-                            ? 'bg-accent text-accent-contrast border-accent font-semibold'
-                            : 'bg-surface text-primary border-default hover:bg-subtle'
-                        }`}
+                        key={score} type="button" aria-label={`${key} score ${score}`} aria-pressed={active} onClick={() => onSetQaItemScore(key, score)}
+                        className={`h-7 px-2.5 rounded text-xs transition-colors border cursor-pointer ${active ? 'bg-accent text-accent-contrast border-accent font-semibold' : 'bg-surface text-primary border-default hover:bg-subtle'}`}
                       >
                         {score}
                       </button>

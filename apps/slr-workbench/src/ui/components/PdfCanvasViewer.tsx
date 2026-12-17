@@ -41,7 +41,9 @@ export function PdfCanvasViewer({
   scrollRatio,
   onScrollRatioChange,
   hideAiForBlindMode = false,
+  showHighlights = true,
 }: PdfCanvasViewerProps): React.ReactElement {
+  const hideHighlights = hideAiForBlindMode || !showHighlights;
   const nativeAllowed = !disableNativeFallback && Boolean(pdfUrl);
   const { pdfDoc, numPages, loading, loadError } = usePdfDocLoader(pdfUrl, pdfData);
   const [currentPage, setCurrentPage] = useState<number>(initialPage && initialPage > 0 ? initialPage : 1);
@@ -72,25 +74,44 @@ export function PdfCanvasViewer({
   const { pageMatchRects: searchMatches, activePageMatchIdx: searchMatchIdx, totalDocMatches, globalMatchIdx, goNextMatch, goPrevMatch } = usePdfDocumentSearch({ pdfDoc, numPages, currentPage, renderedPage, searchQuery, setCurrentPage });
 
   const allQuotes = useMemo(() => {
-    if (hideAiForBlindMode) return [];
+    if (hideHighlights) return [];
     if (highlights.length > 0) return highlights;
     return highlight ? [highlight] : [];
-  }, [highlights, highlight, hideAiForBlindMode]);
+  }, [highlights, highlight, hideHighlights]);
 
-  const activeQuote = allQuotes[activeQuoteIdx] ?? (hideAiForBlindMode ? null : highlight);
+  const activeQuote = allQuotes[activeQuoteIdx] ?? (hideHighlights ? null : highlight);
 
   const isSyncingScrollRef = useSyncedPdfNavigation({ currentPage, setCurrentPage, controlledPage, onPageChange, scrollRatio, scrollContainerRef });
 
   useEffect(() => {
     scannedQuoteKeyRef.current = null;
     setRelocatedQuotePage(null);
-    if (!highlight || hideAiForBlindMode) return;
+    setActiveQuoteIdx(0);
+    setHighlightRects([]);
+    setHighlightUnavailable(false);
+    setSelectedText('');
+    setSearchOpen(false);
+    setSearchQuery('');
+    setCurrentPage(initialPage && initialPage > 0 ? initialPage : 1);
+  }, [pdfUrl, pdfData]);
+
+  useEffect(() => {
+    scannedQuoteKeyRef.current = null;
+    setRelocatedQuotePage(null);
+    if (!highlight || hideHighlights) return;
     const idx = allQuotes.findIndex(
       (q) => q.quote === highlight.quote && q.pageNumber === highlight.pageNumber
     );
     if (idx >= 0) setActiveQuoteIdx(idx);
     if (highlight.pageNumber > 0) setCurrentPage(highlight.pageNumber);
-  }, [highlight, allQuotes, hideAiForBlindMode]);
+    if (highlight.quote) {
+      const snippet = extractPdfSearchSnippet(highlight.quote) || highlight.quote.slice(0, 60);
+      if (snippet) {
+        setSearchQuery(snippet);
+        setSearchOpen(true);
+      }
+    }
+  }, [highlight, allQuotes, hideHighlights]);
 
   const triggerFallbackCopy = useCallback((quote?: string) => {
     setHighlightUnavailable(true);
@@ -115,7 +136,7 @@ export function PdfCanvasViewer({
 
   useEffect(() => {
     if (!renderedPage || renderedPage.pageNumber !== currentPage) return;
-    if (hideAiForBlindMode || !activeQuote) {
+    if (hideHighlights || !activeQuote) {
       setHighlightRects([]);
       setHighlightUnavailable(false);
       setSelectedText('');
@@ -169,7 +190,7 @@ export function PdfCanvasViewer({
 
     triggerFallbackCopy(activeQuote.quote);
     return undefined;
-  }, [renderedPage, currentPage, activeQuote, hideAiForBlindMode, relocatedQuotePage, pdfDoc, numPages, triggerFallbackCopy]);
+  }, [renderedPage, currentPage, activeQuote, hideHighlights, relocatedQuotePage, pdfDoc, numPages, triggerFallbackCopy]);
 
   const handleToggleMode = (next: 'interactive' | 'native') => {
     if (!nativeAllowed && next === 'native') return;
@@ -209,46 +230,30 @@ export function PdfCanvasViewer({
     <div
       tabIndex={0}
       onKeyDown={(e) => {
-        if ((e.ctrlKey || e.metaKey) && (e.key === 'f' || e.key === 'F')) {
-          e.preventDefault();
-          e.stopPropagation();
-          setSearchOpen(true);
-        }
+        if ((e.ctrlKey || e.metaKey) && (e.key === 'f' || e.key === 'F')) { e.preventDefault(); e.stopPropagation(); setSearchOpen(true); }
       }}
       className="flex flex-col h-full rounded border border-default bg-surface overflow-hidden focus:outline-none"
       data-testid="pdf-canvas-viewer-container"
     >
       <PdfViewerToolbar
-        currentPage={currentPage}
-        numPages={numPages}
-        scale={scale}
-        onPageChange={setCurrentPage}
-        onScaleChange={setScale}
-        onToggleNative={() => handleToggleMode('native')}
-        hideNativeToggle={!nativeAllowed}
-        totalQuotes={allQuotes.length}
-        currentQuoteIndex={activeQuoteIdx}
+        currentPage={currentPage} numPages={numPages} scale={scale}
+        onPageChange={setCurrentPage} onScaleChange={setScale} onToggleNative={() => handleToggleMode('native')}
+        hideNativeToggle={!nativeAllowed} totalQuotes={allQuotes.length} currentQuoteIndex={activeQuoteIdx}
         activeCriterionCode={activeQuote?.criterionCode ?? activeQuote?.label ?? null}
         onPrevQuote={() => {
-          const nextIdx = (activeQuoteIdx - 1 + allQuotes.length) % allQuotes.length;
-          scannedQuoteKeyRef.current = null;
-          setRelocatedQuotePage(null);
-          setActiveQuoteIdx(nextIdx);
-          if (allQuotes[nextIdx]?.pageNumber) setCurrentPage(allQuotes[nextIdx].pageNumber);
+          const idx = (activeQuoteIdx - 1 + allQuotes.length) % allQuotes.length;
+          scannedQuoteKeyRef.current = null; setRelocatedQuotePage(null); setActiveQuoteIdx(idx);
+          if (allQuotes[idx]?.pageNumber) setCurrentPage(allQuotes[idx].pageNumber);
         }}
         onNextQuote={() => {
-          const nextIdx = (activeQuoteIdx + 1) % allQuotes.length;
-          scannedQuoteKeyRef.current = null;
-          setRelocatedQuotePage(null);
-          setActiveQuoteIdx(nextIdx);
-          if (allQuotes[nextIdx]?.pageNumber) setCurrentPage(allQuotes[nextIdx].pageNumber);
+          const idx = (activeQuoteIdx + 1) % allQuotes.length;
+          scannedQuoteKeyRef.current = null; setRelocatedQuotePage(null); setActiveQuoteIdx(idx);
+          if (allQuotes[idx]?.pageNumber) setCurrentPage(allQuotes[idx].pageNumber);
         }}
-        searchOpen={searchOpen}
-        searchQuery={searchQuery}
-        searchMatchIndex={globalMatchIdx}
+        searchOpen={searchOpen} searchQuery={searchQuery} searchMatchIndex={globalMatchIdx}
         totalSearchMatches={totalDocMatches} onToggleSearch={setSearchOpen} onSearchQueryChange={setSearchQuery} onPrevMatch={goPrevMatch} onNextMatch={goNextMatch}
       />
-      <PdfHighlightBanners hideAiForBlindMode={hideAiForBlindMode} activeQuote={activeQuote} highlightRects={highlightRects} highlightUnavailable={highlightUnavailable} highlightStyle={highlightStyle} selectedText={selectedText} />
+      <PdfHighlightBanners hideAiForBlindMode={hideHighlights} activeQuote={activeQuote} highlightRects={highlightRects} highlightUnavailable={highlightUnavailable} highlightStyle={highlightStyle} selectedText={selectedText} />
 
       <div
         ref={scrollContainerRef}
@@ -273,7 +278,7 @@ export function PdfCanvasViewer({
               searchMatches={searchMatches}
               searchMatchIdx={searchMatchIdx}
               highlightRects={highlightRects}
-              hideAiForBlindMode={hideAiForBlindMode}
+              hideAiForBlindMode={hideHighlights}
               highlightStyle={highlightStyle}
             />
             <div ref={textLayerRef} className="textLayer select-text" data-testid="pdf-text-layer" />

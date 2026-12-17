@@ -19,15 +19,25 @@ export interface DecodedCursor {
   readonly sort: ReviewQueueSort;
   readonly v1: number | string;
   readonly id: string;
+  readonly dir?: 'next' | 'prev';
 }
 
-export function encodeCursor(sort: ReviewQueueSort, row: Record<string, unknown>): string {
+export function encodeCursor(
+  sort: ReviewQueueSort,
+  row: Record<string, unknown>,
+  dir?: 'next' | 'prev'
+): string {
   const v1 = sort === 'TITLE'
     ? String(row.title_norm ?? '')
     : sort === 'NEWEST_RESULT'
       ? String(row.result_sort_time ?? '')
       : Number(row.effective_needs_human ?? 0);
-  const data: DecodedCursor = { sort, v1, id: String(row.record_id) };
+  const data: DecodedCursor = {
+    sort,
+    v1,
+    id: String(row.record_id),
+    ...(dir === 'prev' ? { dir: 'prev' } : {}),
+  };
   return Buffer.from(JSON.stringify(data), 'utf8').toString('base64url');
 }
 

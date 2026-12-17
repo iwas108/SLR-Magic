@@ -167,8 +167,15 @@ export function submitHumanStage1Decision(
     createdAt: nowIso,
   };
 
+  const activePvId = selectActiveProtocolVersion(deps.protocols.listByProject(projectId), input.protocolVersionId)?.id ?? '';
+  const stageSourcePvId = activePvId ? resolveStageSourceVersion(deps.protocols, projectId, activePvId, stage).sourceVersionId : '';
+  const stageResults = stageSourcePvId
+    ? deps.screening.listStageResults(projectId, stage, stageSourcePvId).filter((r) => r.recordId === record.id)
+    : [];
+  const latestStageResult = stageResults[stageResults.length - 1] ?? null;
+
   deps.screening.insertHumanDecision(projectId, humanDecision);
-  mirrorHumanScreeningToHitl(deps, projectId, humanDecision, input.protocolVersionId);
+  mirrorHumanScreeningToHitl(deps, projectId, humanDecision, input.protocolVersionId, latestStageResult);
   deps.auditEvents.insertProjectScoped(projectId, {
     id: nextId(deps),
     eventType: 'HUMAN_SCREENING_DECISION_RECORDED',
@@ -181,10 +188,6 @@ export function submitHumanStage1Decision(
     createdAt: nowIso,
   });
 
-  const activePvId = selectActiveProtocolVersion(deps.protocols.listByProject(projectId))?.id ?? '';
-  const stageResults = deps.screening
-    .listStageResults(projectId, stage, activePvId)
-    .filter((r) => r.recordId === record.id);
   const humanDecisions = deps.screening
     .listHumanDecisions(projectId, stage)
     .filter((h) => h.recordId === record.id);
@@ -258,7 +261,7 @@ export function submitHumanStage3Decision(
   };
 
   deps.screening.insertHumanDecision(projectId, humanDecision);
-  mirrorHumanScreeningToHitl(deps, projectId, humanDecision, targetPvId);
+  mirrorHumanScreeningToHitl(deps, projectId, humanDecision, targetPvId, stageResult ?? null);
   deps.auditEvents.insertProjectScoped(projectId, {
     id: nextId(deps), eventType: 'HUMAN_QA_DECISION_RECORDED', entityType: 'record', entityId: record.id,
     payloadJson: JSON.stringify({ decisionId: humanDecision.id, stage: 'STAGE_3', mode: humanDecision.mode, qaTotal: humanDecision.qaTotal, qaBand: humanDecision.qaBand, blind: isBlind }),

@@ -25,9 +25,12 @@ export function formatProtocolVersionCell(semver: unknown, versionId: unknown): 
   return String(versionId ?? '');
 }
 
-export function getStage3DecisionsCsvHeaders(): readonly string[] {
+export function getStage3DecisionsCsvHeaders(
+  qaItemKeys?: readonly string[]
+): readonly string[] {
+  const effectiveKeys = qaItemKeys && qaItemKeys.length > 0 ? qaItemKeys : STAGE3_ITEM_KEYS;
   const qaHeaders: string[] = [];
-  for (const key of STAGE3_ITEM_KEYS) {
+  for (const key of effectiveKeys) {
     const prefix = key.toLowerCase();
     qaHeaders.push(
       `${prefix}_model_score`,
@@ -150,7 +153,10 @@ export function parseStage3Item(
   };
 }
 
-export function formatStage3DecisionRow(r: Record<string, unknown>): string {
+export function formatStage3DecisionRow(
+  r: Record<string, unknown>,
+  qaItemKeys?: readonly string[]
+): string {
   const isModelNotAssessed = r.model_outcome_status === 'NOT_ASSESSED';
   const isEffectiveNotAssessed = r.effective_outcome_status === 'NOT_ASSESSED';
   const payload = !isModelNotAssessed && r.payload_json
@@ -173,8 +179,9 @@ export function formatStage3DecisionRow(r: Record<string, unknown>): string {
     ? (JSON.parse(String(r.human_qa_scores_json)) as Record<string, unknown>)
     : null;
 
+  const effectiveKeys = qaItemKeys && qaItemKeys.length > 0 ? qaItemKeys : STAGE3_ITEM_KEYS;
   const qaItemCells: unknown[] = [];
-  for (const key of STAGE3_ITEM_KEYS) {
+  for (const key of effectiveKeys) {
     const parsed = parseStage3Item(items, humanQaScores, quoteChecks, key);
     qaItemCells.push(
       parsed.modelScore,

@@ -6,6 +6,7 @@ import type { CanonicalRecord } from '@/domain/identification/types';
 import { Badge } from '@/ui/components/Badge';
 import { Button } from '@/ui/components/Button';
 import type { StudyGroupingDetailDto } from '@/domain/identification/study-grouping';
+import { useWorkbenchMode } from '@/ui/lib/workbench-mode';
 import { StudyGroupingLinkDialog } from './StudyGroupingLinkDialog';
 
 export interface StudyGroupingSectionProps {
@@ -21,6 +22,7 @@ export function StudyGroupingSection({
   isHumanIncluded,
   onUpdated,
 }: StudyGroupingSectionProps): React.ReactElement | null {
+  const { isReadOnly } = useWorkbenchMode();
   const [detail, setDetail] = React.useState<StudyGroupingDetailDto | null>(null);
   const [loading, setLoading] = React.useState<boolean>(false);
   const [dialogOpen, setDialogOpen] = React.useState<boolean>(false);
@@ -52,6 +54,7 @@ export function StudyGroupingSection({
   }, [loadDetail]);
 
   if (!isHumanIncluded) return null;
+  if (isReadOnly && detail && !detail.isCompanion && detail.companionRecords.length === 0) return null;
 
   const handleUnlink = async () => {
     setBusy(true);
@@ -133,16 +136,18 @@ export function StudyGroupingSection({
                 Excluded from Stage 3 quality appraisal and Stage 4 coding scope.
               </div>
             </div>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={busy}
-              onClick={handleUnlink}
-              className="shrink-0 text-xs gap-1"
-            >
-              <Unlink className="w-3 h-3" />
-              <span>Unlink</span>
-            </Button>
+            {!isReadOnly && (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={busy}
+                onClick={handleUnlink}
+                className="shrink-0 text-xs gap-1"
+              >
+                <Unlink className="w-3 h-3" />
+                <span>Unlink</span>
+              </Button>
+            )}
           </div>
           {detail.hasPreExistingStage3Or4Results && (
             <div className="flex items-center gap-1.5 p-2 rounded bg-status-review-bg border border-status-review-border text-status-review-fg text-xs font-medium">
@@ -166,18 +171,20 @@ export function StudyGroupingSection({
               </div>
             ))}
           </div>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setDialogOpen(true)}
-            className="self-start text-xs mt-1"
-          >
-            + Link another companion
-          </Button>
+          {!isReadOnly && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setDialogOpen(true)}
+              className="self-start text-xs mt-1"
+            >
+              + Link another companion
+            </Button>
+          )}
         </div>
       )}
 
-      {detail && !detail.isCompanion && detail.companionRecords.length === 0 && (
+      {!isReadOnly && detail && !detail.isCompanion && detail.companionRecords.length === 0 && (
         <div className="flex items-center justify-between gap-2">
           <span className="text-muted">
             Included study (standalone). Group with extended/companion publications if applicable.
@@ -198,15 +205,17 @@ export function StudyGroupingSection({
         <div className="text-destructive text-xs">{errorMsg}</div>
       )}
 
-      <StudyGroupingLinkDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        record={record}
-        detail={detail}
-        busy={busy}
-        errorMsg={errorMsg}
-        onConfirmLink={handleConfirmLink}
-      />
+      {!isReadOnly && (
+        <StudyGroupingLinkDialog
+          open={dialogOpen}
+          onOpenChange={setDialogOpen}
+          record={record}
+          detail={detail}
+          busy={busy}
+          errorMsg={errorMsg}
+          onConfirmLink={handleConfirmLink}
+        />
+      )}
     </div>
   );
 }

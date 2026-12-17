@@ -6,6 +6,7 @@ import type { ScreeningStageUi } from '@/ui/types';
 
 export interface ReviewShortcutParams {
   readonly stage: ScreeningStageUi;
+  readonly stageCodes?: readonly ExclusionCode[];
   readonly onSaveDecision: () => void;
   readonly onMoveSelection: (delta: number) => void;
   readonly onSetDecision: (dec: ScreeningDecision) => void;
@@ -52,6 +53,7 @@ export function handleReviewShortcutKeyDown(
 ): void {
   const {
     stage,
+    stageCodes,
     onSaveDecision,
     onMoveSelection,
     onSetDecision,
@@ -98,15 +100,23 @@ export function handleReviewShortcutKeyDown(
   } else if (e.key === 'f' || e.key === 'F') {
     e.preventDefault();
     onToggleFlag();
-  } else if (['1', '2', '3'].includes(e.key) && stage === 'STAGE_1') {
-    e.preventDefault();
-    onToggleCode(`EC-${e.key}` as ExclusionCode);
-  } else if (['4', '5', '6', '7', '8', '9'].includes(e.key) && stage === 'STAGE_2') {
-    e.preventDefault();
-    onToggleCode(`EC-${e.key}` as ExclusionCode);
-  } else if (['1', '2', '3'].includes(e.key) && stage === 'STAGE_2') {
-    e.preventDefault();
-    onToggleCode(`EC-${Number(e.key) + 3}` as ExclusionCode);
+  } else if (/^[1-9]$/.test(e.key) && stage !== 'STAGE_3') {
+    if (stageCodes && stageCodes.length > 0) {
+      const targetCode = stageCodes[Number(e.key) - 1];
+      if (targetCode) {
+        e.preventDefault();
+        onToggleCode(targetCode);
+      }
+    } else if (['1', '2', '3'].includes(e.key) && stage === 'STAGE_1') {
+      e.preventDefault();
+      onToggleCode(`EC-${e.key}` as ExclusionCode);
+    } else if (['4', '5', '6', '7', '8', '9'].includes(e.key) && stage === 'STAGE_2') {
+      e.preventDefault();
+      onToggleCode(`EC-${e.key}` as ExclusionCode);
+    } else if (['1', '2', '3'].includes(e.key) && stage === 'STAGE_2') {
+      e.preventDefault();
+      onToggleCode(`EC-${Number(e.key) + 3}` as ExclusionCode);
+    }
   } else if (e.key === 'h' || e.key === 'H') {
     e.preventDefault();
     onToggleHighlights?.();
@@ -119,6 +129,7 @@ export function handleReviewShortcutKeyDown(
 export function useReviewKeyboardShortcuts(params: ReviewShortcutParams) {
   const {
     stage,
+    stageCodes,
     onSaveDecision,
     onMoveSelection,
     onSetDecision,
@@ -133,6 +144,7 @@ export function useReviewKeyboardShortcuts(params: ReviewShortcutParams) {
     const onKeyDown = (e: KeyboardEvent): void => {
       handleReviewShortcutKeyDown(e, {
         stage,
+        stageCodes,
         onSaveDecision,
         onMoveSelection,
         onSetDecision,
@@ -155,6 +167,7 @@ export function useReviewKeyboardShortcuts(params: ReviewShortcutParams) {
     onToggleHelp,
     onToggleHighlights,
     stage,
+    stageCodes,
   ]);
 }
 

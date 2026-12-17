@@ -21,6 +21,7 @@ export interface PdfCanvasViewerProps {
   readonly onReplacePdf?: () => void;
   readonly onFallbackToNative?: () => void;
   readonly hideAiForBlindMode?: boolean;
+  readonly showHighlights?: boolean;
   readonly onPageChange?: (page: number) => void;
   readonly controlledPage?: number | null;
   readonly scrollRatio?: number | null;

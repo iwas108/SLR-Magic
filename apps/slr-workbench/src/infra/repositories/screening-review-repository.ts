@@ -3,6 +3,7 @@ import type { ReviewQueueCountsDto, ReviewQueueFilter, ReviewQueuePageResult, Re
 import {
   buildBaseRecordStatusCte,
   buildFilterCondition,
+  buildReverseSortOrderBy,
   buildSearchCondition,
   buildSortOrderBy,
   getBaseCteBindings,
@@ -180,29 +181,54 @@ export class ScreeningReviewRepository {
       if (rows.length === 0 && !targetRecordFound) {
         if (decoded && decoded.sort === options.sort) {
           const op = options.sort === 'TITLE' ? '>' : '<';
+          const invOp = options.sort === 'TITLE' ? '<' : '>';
           const col =
             options.sort === 'TITLE'
               ? 'title_norm'
               : options.sort === 'NEWEST_RESULT'
                 ? 'result_sort_time'
                 : 'effective_needs_human';
-          const cursorWhere = `(${col} ${op} ? OR (${col} = ? AND record_id > ?))`;
-          const pWhere =
-            whereClauses.length > 0
-              ? `WHERE ${whereClauses.join(' AND ')} AND ${cursorWhere}`
-              : `WHERE ${cursorWhere}`;
-          const querySql = `${ctePrefix}SELECT * FROM ${tableRef} ${pWhere} ORDER BY ${sortOrder} LIMIT ?`;
-          rows = this.sqlite
-            .prepare(querySql)
-            .all(...cteArgs, ...filterParams, decoded.v1, decoded.v1, decoded.id, options.limit) as Record<string, unknown>[];
-
-          const invOp = options.sort === 'TITLE' ? '<' : '>';
-          const countBeforeSql = `${ctePrefix}SELECT COUNT(*) AS c FROM ${tableRef} ${whereStr ? `${whereStr} AND ` : 'WHERE '} (${col} ${invOp} ? OR (${col} = ? AND record_id <= ?))`;
-          positionOffset = (
-            this.sqlite
-              .prepare(countBeforeSql)
-              .get(...cteArgs, ...filterParams, decoded.v1, decoded.v1, decoded.id) as { c: number }
-          ).c;
+          if (decoded.dir === 'prev') {
+            const revWhere = `(${col} ${invOp} ? OR (${col} = ? AND record_id < ?))`;
+            const pWhere = whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')} AND ${revWhere}` : `WHERE ${revWhere}`;
+            const revRows = (
+              this.sqlite
+                .prepare(`${ctePrefix}SELECT * FROM ${tableRef} ${pWhere} ORDER BY ${buildReverseSortOrderBy(options.sort)} LIMIT ?`)
+                .all(...cteArgs, ...filterParams, decoded.v1, decoded.v1, decoded.id, options.limit) as Record<string, unknown>[]
+            ).reverse();
+            if (revRows.length < options.limit) {
+              rows = this.sqlite
+                .prepare(`${ctePrefix}SELECT * FROM ${tableRef} ${whereStr} ORDER BY ${sortOrder} LIMIT ?`)
+                .all(...cteArgs, ...filterParams, options.limit) as Record<string, unknown>[];
+              positionOffset = 0;
+            } else {
+              rows = revRows;
+              const firstRow = rows[0]!;
+              const firstV1 = options.sort === 'TITLE'
+                ? String(firstRow.title_norm ?? '')
+                : options.sort === 'NEWEST_RESULT'
+                  ? String(firstRow.result_sort_time ?? '')
+                  : Number(firstRow.effective_needs_human ?? 0);
+              const countBeforeSql = `${ctePrefix}SELECT COUNT(*) AS c FROM ${tableRef} ${whereStr ? `${whereStr} AND ` : 'WHERE '} (${col} ${invOp} ? OR (${col} = ? AND record_id < ?))`;
+              positionOffset = (
+                this.sqlite
+                  .prepare(countBeforeSql)
+                  .get(...cteArgs, ...filterParams, firstV1, firstV1, String(firstRow.record_id)) as { c: number }
+              ).c;
+            }
+          } else {
+            const cursorWhere = `(${col} ${op} ? OR (${col} = ? AND record_id > ?))`;
+            const pWhere = whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')} AND ${cursorWhere}` : `WHERE ${cursorWhere}`;
+            rows = this.sqlite
+              .prepare(`${ctePrefix}SELECT * FROM ${tableRef} ${pWhere} ORDER BY ${sortOrder} LIMIT ?`)
+              .all(...cteArgs, ...filterParams, decoded.v1, decoded.v1, decoded.id, options.limit) as Record<string, unknown>[];
+            const countBeforeSql = `${ctePrefix}SELECT COUNT(*) AS c FROM ${tableRef} ${whereStr ? `${whereStr} AND ` : 'WHERE '} (${col} ${invOp} ? OR (${col} = ? AND record_id <= ?))`;
+            positionOffset = (
+              this.sqlite
+                .prepare(countBeforeSql)
+                .get(...cteArgs, ...filterParams, decoded.v1, decoded.v1, decoded.id) as { c: number }
+            ).c;
+          }
         } else {
           const querySql = `${ctePrefix}SELECT * FROM ${tableRef} ${whereStr} ORDER BY ${sortOrder} LIMIT ?`;
           rows = this.sqlite
@@ -214,8 +240,13 @@ export class ScreeningReviewRepository {
 
       const items = rows.map((r) => mapSlimItem(r, options.stage));
       const nextCursor =
-        rows.length === options.limit ? encodeCursor(options.sort, rows[rows.length - 1]!) : null;
-      const prevCursor = positionOffset > 0 ? 'prev' : null;
+        rows.length > 0 && positionOffset + rows.length < totalFiltered
+          ? encodeCursor(options.sort, rows[rows.length - 1]!, 'next')
+          : null;
+      const prevCursor =
+        positionOffset > 0 && rows.length > 0
+          ? encodeCursor(options.sort, rows[0]!, 'prev')
+          : null;
 
       return {
         items,

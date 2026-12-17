@@ -37,13 +37,16 @@ export function getCriterionKeysForStage(
 }
 
 export function getStageDecisionsCsvHeaders(
-  stage: 'STAGE_1' | 'STAGE_2' | 'STAGE_3' = 'STAGE_1'
+  stage: 'STAGE_1' | 'STAGE_2' | 'STAGE_3' = 'STAGE_1',
+  criterionKeys?: readonly string[]
 ): readonly string[] {
   if (stage === 'STAGE_3') {
-    return getStage3DecisionsCsvHeaders();
+    return getStage3DecisionsCsvHeaders(criterionKeys);
   }
 
-  const critKeys = getCriterionKeysForStage(stage) as readonly (Stage1CriterionKey | Stage2CriterionKey)[];
+  const critKeys = criterionKeys && criterionKeys.length > 0
+    ? criterionKeys
+    : (getCriterionKeysForStage(stage) as readonly (Stage1CriterionKey | Stage2CriterionKey)[]);
   const critHeaders: string[] = [];
   for (const key of critKeys) {
     const prefix = key.toLowerCase();
@@ -150,10 +153,11 @@ function formatJsonArrayCell(raw: unknown): string {
 
 export function formatStageDecisionRow(
   r: Record<string, unknown>,
-  stage: 'STAGE_1' | 'STAGE_2' | 'STAGE_3' = 'STAGE_1'
+  stage: 'STAGE_1' | 'STAGE_2' | 'STAGE_3' = 'STAGE_1',
+  criterionKeys?: readonly string[]
 ): string {
   if (stage === 'STAGE_3') {
-    return formatStage3DecisionRow(r);
+    return formatStage3DecisionRow(r, criterionKeys);
   }
 
   const isModelNotAssessed = r.model_outcome_status === 'NOT_ASSESSED';
@@ -166,7 +170,9 @@ export function formatStageDecisionRow(
     ? (JSON.parse(String(r.quote_checks_json)) as QuoteCheckParsed[])
     : [];
 
-  const critKeys = getCriterionKeysForStage(stage) as readonly (Stage1CriterionKey | Stage2CriterionKey)[];
+  const critKeys = criterionKeys && criterionKeys.length > 0
+    ? criterionKeys
+    : (getCriterionKeysForStage(stage) as readonly (Stage1CriterionKey | Stage2CriterionKey)[]);
   const criterionCells: unknown[] = [];
   for (const key of critKeys) {
     const parsed = parseCriterion(criteria, quoteChecks, key);

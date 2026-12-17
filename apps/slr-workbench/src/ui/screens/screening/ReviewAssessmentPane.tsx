@@ -12,7 +12,7 @@ import type {
 import { Badge } from '@/ui/components/Badge';
 import { Button } from '@/ui/components/Button';
 import { Input } from '@/ui/components/Input';
-import { getProtocolCriteria } from '@/ui/lib/protocol-criteria';
+import { getProtocolCriteria, getStageCriteria, parseQaItemsFromPrompt } from '@/ui/lib/protocol-criteria';
 import { formatEnumLabel } from '@/ui/lib/enum-labels';
 import { useWorkbenchMode } from '@/ui/lib/workbench-mode';
 import type {
@@ -48,19 +48,20 @@ export interface ReviewAssessmentPaneProps {
   readonly onChangeRationale: (rationale: string) => void;
   readonly onSaveDecision: () => Promise<void>;
   readonly onShowInPdf?: (highlight: PdfHighlightSpan) => void;
+  readonly onJumpToPage?: (pageNum: number) => void;
+  readonly onPrefillQaFromAi?: () => void;
+  readonly onPinEdgeCase?: () => void;
+  readonly onAddToGroundTruth?: () => void;
+  readonly onStudyGroupingUpdated?: () => void;
 }
 const STAGE1_CODES: readonly ExclusionCode[] = ['EC-1', 'EC-2', 'EC-3'];
 const STAGE2_CODES: readonly ExclusionCode[] = ['EC-1', 'EC-4', 'EC-5', 'EC-6', 'EC-7', 'EC-8', 'EC-9'];
 
 function isStage2Payload(payload: unknown): payload is Stage2Payload {
-  return Boolean(
-    payload &&
-      typeof payload === 'object' &&
-      'criteria' in payload &&
-      payload.criteria &&
-      typeof payload.criteria === 'object' &&
-      'EC4' in payload.criteria
-  );
+  if (!payload || typeof payload !== 'object' || !('criteria' in payload)) return false;
+  const crit = (payload as { criteria?: unknown }).criteria;
+  if (!crit || typeof crit !== 'object') return false;
+  return Object.values(crit).some((v) => v && typeof v === 'object' && Array.isArray((v as { quotes?: unknown }).quotes));
 }
 
 export function ReviewAssessmentPane({
@@ -80,28 +81,29 @@ export function ReviewAssessmentPane({
   onChangeRationale,
   onSaveDecision,
   onShowInPdf,
+  onJumpToPage,
+  onPrefillQaFromAi,
+  onPinEdgeCase,
+  onAddToGroundTruth,
+  onStudyGroupingUpdated,
 }: ReviewAssessmentPaneProps): React.ReactElement {
   const { isReadOnly } = useWorkbenchMode();
   const { status } = currentItem;
   const stageResult = status.latestStageResult;
   const humanDecision = status.latestHumanDecision;
 
-  const protocolCriteria = React.useMemo(
-    () => getProtocolCriteria(activeProtocol),
-    [activeProtocol]
-  );
-
-  const stageCodes = stage === 'STAGE_2' ? STAGE2_CODES : STAGE1_CODES;
-
-  const stage2Payload =
-    stageResult && isStage2Payload(stageResult.payload)
-      ? stageResult.payload
-      : null;
-
-  const allQaScored = React.useMemo(
-    () => STAGE3_ITEM_KEYS.every((k) => Boolean(draftQaScores[k])),
-    [draftQaScores]
-  );
+  const protocolCriteria = React.useMemo(() => getProtocolCriteria(activeProtocol), [activeProtocol]);
+  const stageCodes = React.useMemo<readonly ExclusionCode[]>(() => {
+    const dyn = getStageCriteria(protocolCriteria, stage).map((c) => c.code as ExclusionCode);
+    if (dyn.length > 0) return dyn;
+    return stage === 'STAGE_2' ? STAGE2_CODES : STAGE1_CODES;
+  }, [protocolCriteria, stage]);
+  const stage3Keys = React.useMemo<readonly Stage3ItemKey[]>(() => {
+    const dyn = parseQaItemsFromPrompt(activeProtocol?.prompts.stage3.systemPrompt).map((q) => q.key);
+    return dyn.length > 0 ? dyn : STAGE3_ITEM_KEYS;
+  }, [activeProtocol?.prompts.stage3.systemPrompt]);
+  const stage2Payload = stageResult && isStage2Payload(stageResult.payload) ? stageResult.payload : null;
+  const allQaScored = React.useMemo(() => stage3Keys.every((k) => Boolean(draftQaScores[k])), [draftQaScores, stage3Keys]);
 
   const isScoreModified = React.useMemo(() => {
     if (stage !== 'STAGE_3') return false;
@@ -146,6 +148,16 @@ export function ReviewAssessmentPane({
           )}
           {!hideAiForBlindMode && status.needsHuman && (
             <Badge variant="review" className="text-xs">Needs review</Badge>
+          )}
+          {!isReadOnly && onPinEdgeCase && (
+            <button type="button" onClick={onPinEdgeCase} className="px-2 py-0.5 rounded border border-default bg-surface hover:bg-subtle text-xs text-primary cursor-pointer" title="Pin record to Edge Cases">
+              Pin Edge Case
+            </button>
+          )}
+          {!isReadOnly && onAddToGroundTruth && (
+            <button type="button" onClick={onAddToGroundTruth} className="px-2 py-0.5 rounded border border-default bg-surface hover:bg-subtle text-xs text-primary cursor-pointer" title="Add to Ground Truth">
+              Add to GT
+            </button>
           )}
         </div>
       </div>
@@ -192,37 +204,29 @@ export function ReviewAssessmentPane({
 
         {stage === 'STAGE_3' && (
           <ReviewStage3AssessmentSection
-            stageResult={stageResult}
-            hideAiForBlindMode={hideAiForBlindMode}
-            activeProtocol={activeProtocol}
-            draftQaScores={draftQaScores}
-            onSetQaItemScore={onSetQaItemScore}
-            onShowInPdf={onShowInPdf}
+            stageResult={stageResult} hideAiForBlindMode={hideAiForBlindMode}
+            activeProtocol={activeProtocol} draftQaScores={draftQaScores}
+            onSetQaItemScore={onSetQaItemScore} onShowInPdf={onShowInPdf}
+            onJumpToPage={onJumpToPage} onPrefillFromAi={onPrefillQaFromAi}
           />
         )}
 
         {stage === 'STAGE_1' && (
           <ReviewStage1CriteriaSection
-            stageResult={stageResult}
-            activeProtocol={activeProtocol}
-            hideAiForBlindMode={hideAiForBlindMode}
+            stageResult={stageResult} activeProtocol={activeProtocol} hideAiForBlindMode={hideAiForBlindMode}
           />
         )}
 
         {stage === 'STAGE_2' && (
           <>
             <ReviewStage2CriteriaSection
-              stageResult={stageResult}
-              payload={stage2Payload}
-              activeProtocol={activeProtocol}
-              hideAiForBlindMode={hideAiForBlindMode}
-              onShowInPdf={onShowInPdf}
+              stageResult={stageResult} payload={stage2Payload} activeProtocol={activeProtocol}
+              hideAiForBlindMode={hideAiForBlindMode} onShowInPdf={onShowInPdf} onJumpToPage={onJumpToPage}
             />
             {(humanDecision?.decision === 'INCLUDE' || Boolean(currentItem.record.primaryStudyRecordId)) && (
               <StudyGroupingSection
-                projectId={currentItem.record.projectId}
-                record={currentItem.record}
-                isHumanIncluded={true}
+                projectId={currentItem.record.projectId} record={currentItem.record}
+                isHumanIncluded={true} onUpdated={onStudyGroupingUpdated}
               />
             )}
           </>
@@ -268,7 +272,7 @@ export function ReviewAssessmentPane({
               aria-label="Reviewer rationale / notes"
             />
             {isScoreModified && draftRationale.trim().length === 0 && (
-              <span className="text-[10px] text-status-exclude-fg">
+              <span className="text-xs text-status-exclude-fg">
                 Rationale is required when modifying quality appraisal scores.
               </span>
             )}

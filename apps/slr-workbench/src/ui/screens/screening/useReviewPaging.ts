@@ -46,7 +46,8 @@ export function useReviewPaging(params: {
       nextCursor?: string | null,
       nextSub?: string | null,
       nextSort?: string,
-      targetRecordId?: string | null
+      targetRecordId?: string | null,
+      selectLast?: boolean
     ) => {
       const reqSeq = ++loadSeqRef.current;
       const sp = new URLSearchParams({ stage: nextStage, filter: nextFilter });
@@ -89,6 +90,8 @@ export function useReviewPaging(params: {
           const foundIdx = loadedItems.findIndex((it) => it.record.id === targetRecordId);
           if (foundIdx >= 0) onRecordSelected?.(foundIdx);
           else onRecordMissing?.(targetRecordId);
+        } else if (selectLast && loadedItems.length > 0) {
+          onRecordSelected?.(loadedItems.length - 1);
         }
       }
     },
@@ -106,6 +109,8 @@ export function useReviewPaging(params: {
   const handleStageChange = async (pId: string, next: ScreeningStageUi, targetRecordId?: string | null): Promise<void> => {
     stageRef.current = next;
     setStage(next);
+    const nextFilter: ReviewQueueFilterUi = next !== 'STAGE_3' && filter === 'PILOT_SAMPLE' ? 'ALL_SCREENED' : filter;
+    if (nextFilter !== filter) setFilter(nextFilter);
     setSubFilter(null);
     setCursor(null);
     setAutoSwitchedNotice(null);
@@ -118,7 +123,7 @@ export function useReviewPaging(params: {
       setProtocolVersionId(targetPvId);
       setActiveProtocol(protocols.find((p) => p.id === targetPvId) ?? null);
     }
-    await loadData(pId, next, filter, query, targetPvId, null, null, sort, targetRecordId);
+    await loadData(pId, next, nextFilter, query, targetPvId, null, null, sort, targetRecordId);
   };
 
   const handleFilterChange = async (pId: string, next: ReviewQueueFilterUi, targetRecordId?: string | null): Promise<void> => {
@@ -157,13 +162,13 @@ export function useReviewPaging(params: {
     await loadData(pId, stage, filter, query, protocolVersionId, nextCur, subFilter, sort);
   };
 
-  const handlePrevPage = async (pId: string): Promise<void> => {
+  const handlePrevPage = async (pId: string, selectLast = false): Promise<void> => {
     const prevCur = workbench?.page?.prevCursor;
     if (!prevCur) return;
     setCursor(prevCur);
     onSelectionReset();
     clearUrlRecord();
-    await loadData(pId, stage, filter, query, protocolVersionId, prevCur, subFilter, sort);
+    await loadData(pId, stage, filter, query, protocolVersionId, prevCur, subFilter, sort, null, selectLast);
   };
 
   const handleSearchSubmit = async (pId: string, e: React.FormEvent): Promise<void> => {

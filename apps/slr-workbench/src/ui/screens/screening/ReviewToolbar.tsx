@@ -23,6 +23,10 @@ export interface ReviewToolbarProps {
   readonly onToggleHighlights: (checked: boolean) => void;
   readonly blindMode: boolean;
   readonly onToggleBlindMode: (checked: boolean) => void;
+  readonly autoAdvance?: boolean;
+  readonly onToggleAutoAdvance?: (checked: boolean) => void;
+  readonly sessionReviewedCount?: number;
+  readonly sessionPacePerHour?: number | null;
   readonly onToggleShortcutHelp: () => void;
 }
 
@@ -38,6 +42,10 @@ export function ReviewToolbar({
   onToggleHighlights,
   blindMode,
   onToggleBlindMode,
+  autoAdvance = false,
+  onToggleAutoAdvance,
+  sessionReviewedCount = 0,
+  sessionPacePerHour = null,
   onToggleShortcutHelp,
 }: ReviewToolbarProps): React.ReactElement {
   const protocolList = protocols.length > 0 ? protocols : (availableProtocols ?? []);
@@ -106,6 +114,23 @@ export function ReviewToolbar({
           />
           <span>Blind Mode</span>
         </label>
+        {onToggleAutoAdvance && (
+          <label className="inline-flex items-center gap-1.5 text-xs font-medium cursor-pointer select-none px-2 py-1 rounded border border-default bg-surface hover:bg-subtle transition-colors">
+            <input
+              type="checkbox"
+              aria-label="Auto-advance"
+              checked={autoAdvance}
+              onChange={(e) => onToggleAutoAdvance(e.target.checked)}
+              className="h-3.5 w-3.5 rounded border-default text-accent focus:ring-accent"
+            />
+            <span>Auto-advance</span>
+          </label>
+        )}
+        {sessionReviewedCount > 0 && (
+          <span className="text-xs font-mono text-muted px-2 py-1 rounded border border-default bg-surface">
+            Reviewed: {sessionReviewedCount}{sessionPacePerHour !== null ? ` (~${sessionPacePerHour}/hr)` : ''}
+          </span>
+        )}
         <button
           type="button"
           onClick={onToggleShortcutHelp}

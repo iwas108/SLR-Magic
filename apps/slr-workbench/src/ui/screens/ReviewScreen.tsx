@@ -40,6 +40,21 @@ export function ReviewScreen(props: {
       ? { pageNumber: props.initialPage && props.initialPage > 0 ? props.initialPage : 1, quote: props.initialQuote }
       : null
   );
+  const [jumpToPageRequest, setJumpToPageRequest] = React.useState<{ readonly pageNumber: number; readonly seq: number } | null>(null);
+  const lastRecordIdRef = React.useRef<string | undefined>(undefined);
+  const currentRecordId = wb.currentItem?.record.id;
+  React.useEffect(() => {
+    if (lastRecordIdRef.current !== undefined && lastRecordIdRef.current !== currentRecordId) {
+      setPdfHighlight(null);
+      setJumpToPageRequest(null);
+    }
+    lastRecordIdRef.current = currentRecordId;
+  }, [currentRecordId]);
+
+  const handleJumpToPage = React.useCallback((pageNumber: number) => {
+    setJumpToPageRequest((prev) => ({ pageNumber, seq: (prev?.seq ?? 0) + 1 }));
+  }, []);
+
   const { setViewMode } = wb;
 
   React.useEffect(() => {
@@ -126,8 +141,9 @@ export function ReviewScreen(props: {
             inheritedLabel={wb.inheritedLabel}
             showHighlights={wb.showHighlights}
             onToggleHighlights={(val) => wb.setShowHighlights(val)}
-            blindMode={wb.blindMode}
-            onToggleBlindMode={(val) => wb.setBlindMode(val)}
+            blindMode={wb.blindMode} onToggleBlindMode={(val) => wb.setBlindMode(val)}
+            autoAdvance={wb.autoAdvance} onToggleAutoAdvance={wb.setAutoAdvance}
+            sessionReviewedCount={wb.sessionReviewedCount} sessionPacePerHour={wb.sessionPacePerHour}
             onToggleShortcutHelp={() => wb.setShowShortcutHelp((s) => !s)}
           />
           {wb.showShortcutHelp && (
@@ -223,24 +239,10 @@ export function ReviewScreen(props: {
                         {wb.query.trim() && <> · Query: <strong>&ldquo;{wb.query}&rdquo;</strong></>}
                       </p>
                       <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
-                        {wb.subFilter && (
-                          <Button size="sm" variant="outline" onClick={() => void wb.handleSubFilterChange(null)} className="text-xs">
-                            Clear sub-filter
-                          </Button>
-                        )}
-                        {wb.query.trim() && (
-                          <Button size="sm" variant="outline" onClick={() => void wb.handleClearSearch()} className="text-xs">
-                            Clear search
-                          </Button>
-                        )}
-                        <Button size="sm" variant="outline" onClick={() => void wb.handleFilterChange('ALL_SCREENED')} className="text-xs">
-                          Show all screened
-                        </Button>
-                        {!isReadOnly && (
-                          <Button asChild size="sm" variant="default" className="text-xs">
-                            <a href="/?screen=runs">Go to Runs</a>
-                          </Button>
-                        )}
+                        {wb.subFilter && (<Button size="sm" variant="outline" onClick={() => void wb.handleSubFilterChange(null)} className="text-xs">Clear sub-filter</Button>)}
+                        {wb.query.trim() && (<Button size="sm" variant="outline" onClick={() => void wb.handleClearSearch()} className="text-xs">Clear search</Button>)}
+                        <Button size="sm" variant="outline" onClick={() => void wb.handleFilterChange('ALL_SCREENED')} className="text-xs">Show all screened</Button>
+                        {!isReadOnly && (<Button asChild size="sm" variant="default" className="text-xs"><a href="/?screen=runs">Go to Runs</a></Button>)}
                       </div>
                     </div>
                   </div>
@@ -255,6 +257,7 @@ export function ReviewScreen(props: {
                       showHighlights={wb.showHighlights} onToggleHighlights={wb.toggleHighlights}
                       onSelectIndex={wb.setSelectedIndex} onMoveSelection={wb.moveSelection}
                       pdfHighlight={pdfHighlight} activeProtocol={wb.activeProtocol}
+                      jumpToPageRequest={jumpToPageRequest}
                     />
                   </ResizablePanel>
                   <ResizableHandle withHandle />
@@ -270,7 +273,11 @@ export function ReviewScreen(props: {
                       }}
                       onToggleCode={wb.toggleDraftCode} onSetQaItemScore={wb.setQaItemScore}
                       onChangeRationale={wb.setDraftRationale} onSaveDecision={() => wb.handleSaveDecision()}
-                      onShowInPdf={handleShowInPdf}
+                      onShowInPdf={handleShowInPdf} onJumpToPage={handleJumpToPage}
+                      onPrefillQaFromAi={wb.handlePrefillQaFromAi}
+                      onPinEdgeCase={() => void wb.handlePinEdgeCase()}
+                      onAddToGroundTruth={() => void wb.handleAddToGroundTruth()}
+                      onStudyGroupingUpdated={() => void wb.reloadCurrentView()}
                     />
                   </ResizablePanel>
                 </>

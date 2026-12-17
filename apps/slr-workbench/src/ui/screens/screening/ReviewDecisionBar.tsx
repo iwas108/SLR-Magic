@@ -65,9 +65,9 @@ export function ReviewDecisionBar({
           <button
             type="button"
             onClick={() => onSelectDecision('INCLUDE')}
-            aria-pressed={draftDecision === 'INCLUDE' && !isFlagged}
+            aria-pressed={draftDecision === 'INCLUDE'}
             className={`h-8 px-3 rounded text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap min-w-[105px] ${
-              draftDecision === 'INCLUDE' && !isFlagged
+              draftDecision === 'INCLUDE'
                 ? 'bg-status-include-bg text-status-include-fg border border-status-include-border'
                 : 'text-muted hover:text-primary hover:bg-subtle'
             }`}
@@ -78,9 +78,9 @@ export function ReviewDecisionBar({
           <button
             type="button"
             onClick={() => onSelectDecision('EXCLUDE')}
-            aria-pressed={draftDecision === 'EXCLUDE' && !isFlagged}
+            aria-pressed={draftDecision === 'EXCLUDE'}
             className={`h-8 px-3 rounded text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap min-w-[105px] ${
-              draftDecision === 'EXCLUDE' && !isFlagged
+              draftDecision === 'EXCLUDE'
                 ? 'bg-status-exclude-bg text-status-exclude-fg border border-status-exclude-border'
                 : 'text-muted hover:text-primary hover:bg-subtle'
             }`}
@@ -108,17 +108,17 @@ export function ReviewDecisionBar({
       </div>
 
       {/* Inline reason list when Exclude is selected */}
-      {draftDecision === 'EXCLUDE' && !isFlagged && (
+      {draftDecision === 'EXCLUDE' && (
         <div className="p-2 rounded border border-status-exclude-border bg-surface flex flex-col gap-1.5">
           <span className="text-xs font-medium text-muted">
             Select primary exclusion criterion:
           </span>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 max-h-36 overflow-y-auto">
-            {stageCodes.map((code) => {
+            {stageCodes.map((code, idx) => {
               const active = draftCodes.includes(code);
               const pCrit = findCriterionByCode(protocolCriteria, code);
               const title = pCrit ? pCrit.title : code;
-              const digit = code.replace(/\D/g, '');
+              const shortcutBadge = idx < 9 ? `${code} (${idx + 1})` : code;
 
               return (
                 <button
@@ -133,7 +133,7 @@ export function ReviewDecisionBar({
                       : 'bg-subtle text-primary border-default hover:bg-surface'
                   }`}
                 >
-                  <span className="font-semibold">{code} ({digit})</span> · {title}
+                  <span className="font-semibold">{shortcutBadge}</span> · {title}
                 </button>
               );
             })}
@@ -159,7 +159,7 @@ export function ReviewDecisionBar({
 
       <Button
         size="sm"
-        disabled={busy || (draftDecision === 'EXCLUDE' && !isFlagged && draftCodes.length === 0)}
+        disabled={busy || (draftDecision === 'EXCLUDE' && draftCodes.length === 0)}
         onClick={() => void onSaveDecision()}
         className="w-full text-xs font-semibold h-8 whitespace-nowrap"
       >

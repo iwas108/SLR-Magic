@@ -281,13 +281,13 @@ export function buildFilterCondition(
 export { buildSearchCondition } from './screening-review-search-sql';
 
 export function buildSortOrderBy(sort: ReviewQueueSort): string {
-  switch (sort) {
-    case 'NEWEST_RESULT':
-      return 'result_sort_time DESC, record_id ASC';
-    case 'TITLE':
-      return 'title_norm ASC, record_id ASC';
-    case 'NEEDS_HUMAN_FIRST':
-    default:
-      return 'effective_needs_human DESC, record_id ASC';
-  }
+  if (sort === 'NEWEST_RESULT') return 'result_sort_time DESC, record_id ASC';
+  if (sort === 'TITLE') return 'title_norm ASC, record_id ASC';
+  return 'effective_needs_human DESC, record_id ASC';
+}
+
+export function buildReverseSortOrderBy(sort: ReviewQueueSort): string {
+  if (sort === 'NEWEST_RESULT') return 'result_sort_time ASC, record_id DESC';
+  if (sort === 'TITLE') return 'title_norm DESC, record_id DESC';
+  return 'effective_needs_human ASC, record_id DESC';
 }

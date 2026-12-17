@@ -1,3 +1,5 @@
+import { extractStageCriteriaCodes } from '@/domain/screening/effective-status';
+import { extractStage3ValidationSpec } from '@/domain/screening/stage3-validator';
 import {
   formatStageDecisionRow,
   getCriterionKeysForStage,
@@ -30,7 +32,11 @@ export function createStageDecisionsExportStream(
 ): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder();
   const batchSize = options?.batchSize ?? 500;
-  const headers = getStageDecisionsCsvHeaders(stage);
+  const protocol = deps.protocols.findById(projectId, protocolVersionId);
+  const dynamicCriterionKeys: readonly string[] | undefined = stage === 'STAGE_3'
+    ? (protocol ? extractStage3ValidationSpec(protocol.schemas.stage3).itemKeys : undefined)
+    : extractStageCriteriaCodes(protocol?.criteria, stage)?.map((c) => c.replace(/-/g, ''));
+  const headers = getStageDecisionsCsvHeaders(stage, dynamicCriterionKeys);
   const s1SourcePvId = resolveStageSourceVersion(deps.protocols, projectId, protocolVersionId, 'STAGE_1').sourceVersionId;
   const s2SourcePvId = resolveStageSourceVersion(deps.protocols, projectId, protocolVersionId, 'STAGE_2').sourceVersionId;
   const s3SourcePvId = resolveStageSourceVersion(deps.protocols, projectId, protocolVersionId, 'STAGE_3').sourceVersionId;
@@ -71,7 +77,7 @@ export function createStageDecisionsExportStream(
         if (options?.excludeLowQuality && stage === 'STAGE_3' && row.effective_qa_band === 'LOW') {
           continue;
         }
-        chunkText += formatStageDecisionRow(row, stage);
+        chunkText += formatStageDecisionRow(row, stage, dynamicCriterionKeys);
       }
       controller.enqueue(encoder.encode(chunkText));
 

@@ -10,7 +10,7 @@ import {
   type Stage4FieldEntry,
 } from '@/domain/coding/types';
 import type { Codebook } from '@/domain/protocol/codebook-types';
-import type { HumanDecision as ScreeningHumanDecision } from '@/domain/screening/types';
+import type { HumanDecision as ScreeningHumanDecision, StageResult } from '@/domain/screening/types';
 
 function stageNumber(stage: ScreeningHumanDecision['stage']): number {
   if (stage === 'STAGE_1') return 1;
@@ -42,6 +42,7 @@ export function mirrorHumanScreeningToHitl(
   projectId: string,
   decision: ScreeningHumanDecision,
   protocolVersionId?: string | null,
+  latestStageResult?: StageResult | null,
 ): void {
   if (!deps.hitlDecisions) return;
   const pvId = (protocolVersionId ?? decision.protocolVersionId ?? '').trim();
@@ -59,6 +60,17 @@ export function mirrorHumanScreeningToHitl(
   const rationale = decision.rationale?.trim()
     ? decision.rationale.trim()
     : `Human Stage ${stg} review (${normalizedDecision})`;
+  const verifiedQuotes: QuoteSpan[] = (latestStageResult?.quoteChecks ?? [])
+    .filter((qc) => Boolean(qc.quote?.trim()))
+    .map((qc) => ({
+      fieldKey: qc.criterionCode || 'general',
+      pageNumber:
+        typeof qc.page === 'number' && Number.isInteger(qc.page) && qc.page >= 1
+          ? qc.page
+          : 1,
+      quoteText: qc.quote.trim(),
+      verified: Boolean(qc.quoteVerified),
+    }));
 
   const validated = HumanDecisionSchema.parse({
     id: `hd_rev_${projectId}_${pvId}_s${stg}_${decision.recordId}`,
@@ -72,7 +84,7 @@ export function mirrorHumanScreeningToHitl(
     rationale,
     extracted,
     quality,
-    verifiedQuotes: [],
+    verifiedQuotes,
     provenanceBadge: 'HUMAN_VERIFIED',
     signedAt: decision.createdAt,
   });

@@ -30,12 +30,13 @@ export interface ReviewSourcePaneProps {
   readonly onMoveSelection: (delta: number) => void;
   readonly pdfHighlight?: PdfHighlightSpan | null;
   readonly activeProtocol?: ProtocolVersionUiDto | null;
+  readonly jumpToPageRequest?: { readonly pageNumber: number; readonly seq: number } | null;
 }
 
 export function ReviewSourcePane({
   stage, currentItem, hideAiForBlindMode, sourceDetail, sourceLoading,
   viewMode: controlledViewMode, onViewModeChange, showHighlights = true,
-  onToggleHighlights, pdfHighlight, activeProtocol,
+  onToggleHighlights, pdfHighlight, activeProtocol, jumpToPageRequest,
 }: ReviewSourcePaneProps): React.ReactElement {
   const { isReadOnly } = useWorkbenchMode();
   const { record, status, tags, referenceDecision, disagreesWithV1 } = currentItem;
@@ -51,6 +52,10 @@ export function ReviewSourcePane({
     setUseInteractiveViewer(next);
     safeStorageSet('slr_pdf_viewer_mode', next ? 'interactive' : 'native');
   };
+
+  useEffect(() => {
+    setActivePdfPage(null);
+  }, [record.id]);
 
   useEffect(() => {
     if (pdfHighlight?.pageNumber && pdfHighlight.pageNumber > 0) setActivePdfPage(pdfHighlight.pageNumber);
@@ -80,6 +85,12 @@ export function ReviewSourcePane({
       }, 50);
     }
   };
+
+  useEffect(() => {
+    if (jumpToPageRequest && jumpToPageRequest.pageNumber > 0) {
+      jumpToPage(jumpToPageRequest.pageNumber);
+    }
+  }, [jumpToPageRequest]);
 
   return (
     <section aria-labelledby="source-pane-heading" className="flex flex-col h-full bg-surface overflow-hidden">
@@ -207,11 +218,7 @@ export function ReviewSourcePane({
                 <p className="text-xs text-muted">
                   {activeFile ? 'No extracted text available for this file.' : 'No full text file attached for this record.'}
                 </p>
-                {!isReadOnly && (
-                  <Button asChild size="sm" variant="outline" className="text-xs">
-                    <a href={`/?screen=fulltexts&record=${record.id}`}>Attach / Manage in Full texts</a>
-                  </Button>
-                )}
+                {!isReadOnly && (<Button asChild size="sm" variant="outline" className="text-xs"><a href={`/?screen=fulltexts&record=${record.id}`}>Attach / Manage in Full texts</a></Button>)}
               </div>
             ) : (
               <div tabIndex={0} role="region" aria-label="Full-text pages viewer" className="space-y-3 pr-1">
@@ -221,7 +228,7 @@ export function ReviewSourcePane({
                       <span className="font-semibold text-primary">Page {pData.pageNumber} of {pages.length}</span>
                     </header>
                     <div className="space-y-1.5 text-xs text-secondary leading-relaxed max-w-[80ch]">
-                      <p>{renderTextWithHighlightedQuotes(pData.textRaw, quoteChecks, hideAiForBlindMode, jumpToPage, showHighlights)}</p>
+                      <p>{renderTextWithHighlightedQuotes(pData.textRaw, quoteChecks.filter((q) => q.page == null || q.page === pData.pageNumber), hideAiForBlindMode, jumpToPage, showHighlights)}</p>
                     </div>
                   </article>
                 ))}
@@ -240,8 +247,7 @@ export function ReviewSourcePane({
                 highlights={quoteChecks.filter((q) => q.quote && q.page).map((q) => {
                   const crit = activeProtocol?.criteria?.find((c) => c.code === q.criterionCode || c.code === `EC-${q.criterionCode?.replace(/^EC-?/i, '')}`);
                   return { pageNumber: q.page as number, quote: q.quote, matchStart: q.matchStart, matchEnd: q.matchEnd, matchType: q.matchType, similarityScore: q.similarityScore, criterionCode: q.criterionCode, label: crit?.title ? `${crit.code} · ${crit.title}` : q.criterionCode };
-                })}
-                hideAiForBlindMode={hideAiForBlindMode}
+                })} hideAiForBlindMode={hideAiForBlindMode}
               />
             ) : activeFile?.deletedAt ? (
               <div className="p-8 rounded border border-default bg-subtle text-center space-y-3">
@@ -260,7 +266,7 @@ export function ReviewSourcePane({
                       const crit = activeProtocol?.criteria?.find((c) => c.code === q.criterionCode || c.code === `EC-${q.criterionCode?.replace(/^EC-?/i, '')}`);
                       return { pageNumber: q.page as number, quote: q.quote, matchStart: q.matchStart, matchEnd: q.matchEnd, matchType: q.matchType, similarityScore: q.similarityScore, criterionCode: q.criterionCode, label: crit?.title ? `${crit.code} · ${crit.title}` : q.criterionCode };
                     })}
-                    hideAiForBlindMode={hideAiForBlindMode} onFallbackToNative={() => handleSetInteractiveViewer(false)}
+                    hideAiForBlindMode={hideAiForBlindMode} showHighlights={showHighlights} onFallbackToNative={() => handleSetInteractiveViewer(false)}
                   />
                 </div>
               ) : (

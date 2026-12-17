@@ -6,6 +6,7 @@ import type {
   QaScoreString,
   ScreeningDecision,
   Stage3ItemKey,
+  StageResult,
 } from '@/domain/screening/types';
 import type { ReviewQueueItemUiDto, ScreeningStageUi } from '@/ui/types';
 
@@ -31,8 +32,10 @@ export interface DerivedReviewDraft {
 
 export function deriveReviewDraftFromItem(
   currentItem: ReviewQueueItemUiDto,
-  blindMode: boolean
+  blindMode: boolean,
+  qaItemKeys?: readonly string[]
 ): DerivedReviewDraft {
+  const effectiveKeys = qaItemKeys && qaItemKeys.length > 0 ? qaItemKeys : STAGE3_ITEM_KEYS;
   const existingHuman = currentItem.status.latestHumanDecision;
   let qaScores = {} as Record<Stage3ItemKey, QaScoreString>;
 
@@ -40,9 +43,10 @@ export function deriveReviewDraftFromItem(
     try {
       const parsed = JSON.parse(existingHuman.qaScoresJson) as Record<string, number>;
       const nextScores: Partial<Record<Stage3ItemKey, QaScoreString>> = {};
-      for (const k of STAGE3_ITEM_KEYS) {
+      for (const k of effectiveKeys) {
         if (parsed[k] !== undefined && parsed[k] !== null) {
-          nextScores[k] = Number(parsed[k]).toFixed(1) as QaScoreString;
+          const num = Number(parsed[k]);
+          nextScores[k] = num.toFixed(1) as QaScoreString;
         }
       }
       qaScores = nextScores as Record<Stage3ItemKey, QaScoreString>;
@@ -69,8 +73,9 @@ export function useReviewDraftState(params: {
   readonly currentItem: ReviewQueueItemUiDto | null;
   readonly blindMode: boolean;
   readonly stage: ScreeningStageUi;
+  readonly qaItemKeys?: readonly string[];
 }) {
-  const { currentItem, blindMode, stage } = params;
+  const { currentItem, blindMode, stage, qaItemKeys } = params;
   const [draftDecision, setDraftDecision] = useState<ScreeningDecision>('INCLUDE');
   const [draftCodes, setDraftCodes] = useState<ReadonlyArray<ExclusionCode>>([]);
   const [draftQaScores, setDraftQaScores] =
@@ -79,7 +84,7 @@ export function useReviewDraftState(params: {
 
   useEffect(() => {
     if (!currentItem) return;
-    const next = deriveReviewDraftFromItem(currentItem, blindMode);
+    const next = deriveReviewDraftFromItem(currentItem, blindMode, qaItemKeys);
     setDraftQaScores(next.qaScores);
     setDraftDecision(next.decision);
     setDraftCodes(next.codes);
@@ -91,6 +96,7 @@ export function useReviewDraftState(params: {
     currentItem?.status.latestHumanDecision?.rationale,
     blindMode,
     stage,
+    qaItemKeys,
   ]);
 
   const toggleDraftCode = useCallback((code: ExclusionCode): void => {
@@ -104,6 +110,29 @@ export function useReviewDraftState(params: {
     setDraftQaScores((prev) => ({ ...prev, [key]: score }));
   }, []);
 
+  const prefillQaFromAi = useCallback((
+    stageResult: StageResult | null | undefined,
+    keys: readonly string[],
+    optionsByKey?: ReadonlyMap<string, readonly string[]>
+  ): boolean => {
+    const payload = stageResult?.payload as unknown as { items?: Record<string, { score?: unknown }> } | null;
+    if (!payload?.items) return false;
+    const next: Record<string, QaScoreString> = {};
+    let filled = 0;
+    for (const k of keys) {
+      const rawScore = payload.items[k]?.score;
+      if (rawScore === undefined || rawScore === null) continue;
+      const numScore = Number(rawScore);
+      const opts = optionsByKey?.get(k);
+      const matchedOpt = opts?.find((opt) => parseFloat(opt) === numScore);
+      next[k] = matchedOpt ?? (Number.isInteger(numScore) ? String(numScore) : String(rawScore));
+      filled += 1;
+    }
+    if (filled === 0) return false;
+    setDraftQaScores((prev) => ({ ...prev, ...next }));
+    return true;
+  }, []);
+
   return {
     draftDecision,
     setDraftDecision,
@@ -112,6 +141,7 @@ export function useReviewDraftState(params: {
     toggleDraftCode,
     draftQaScores,
     setQaItemScore,
+    prefillQaFromAi,
     draftRationale,
     setDraftRationale,
   };

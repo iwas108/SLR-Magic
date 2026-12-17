@@ -29,6 +29,7 @@ export interface ReviewStage2CriteriaSectionProps {
   readonly activeProtocol?: ProtocolVersionUiDto | null;
   readonly hideAiForBlindMode: boolean;
   readonly onShowInPdf?: (highlight: PdfHighlightSpan) => void;
+  readonly onJumpToPage?: (pageNum: number) => void;
 }
 
 const STAGE2_KEYS: readonly Stage2CriterionKey[] = [
@@ -47,6 +48,7 @@ export function ReviewStage2CriteriaSection({
   activeProtocol,
   hideAiForBlindMode,
   onShowInPdf,
+  onJumpToPage,
 }: ReviewStage2CriteriaSectionProps): React.ReactElement {
   const protocolCriteria = React.useMemo(
     () => getProtocolCriteria(activeProtocol),
@@ -215,7 +217,8 @@ export function ReviewStage2CriteriaSection({
                           <button
                             type="button"
                             onClick={() => {
-                              document.getElementById(`pdf-page-${verifiedPage}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                              if (onJumpToPage) onJumpToPage(verifiedPage);
+                              else document.getElementById(`pdf-page-${verifiedPage}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                             }}
                             className="text-accent underline ml-1.5 font-mono cursor-pointer"
                           >

@@ -152,7 +152,7 @@ export const PostReviewActionSchema = z.discriminatedUnion('action', [
     stage: z.enum(['STAGE_1', 'STAGE_2']).optional(),
     recordId: z.string(),
     decision: z.enum(['INCLUDE', 'EXCLUDE']),
-    exclusionCodes: z.array(ScreeningExclusionCodeEnum),
+    exclusionCodes: z.array(z.string().trim().min(1).max(64)),
     mode: HumanDecisionModeEnum.optional(),
     rationale: z.string().optional(),
     protocolVersionId: z.string().optional(),
@@ -160,7 +160,7 @@ export const PostReviewActionSchema = z.discriminatedUnion('action', [
   z.object({
     action: z.literal('record_stage3_decision'),
     recordId: z.string(),
-    qaScores: z.record(Stage3ItemKeyEnum, z.number()),
+    qaScores: z.record(z.string().trim().min(1).max(64), z.number()),
     mode: HumanDecisionModeEnum.optional(),
     blind: z.boolean().optional(),
     rationale: z.string().optional(),
