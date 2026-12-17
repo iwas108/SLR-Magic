@@ -9,6 +9,7 @@ import type { CodingRecordEntity, Stage4Payload } from '@/domain/coding/types';
 import type { CodebookDef } from '@/domain/coding/validate';
 import type { CanonicalRecord } from '@/domain/identification/types';
 import type { ProtocolVersion } from '@/domain/protocol/protocol-version';
+import { assembleFullTextForPrompt } from '@/domain/fulltext/fulltext-rules';
 import { buildStageRepairPrompt } from '@/domain/screening/prompt-renderer';
 import type { LlmProviderName } from '@/domain/screening/types';
 import { sha256Hex } from '@/domain/shared/sha256';
@@ -107,7 +108,7 @@ export class CodingUseCases {
     const latestFile = this.deps.fulltexts.findLatestFileByRecord(params.projectId, record.id);
     let fullText = `${record.title}\n\n${record.abstract ?? ''}`;
     if (latestFile) {
-      const text = this.deps.fulltexts.listFileTextsByFile(params.projectId, latestFile.id).map((p) => p.textRaw).join('\n\n');
+      const text = assembleFullTextForPrompt(this.deps.fulltexts.listFileTextsByFile(params.projectId, latestFile.id));
       if (text.trim().length > 0) fullText = text;
     }
 

@@ -112,7 +112,14 @@ function toStage4ExtractedValue(
       .filter((v): v is string => typeof v === 'string' && v.trim().length > 0);
   }
   if (isStage4FieldMeasurement(entry)) {
-    if (entry.value) return entry.unit ? `${entry.value} ${entry.unit}` : entry.value;
+    if (entry.status === 'NR') return 'NR';
+    if (typeof entry.value === 'boolean') return entry.value;
+    if (typeof entry.value === 'number' && Number.isFinite(entry.value)) {
+      return entry.unit ? `${entry.value} ${entry.unit}` : entry.value;
+    }
+    if (typeof entry.value === 'string' && entry.value.trim().length > 0) {
+      return entry.unit ? `${entry.value} ${entry.unit}` : entry.value;
+    }
     return entry.status ?? null;
   }
   return null;
@@ -178,7 +185,14 @@ export function mirrorHumanCodingToHitl(
       fieldKey: evidenceFieldMap.get(ev.id) ?? 'general',
       pageNumber: pageNum,
       quoteText,
-      verified: ev.quote_verified !== 'UNVERIFIED' && (ev.quote_verified !== undefined || typeof ev.page === 'number'),
+      verified:
+        ev.quote_verified === 'EXACT' ||
+        ev.quote_verified === 'FUZZY' ||
+        ev.quote_verified === 'NORMALISED' ||
+        ev.quote_verified === 'ELLIPSIS' ||
+        ev.quote_verified === 'TABLE_CELLS' ||
+        ev.quote_verified === 'NOT_REQUIRED' ||
+        (ev.quote_verified === undefined && typeof ev.page === 'number'),
     });
   }
 

@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { EyeOff } from 'lucide-react';
 import type { Stage4EvidenceItem, Stage4FieldEntry } from '@/domain/coding/types';
 import type { CodebookFieldDef } from '@/domain/coding/validate';
@@ -61,6 +61,21 @@ export function CodingFieldCard(props: CodingFieldCardProps): React.ReactElement
     fieldEntry && 'evidence_ids' in fieldEntry ? (fieldEntry.evidence_ids ?? []) : [];
   const aiCodes =
     aiFieldEntry && 'codes' in aiFieldEntry ? (aiFieldEntry.codes ?? []) : [];
+  const aiScalarLabel = (() => {
+    if (!aiFieldEntry || !['boolean', 'numeric', 'free_text'].includes(fieldDef.type)) return null;
+    const r = aiFieldEntry as unknown as Record<string, unknown>;
+    if (r.status === 'NR') return 'NR';
+    if (fieldDef.type === 'boolean' && typeof r.value === 'boolean') return r.value ? 'Yes (true)' : 'No (false)';
+    if (fieldDef.type === 'numeric' && (typeof r.value === 'number' || typeof r.value === 'string') && String(r.value) !== '') {
+      return r.unit ? `${r.value} ${r.unit}` : String(r.value);
+    }
+    if (fieldDef.type === 'free_text' && typeof r.value === 'string' && r.value.trim()) {
+      return r.value.length > 48 ? `${r.value.slice(0, 48)}…` : r.value;
+    }
+    return null;
+  })();
+  const currentNote = String((fieldEntry as Record<string, unknown> | undefined)?.notes ?? (fieldEntry as Record<string, unknown> | undefined)?.note ?? '');
+  const [showNote, setShowNote] = useState(Boolean(currentNote));
 
   const definedCodeSet = new Set((fieldDef.codes ?? []).map((c) => c.code));
   const unknownSavedCodes = selectedCodes.filter((c) => !definedCodeSet.has(c));
@@ -86,17 +101,18 @@ export function CodingFieldCard(props: CodingFieldCardProps): React.ReactElement
           <Badge variant="secondary" className="text-xs">
             {formatEnumLabel(fieldDef.type)}
           </Badge>
-          {!hideAiForBlindMode && aiCodes.length > 0 && (
+          {!hideAiForBlindMode && (aiCodes.length > 0 || aiScalarLabel) && (
             <Badge variant="include" className="text-xs">
               AI suggested:{' '}
-              {aiCodes
-                .map(
-                  (cd) =>
-                    fieldDef.codes?.find((c) => c.code === cd)?.label ??
-                    ENUM_DISPLAY_LABELS[cd] ??
-                    cd
-                )
-                .join(', ')}
+              {aiScalarLabel ??
+                aiCodes
+                  .map(
+                    (cd) =>
+                      fieldDef.codes?.find((c) => c.code === cd)?.label ??
+                      ENUM_DISPLAY_LABELS[cd] ??
+                      cd
+                  )
+                  .join(', ')}
             </Badge>
           )}
         </div>
@@ -117,8 +133,12 @@ export function CodingFieldCard(props: CodingFieldCardProps): React.ReactElement
         const isNr = rawRec.status === 'NR';
         const val = rawRec.value;
         const unit = typeof rawRec.unit === 'string' ? rawRec.unit : '';
-        const emit = (patch: Record<string, unknown>) =>
-          !readOnly && onScalarChange?.({ ...(rawRec as object), ...patch } as unknown as Stage4FieldEntry);
+        const emit = (patch: Record<string, unknown>) => {
+          if (readOnly) return;
+          const next = { ...(rawRec as object), ...patch } as Record<string, unknown>;
+          delete next.codes;
+          onScalarChange?.(next as unknown as Stage4FieldEntry);
+        };
         return (
           <div className="space-y-2 pt-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -236,6 +256,21 @@ export function CodingFieldCard(props: CodingFieldCardProps): React.ReactElement
         onJumpToPage={onJumpToPage}
         onShowInPdf={onShowInPdf}
       />
+      {(showNote || currentNote) ? (
+        <div className="pt-1">
+          <Input type="text" aria-label={`${fieldDef.id} note`} value={currentNote} readOnly={readOnly}
+            onChange={(e) => {
+              if (readOnly || !onScalarChange) return;
+              const base = (fieldEntry as unknown as Record<string, unknown> | undefined) ?? (['boolean', 'numeric', 'free_text'].includes(fieldDef.type) ? { status: 'CODED' } : { codes: [], evidence_ids: [] });
+              onScalarChange({ ...base, notes: e.target.value, note: e.target.value } as unknown as Stage4FieldEntry);
+            }}
+            placeholder="Reviewer rationale note (optional)..." className="h-7 text-xs bg-surface" />
+        </div>
+      ) : !readOnly && onScalarChange ? (
+        <button type="button" onClick={() => setShowNote(true)} className="text-xs text-muted hover:text-primary underline cursor-pointer">
+          + Add rationale note
+        </button>
+      ) : null}
     </div>
   );
 }

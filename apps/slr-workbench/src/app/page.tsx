@@ -37,11 +37,13 @@ export default async function HomePage(props: {
     readonly exclusionCode?: string;
     readonly actor?: string;
     readonly focus?: string;
+    readonly page?: string;
+    readonly quote?: string;
   }>;
 }): Promise<React.ReactElement> {
   const {
     screen, stage, filter, subFilter, newRunStage, view, record, recordId,
-    bucket, scope, arm, run, call, qaBand, codingStatus, exclusionCode, actor, focus,
+    bucket, scope, arm, run, call, qaBand, codingStatus, exclusionCode, actor, focus, page, quote,
   } = await props.searchParams;
   if (screen === 'protocol') {
     return <ProtocolScreen />;
@@ -84,7 +86,13 @@ export default async function HomePage(props: {
     return <ConsistencyQcScreen />;
   }
   if (screen === 'coding') {
-    return <CodingScreen />;
+    const parsedPage = page ? Number.parseInt(page, 10) : NaN;
+    return (
+      <CodingScreen
+        initialPage={Number.isInteger(parsedPage) && parsedPage > 0 ? parsedPage : undefined}
+        initialQuote={quote}
+      />
+    );
   }
   if (screen === 'snowballing') {
     return <SnowballScreen />;

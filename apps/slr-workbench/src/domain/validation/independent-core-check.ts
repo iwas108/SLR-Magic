@@ -1,4 +1,5 @@
 import { deriveCodingVariables } from '../coding/derive';
+import { isEdgeDtCodebook } from '../coding/generic-consistency-dsl';
 import { RUNTIME_DIMENSIONS_V2, V2_DEFAULT_TIER_ORDER } from '../coding/derive-v2-constants';
 import { isStage4FieldItemList, type Stage4Payload } from '../coding/types';
 import type { CodebookDef } from '../coding/validate';
@@ -36,6 +37,13 @@ export const INDEPENDENT_CORE_SINGLE_CHOICE_FIELDS = [
   'test_setting',
   'physical_twin_type',
 ] as const;
+
+export function resolveCoreFieldIds(codebook: CodebookDef): readonly string[] {
+  if (isEdgeDtCodebook(codebook)) return INDEPENDENT_CORE_FIELD_IDS;
+  const required = (codebook.fields ?? []).filter((f) => !f.optional).map((f) => f.id);
+  const chosen = required.length > 0 ? required : (codebook.fields ?? []).map((f) => f.id);
+  return chosen.slice(0, 5);
+}
 
 export const INDEPENDENT_CORE_SINGLE_CHOICE_LABELS: Readonly<Record<string, string>> = {
   topology: 'Topology',

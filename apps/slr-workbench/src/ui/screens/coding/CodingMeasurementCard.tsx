@@ -47,13 +47,18 @@ export function CodingMeasurementCard({
   onShowInPdf,
 }: CodingMeasurementCardProps): React.ReactElement {
   const isNr = fieldEntry?.status === 'NR';
-  const currentValue = fieldEntry?.value ?? '';
+  const currentValue = fieldEntry?.value !== undefined && fieldEntry?.value !== null ? String(fieldEntry.value) : '';
   const currentUnit = fieldEntry?.unit ?? '';
   const currentSingleRun = Boolean(fieldEntry?.single_run);
   const currentLocation = fieldEntry?.location ?? '';
   const currentNote = ((fieldEntry as Record<string, unknown> | undefined)?.notes ??
     (fieldEntry as Record<string, unknown> | undefined)?.note ??
     '') as string;
+  const emitMeasurement = (patch: Record<string, unknown>) => {
+    const clean = { ...(fieldEntry as unknown as Record<string, unknown> | undefined), ...patch };
+    delete clean.codes;
+    onChange(clean as unknown as Stage4FieldMeasurement);
+  };
 
   const subfields = getItemFieldEntries(fieldDef);
   const hasLocation = subfields.some((s) => s.key === 'location');
@@ -149,31 +154,24 @@ export function CodingMeasurementCard({
               if (subDef.type === 'evidence_ref') return null;
               const label = formatItemFieldLabel(subKey);
               if (subDef.type === 'boolean' || subKey === 'single_run') {
+                const boolChecked = Boolean((fieldEntry as unknown as Record<string, unknown> | undefined)?.[subKey]);
+                const boolLabel = subKey === 'single_run' ? 'Single run / trial only' : label;
                 return (
                   <div key={subKey} data-subfield={subKey} className="flex items-center gap-2 pt-4">
                     <input
                       id={`${fieldDef.id}-${subKey}`}
                       type="checkbox"
-                      aria-label="Single run"
+                      aria-label={subKey === 'single_run' ? 'Single run' : label}
                       disabled={readOnly}
-                      checked={currentSingleRun}
-                      onChange={(e) =>
-                        !readOnly &&
-                        onChange({
-                          ...fieldEntry,
-                          status: 'CODED',
-                          value: currentValue,
-                          unit: currentUnit,
-                          single_run: e.target.checked,
-                        })
-                      }
+                      checked={boolChecked}
+                      onChange={(e) => !readOnly && emitMeasurement({ status: 'CODED', [subKey]: e.target.checked })}
                       className="rounded border-default text-accent focus:ring-accent h-4 w-4"
                     />
                     <label
                       htmlFor={`${fieldDef.id}-${subKey}`}
                       className="text-xs text-primary font-medium cursor-pointer"
                     >
-                      Single run / trial only
+                      {boolLabel}
                     </label>
                   </div>
                 );
@@ -191,9 +189,28 @@ export function CodingMeasurementCard({
                         : rawRec?.[subKey] !== undefined
                           ? String(rawRec[subKey])
                           : '';
+              if (subDef.type === 'single_choice' && Array.isArray(subDef.codes) && subDef.codes.length > 0) {
+                return (
+                  <div key={subKey} data-subfield={subKey} className="w-40">
+                    <label className="text-xs font-semibold text-muted block mb-0.5">{label}</label>
+                    <select
+                      aria-label={`${fieldDef.id} ${subKey}`}
+                      value={val}
+                      disabled={readOnly}
+                      onChange={(e) => !readOnly && emitMeasurement({ status: 'CODED', [subKey]: e.target.value })}
+                      className="h-7 w-full rounded border border-default bg-surface px-2 text-xs text-primary"
+                    >
+                      <option value="">Select…</option>
+                      {subDef.codes.map((c) => (
+                        <option key={c.code} value={c.code}>{c.label ?? c.code}</option>
+                      ))}
+                    </select>
+                  </div>
+                );
+              }
               return (
                 <div key={subKey} data-subfield={subKey} className="w-36">
-                  <label className="text-[11px] font-semibold text-muted block mb-0.5">
+                  <label className="text-xs font-semibold text-muted block mb-0.5">
                     {label}
                   </label>
                   <Input
@@ -201,14 +218,7 @@ export function CodingMeasurementCard({
                     aria-label={`${fieldDef.id} ${subKey}`}
                     value={val}
                     readOnly={readOnly}
-                    onChange={(e) =>
-                      !readOnly &&
-                      onChange({
-                        ...fieldEntry,
-                        status: 'CODED',
-                        [subKey]: e.target.value,
-                      })
-                    }
+                    onChange={(e) => !readOnly && emitMeasurement({ status: 'CODED', [subKey]: e.target.value })}
                     placeholder={subDef.definition?.slice(0, 32) ?? ''}
                     className="h-7 text-xs bg-surface"
                   />
@@ -234,7 +244,7 @@ export function CodingMeasurementCard({
           </div>
 
           <div>
-            <label className="text-[11px] font-semibold text-muted block mb-0.5">
+            <label className="text-xs font-semibold text-muted block mb-0.5">
               Reviewer Note / Change Rationale
             </label>
             <Input

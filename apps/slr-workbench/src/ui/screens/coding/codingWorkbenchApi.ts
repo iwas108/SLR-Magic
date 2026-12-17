@@ -75,6 +75,7 @@ export async function submitCodebookAmendment(
     newCode: string;
     newLabel: string;
     rationale: string;
+    matchOtherTexts?: readonly string[];
   },
 ): Promise<{ ok: boolean; affectedRecordsCount?: number; error?: string }> {
   const res = await fetch(`/api/projects/${projectId}/coding`, {
@@ -82,9 +83,16 @@ export async function submitCodebookAmendment(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ action: 'amend', ...params }),
   });
-  const data = (await res.json().catch(() => ({}))) as { affectedRecordsCount?: number; error?: string };
+  const data = (await res.json().catch(() => ({}))) as {
+    affectedRecordsCount?: number;
+    affectedCount?: number;
+    amendment?: { affectedRecordsCount?: number };
+    error?: string;
+  };
   if (!res.ok) return { ok: false, error: data.error ?? 'Failed to propose amendment.' };
-  return { ok: true, affectedRecordsCount: data.affectedRecordsCount };
+  const affectedRecordsCount =
+    data.affectedRecordsCount ?? data.affectedCount ?? data.amendment?.affectedRecordsCount ?? 0;
+  return { ok: true, affectedRecordsCount };
 }
 
 export async function applyHumanCodingMigration(

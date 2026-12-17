@@ -12,6 +12,8 @@ export const QUOTE_VERIFIED_VALUES = [
 ] as const;
 
 const nullishStr = () => z.string().nullish().transform((v) => (v === null ? undefined : v));
+const nullishScalarValue = () =>
+  z.union([z.string(), z.number(), z.boolean()]).nullish().transform((v) => (v === null ? undefined : v));
 const nullishBool = () => z.boolean().nullish().transform((v) => (v === null ? undefined : v));
 const nullishNum = () => z.number().nullish().transform((v) => (v === null ? undefined : v));
 const nullishStrArray = () => z.array(z.string()).nullish().transform((v) => (v === null ? undefined : v));
@@ -42,7 +44,7 @@ const Stage4FieldEntrySchema = z.union([
   z.object({
     status: z.enum(['CODED', 'NR']),
     items: z.array(z.record(z.unknown())).nullish().transform((v) => (v === null ? undefined : v)),
-    value: nullishStr(),
+    value: nullishScalarValue(),
     unit: nullishStr(),
     single_run: nullishBool(),
     location: nullishStr(),
@@ -87,6 +89,7 @@ export const PostCodingActionSchema = z.discriminatedUnion('action', [
     newCode: z.string().min(1),
     newLabel: z.string().min(1),
     rationale: z.string().min(1),
+    matchOtherTexts: z.array(z.string()).optional(),
   }),
 ]);
 

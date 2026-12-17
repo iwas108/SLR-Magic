@@ -10,6 +10,7 @@ import type { CodingRepositoryPort } from '@/application/ports/coding-ports';
 import { loadCodingOfRecordDataset } from './coding-record-dataset';
 import type { FieldAgreementReportItem } from '@/domain/coding/agreement';
 import { deriveCodingVariables } from '@/domain/coding/derive';
+import { evaluateCodingPayload } from '@/domain/coding/evaluate';
 import { generateCodingLongCsv, generateCodingWideCsv, generateEvidenceSupplementCsv, type CodingExportPaperRecord } from '@/domain/coding/exports';
 import { isBlindCoreCodingRole, type CodingRecordEntity, type ProtocolAmendmentEntity, type Stage4FieldSingleChoice, type Stage4Payload } from '@/domain/coding/types';
 import type { CodebookDef } from '@/domain/coding/validate';
@@ -44,18 +45,20 @@ export interface AmendCodebookParams {
   readonly newLabel: string;
   readonly rationale: string;
   readonly author?: string;
+  readonly matchOtherTexts?: readonly string[];
 }
 
 export class CodingAmendmentUseCases {
   constructor(private readonly deps: CodingAmendmentDepsWithLock) {}
 
-  amendCodebook(params: AmendCodebookParams): { readonly amendment: ProtocolAmendmentEntity; readonly affectedCount: number } {
+  amendCodebook(params: AmendCodebookParams): { readonly amendment: ProtocolAmendmentEntity; readonly affectedCount: number; readonly affectedRecordsCount: number } {
     const nowIso = this.deps.clock.nowIso();
     const protocols = this.deps.protocols.listByProject(params.projectId);
     const parentProto = protocols.find((p) => p.semver === params.fromProtocolVersion) ??
       protocols.find((p) => p.status === 'FROZEN') ?? protocols[0];
     let createdProtocolVersionId: string | null = null;
     let nextSemver = params.toProtocolVersion;
+    let activeCodebook = parentProto?.codebook;
 
     if (parentProto) {
       const currentCodebook = parentProto.codebook;
@@ -66,6 +69,7 @@ export class CodingAmendmentUseCases {
         return { ...f, codes: [...existingCodes, { code: params.newCode, label: params.newLabel, definition: params.newLabel }] };
       });
       const updatedCodebook = { ...currentCodebook, fields: updatedFields };
+      activeCodebook = updatedCodebook;
       const nextVersionNumber = parentProto.versionNumber + 1;
       const amendedResult = createAmendedDraftProtocolVersion(parentProto, {
         id: nextId(this.deps),
@@ -81,6 +85,9 @@ export class CodingAmendmentUseCases {
       }
     }
 
+    const matchSet = new Set(
+      (params.matchOtherTexts ?? []).map((s) => s.trim().toLowerCase()).filter(Boolean)
+    );
     const currentRecords = this.deps.coding.listAllCurrent(params.projectId);
     let affectedCount = 0;
 
@@ -90,11 +97,15 @@ export class CodingAmendmentUseCases {
       if (fieldEntry && 'codes' in fieldEntry) {
         let isMatching = false;
         let newCodes = [...(fieldEntry.codes ?? [])];
-        if (params.fromCode === 'OTHER' && fieldEntry.other_text) {
-          newCodes = newCodes.map((c) => (c === 'OTHER' ? params.newCode : c));
-          if (!newCodes.includes(params.newCode)) newCodes.push(params.newCode);
-          isMatching = true;
-        } else if (fieldEntry.codes?.includes(params.fromCode)) {
+        if (params.fromCode === 'OTHER' && fieldEntry.codes?.includes('OTHER') && fieldEntry.other_text?.trim()) {
+          const matchesTarget =
+            matchSet.size === 0 || matchSet.has(fieldEntry.other_text.trim().toLowerCase());
+          if (matchesTarget) {
+            newCodes = newCodes.map((c) => (c === 'OTHER' ? params.newCode : c));
+            if (!newCodes.includes(params.newCode)) newCodes.push(params.newCode);
+            isMatching = true;
+          }
+        } else if (params.fromCode !== 'OTHER' && fieldEntry.codes?.includes(params.fromCode)) {
           newCodes = newCodes.map((c) => (c === params.fromCode ? params.newCode : c));
           isMatching = true;
         }
@@ -106,22 +117,33 @@ export class CodingAmendmentUseCases {
               ...rec.payload.fields,
               [params.fieldId]: {
                 ...fieldEntry,
-                codes: newCodes,
+                codes: Array.from(new Set(newCodes)),
                 other_text: params.fromCode === 'OTHER' ? undefined : fieldEntry.other_text,
               },
             },
           };
-          const derived = deriveCodingVariables(
-            updatedPayload,
-            parentProto?.codebook as unknown as CodebookDef
-          );
+          const evaluated = activeCodebook
+            ? evaluateCodingPayload({
+                payload: updatedPayload,
+                codebook: activeCodebook as unknown as CodebookDef,
+                fullText: '',
+                verifyQuotes: false,
+                allowIncomplete: true,
+                consistencyRules: parentProto?.consistencyRules,
+              })
+            : null;
+          const derived = evaluated
+            ? evaluated.derived
+            : deriveCodingVariables(updatedPayload, activeCodebook as unknown as CodebookDef);
           const updatedRecord: CodingRecordEntity = {
             ...rec,
             id: nextId(this.deps),
             codebookVersion: nextSemver,
             protocolVersionId: createdProtocolVersionId ?? rec.protocolVersionId,
-            payload: updatedPayload,
+            payload: evaluated ? evaluated.verifiedPayload : updatedPayload,
+            validation: evaluated ? evaluated.validation : rec.validation,
             derived,
+            status: evaluated ? evaluated.validation.status : rec.status,
             createdAt: nowIso,
           };
           this.deps.coding.supersedeRecord(params.projectId, rec.id, updatedRecord);
@@ -154,7 +176,7 @@ export class CodingAmendmentUseCases {
       createdAt: nowIso,
     });
 
-    return { amendment, affectedCount };
+    return { amendment, affectedCount, affectedRecordsCount: affectedCount };
   }
 
   listAmendments(projectId: string): ProtocolAmendmentEntity[] {

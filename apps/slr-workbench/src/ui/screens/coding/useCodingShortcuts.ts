@@ -11,6 +11,8 @@ export interface UseCodingShortcutsParams {
   readonly onOpenImportJson: () => void;
   readonly onCloseImportJson: () => void;
   readonly onExportJson: () => void;
+  readonly onPrevPaper?: () => void;
+  readonly onNextPaper?: () => void;
 }
 
 export type CodingShortcutKeyEvent = Pick<
@@ -45,6 +47,16 @@ export function handleCodingShortcutKeyDown(
   if (e.key === 'Escape' && params.isImportOpen) {
     e.preventDefault();
     params.onCloseImportJson();
+    return;
+  }
+  if (e.altKey && !hasPrimaryModifier && !e.shiftKey && !params.isImportOpen) {
+    if (e.key === 'ArrowUp' && params.onPrevPaper) {
+      e.preventDefault();
+      params.onPrevPaper();
+    } else if (e.key === 'ArrowDown' && params.onNextPaper) {
+      e.preventDefault();
+      params.onNextPaper();
+    }
   }
 }
 
@@ -57,6 +69,8 @@ export function useCodingShortcuts({
   onOpenImportJson,
   onCloseImportJson,
   onExportJson,
+  onPrevPaper,
+  onNextPaper,
 }: UseCodingShortcutsParams): void {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -69,6 +83,8 @@ export function useCodingShortcuts({
         onOpenImportJson,
         onCloseImportJson,
         onExportJson,
+        onPrevPaper,
+        onNextPaper,
       });
     };
     window.addEventListener('keydown', onKeyDown);
@@ -82,5 +98,7 @@ export function useCodingShortcuts({
     onOpenImportJson,
     onCloseImportJson,
     onExportJson,
+    onPrevPaper,
+    onNextPaper,
   ]);
 }

@@ -14,14 +14,16 @@ export function hasMeasurementContent(
   field: Stage4FieldMeasurement
 ): boolean {
   if (typeof field.value === 'string' && field.value.trim().length > 0) return true;
+  if (typeof field.value === 'number' && Number.isFinite(field.value)) return true;
+  if (typeof field.value === 'boolean') return true;
   if (!hasCustomMeasurementSchema(fieldDef)) return false;
   const raw = field as unknown as Record<string, unknown>;
-  return Object.entries(fieldDef.item_fields!).some(
-    ([k, def]) =>
-      def.type !== 'evidence_ref' &&
-      typeof raw[k] === 'string' &&
-      raw[k].trim().length > 0
-  );
+  return Object.entries(fieldDef.item_fields!).some(([k, def]) => {
+    if (def.type === 'evidence_ref') return false;
+    if (typeof raw[k] === 'boolean') return true;
+    if (typeof raw[k] === 'number' && Number.isFinite(raw[k])) return true;
+    return typeof raw[k] === 'string' && raw[k].trim().length > 0;
+  });
 }
 
 function collectMeasurementEvidenceIds(

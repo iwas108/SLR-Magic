@@ -17,9 +17,10 @@ import {
   type HumanMigrationPaperReport,
   type HumanMigrationPreviewResult,
 } from '@/domain/coding/human-coding-migration';
-import { INDEPENDENT_CORE_FIELD_IDS } from '@/domain/validation/independent-core-check';
+import { resolveCoreFieldIds } from '@/domain/validation/independent-core-check';
 import { isBlindCoreCodingRole, type CodingRecordEntity } from '@/domain/coding/types';
 import { extractMaxQuoteWordsFromStage4Schema, type CodebookDef } from '@/domain/coding/validate';
+import { assembleFullTextForPrompt } from '@/domain/fulltext/fulltext-rules';
 import { isFileEligibleForScreening } from '@/domain/fulltext/pdf-checks';
 import { selectActiveProtocolVersion } from '@/domain/protocol/protocol-selection';
 import { generateUlid } from '@/domain/shared/ulid';
@@ -77,7 +78,7 @@ export function previewHumanCodingMigration(
   const codebook = (activeProto.codebook ?? { fields: [] }) as unknown as CodebookDef;
   const targetCodebookVersion = codebook.version ?? activeProto.semver;
   const independentCoreIds = getIndependentCoreRecordIdSet(deps, projectId);
-  const coreFieldSet = new Set<string>(INDEPENDENT_CORE_FIELD_IDS);
+  const coreFieldSet = new Set<string>(resolveCoreFieldIds(codebook));
   const recordsById = new Map(deps.identification.listRecords(projectId).map((r) => [r.id, r]));
   const currentHuman = deps.coding
     .listAllCurrent(projectId)
@@ -145,7 +146,7 @@ export function applyHumanCodingExactMappings(
 
   const targetSet = recordIds && recordIds.length > 0 ? new Set(recordIds) : null;
   const independentCoreIds = getIndependentCoreRecordIdSet(deps, projectId);
-  const coreFieldSet = new Set<string>(INDEPENDENT_CORE_FIELD_IDS);
+  const coreFieldSet = new Set<string>(resolveCoreFieldIds(codebook));
   const currentHuman = deps.coding
     .listAllCurrent(projectId)
     .filter(
@@ -180,7 +181,7 @@ export function applyHumanCodingExactMappings(
       const decision = deps.fulltexts.findLatestDecisionByFile(projectId, latestFile.id);
       if (isFileEligibleForScreening(check, decision)) {
         const pages = deps.fulltexts.listFileTextsByFile(projectId, latestFile.id);
-        fullText = pages.map((p) => p.textRaw).join('\n\n');
+        fullText = assembleFullTextForPrompt(pages);
       }
     }
 
@@ -190,6 +191,7 @@ export function applyHumanCodingExactMappings(
       fullText,
       maxQuoteWords,
       allowIncomplete: true,
+      consistencyRules: activeProto.consistencyRules,
     });
 
     const newId = generateUlid(deps.clock.nowMs(), deps.clock.randomBytes(10));

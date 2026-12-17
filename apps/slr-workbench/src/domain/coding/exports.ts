@@ -17,6 +17,7 @@ import {
   getWideMeasurementCols,
   resolveCodingLongExtraColumns,
   resolveMeasurementFields,
+  stringifyScalarValue,
 } from './exports-columns';
 import {
   appendChoiceLongRows,
@@ -35,7 +36,9 @@ export function generateCodingLongCsv(
   codebook: CodebookDef
 ): string {
   const codeLabels = new Map<string, string>();
+  const codebookFieldTypes = new Map<string, string>();
   for (const field of codebook.fields) {
+    codebookFieldTypes.set(field.id, field.type);
     for (const c of field.codes ?? []) {
       codeLabels.set(`${field.id}:${c.code}`, c.label ?? c.code);
     }
@@ -62,6 +65,7 @@ export function generateCodingLongCsv(
       hwMap: buildHardwareMap(hwItems),
       major: resolveRecordCodebookMajor(rec.codebookVersion, codebook.version),
       codeLabels,
+      codebookFieldTypes,
     };
 
     for (const [fieldId, entry] of Object.entries(fields)) {
@@ -84,6 +88,7 @@ export function generateCodingWideCsv(
 ): string {
   const singleChoiceFields: string[] = [];
   const multiChoiceCols: Array<{ fieldId: string; code: string; colName: string }> = [];
+  const scalarFields: Array<{ id: string; type: 'boolean' | 'numeric' | 'free_text' }> = [];
 
   for (const field of codebook.fields) {
     if (field.type === 'single_choice') {
@@ -96,8 +101,11 @@ export function generateCodingWideCsv(
           colName: `${field.id}__${c.code}`,
         });
       }
+    } else if (field.type === 'boolean' || field.type === 'numeric' || field.type === 'free_text') {
+      scalarFields.push({ id: field.id, type: field.type });
     }
   }
+  const scalarCols = scalarFields.flatMap((f) => (f.type === 'numeric' ? [f.id, `${f.id}_unit`] : [f.id]));
 
   const isEdgeDt = isEdgeDtCodebook(codebook);
   const versionToUse = codebook.version ?? records[0]?.codebookVersion;
@@ -129,6 +137,7 @@ export function generateCodingWideCsv(
     ...derivedCols,
     ...v2ExtraCols,
     ...measurementCols,
+    ...scalarCols,
   ];
 
   const rows: string[] = [headers.join(',')];
@@ -164,6 +173,15 @@ export function generateCodingWideCsv(
     const measurementVals = measurementFields.flatMap((fid) =>
       formatWideMeasurementVals(fields[fid], rec.payload.evidence ?? [])
     );
+    const scalarVals = scalarFields.flatMap((sf) => {
+      const entry = fields[sf.id];
+      if (!entry || isStage4FieldItemList(entry)) return sf.type === 'numeric' ? ['', ''] : [''];
+      const recEntry = entry as { status?: string; value?: unknown; unit?: string };
+      const valStr = recEntry.status === 'NR' ? 'NR' : stringifyScalarValue(recEntry.value);
+      return sf.type === 'numeric'
+        ? [escapeCsv(valStr), escapeCsv(recEntry.status === 'NR' ? '' : (recEntry.unit ?? ''))]
+        : [escapeCsv(valStr)];
+    });
 
     rows.push(
       [
@@ -178,6 +196,7 @@ export function generateCodingWideCsv(
         ...derivedVals,
         ...v2ExtraVals,
         ...measurementVals,
+        ...scalarVals,
       ].join(',')
     );
   }
@@ -195,9 +214,26 @@ export function generateEvidenceSupplementCsv(
     const evidenceList = rec.payload.evidence ?? [];
     const evidenceById = new Map(evidenceList.map((e) => [e.id, e]));
     for (const [fieldId, entry] of Object.entries(rec.payload.fields ?? {})) {
-      if (isStage4FieldItemList(entry)) continue;
+      if (isStage4FieldItemList(entry)) {
+        entry.items.forEach((item, idx) => {
+          const itemLabel = String(
+            item.metric_verbatim ?? item.name_verbatim ?? item.model_verbatim ?? item.dimension ?? item.resource ?? item.tier ?? `item_${idx + 1}`
+          );
+          for (const eid of item.evidence_ids ?? []) {
+            const ev = evidenceById.get(eid);
+            if (ev) {
+              rows.push([
+                escapeCsv(rec.recordId), escapeCsv(rec.bibtexKey), escapeCsv(fieldId),
+                escapeCsv(itemLabel), escapeCsv(ev.quote), escapeCsv(ev.location),
+                escapeCsv(ev.quote_verified ?? 'UNVERIFIED'),
+              ].join(','));
+            }
+          }
+        });
+        continue;
+      }
       if (isStage4FieldMeasurement(entry)) {
-        const val = entry.value ?? '';
+        const val = stringifyScalarValue(entry.value);
         const unit = entry.unit ?? '';
         const status = entry.status ?? (val.trim() ? 'CODED' : 'NR');
         const codeSummary = val.trim() ? [val.trim(), unit.trim()].filter(Boolean).join(' ') : status;

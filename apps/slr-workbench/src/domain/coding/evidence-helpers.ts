@@ -39,11 +39,14 @@ export function countEvidenceReferences(
   return count;
 }
 
+const SCALAR_OR_MEASUREMENT_TYPES = new Set(['measurement', 'boolean', 'numeric', 'free_text']);
+
 function updateFieldEvidenceIds(
   payload: Stage4Payload,
   fieldId: string,
   itemIndex: number | undefined,
-  updater: (prevIds: readonly string[]) => readonly string[]
+  updater: (prevIds: readonly string[]) => readonly string[],
+  fieldType?: string
 ): Stage4Payload {
   const fields = { ...(payload.fields ?? {}) };
   const existing = fields[fieldId];
@@ -63,7 +66,10 @@ function updateFieldEvidenceIds(
   }
 
   const scalarEntry: Stage4FieldEntry =
-    existing ?? ({ codes: [], evidence_ids: [] } as Stage4FieldSingleChoice);
+    existing ??
+    (fieldType && SCALAR_OR_MEASUREMENT_TYPES.has(fieldType)
+      ? ({ status: 'CODED', evidence_ids: [] } as Stage4FieldMeasurement)
+      : ({ codes: [], evidence_ids: [] } as Stage4FieldSingleChoice));
   if (isStage4FieldItemList(scalarEntry)) {
     return payload;
   }
@@ -76,7 +82,8 @@ export function addNewEvidenceToField(
   payload: Stage4Payload,
   fieldId: string,
   itemIndex?: number,
-  initial?: { readonly quote?: string; readonly location?: string }
+  initial?: { readonly quote?: string; readonly location?: string },
+  fieldType?: string
 ): { readonly payload: Stage4Payload; readonly evidenceId: string } {
   const evidence = payload.evidence ?? [];
   const evidenceId = nextEvidenceId(evidence);
@@ -85,8 +92,12 @@ export function addNewEvidenceToField(
     quote: initial?.quote ?? '',
     location: initial?.location ?? '',
   };
-  const withRef = updateFieldEvidenceIds(payload, fieldId, itemIndex, (ids) =>
-    ids.includes(evidenceId) ? ids : [...ids, evidenceId]
+  const withRef = updateFieldEvidenceIds(
+    payload,
+    fieldId,
+    itemIndex,
+    (ids) => (ids.includes(evidenceId) ? ids : [...ids, evidenceId]),
+    fieldType
   );
   return {
     payload: { ...withRef, evidence: [...evidence, newEv] },
@@ -98,13 +109,18 @@ export function linkExistingEvidenceToField(
   payload: Stage4Payload,
   evidenceId: string,
   fieldId: string,
-  itemIndex?: number
+  itemIndex?: number,
+  fieldType?: string
 ): Stage4Payload {
   if (!(payload.evidence ?? []).some((e) => e.id === evidenceId)) {
     return payload;
   }
-  return updateFieldEvidenceIds(payload, fieldId, itemIndex, (ids) =>
-    ids.includes(evidenceId) ? ids : [...ids, evidenceId]
+  return updateFieldEvidenceIds(
+    payload,
+    fieldId,
+    itemIndex,
+    (ids) => (ids.includes(evidenceId) ? ids : [...ids, evidenceId]),
+    fieldType
   );
 }
 
@@ -112,10 +128,15 @@ export function unlinkEvidenceFromField(
   payload: Stage4Payload,
   evidenceId: string,
   fieldId: string,
-  itemIndex?: number
+  itemIndex?: number,
+  fieldType?: string
 ): Stage4Payload {
-  const nextPayload = updateFieldEvidenceIds(payload, fieldId, itemIndex, (ids) =>
-    ids.filter((id) => id !== evidenceId)
+  const nextPayload = updateFieldEvidenceIds(
+    payload,
+    fieldId,
+    itemIndex,
+    (ids) => ids.filter((id) => id !== evidenceId),
+    fieldType
   );
   if (countEvidenceReferences(nextPayload, evidenceId) === 0) {
     return {

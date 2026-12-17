@@ -4,7 +4,11 @@ import {
   type SingleChoiceKappaResult,
 } from '@/domain/coding/agreement';
 import { RUNTIME_DIMENSIONS_V2 } from '@/domain/coding/derive';
-import type { CodingRecordEntity } from '@/domain/coding/types';
+import type { CodingRecordEntity, Stage4FieldEntry } from '@/domain/coding/types';
+import { isStage4FieldItemList, isStage4FieldMeasurement } from '@/domain/coding/types';
+import type { CodebookFieldDef } from '@/domain/coding/validate';
+import { hasCustomMeasurementSchema } from '@/domain/coding/validate-field-rules';
+import { normalizeUnit } from '@/domain/validation/coding-item-comparison';
 import { computeWilsonCi95 } from '@/domain/validation/agreement-stats';
 
 export type PairedEntity = { readonly ai: CodingRecordEntity; readonly human: CodingRecordEntity };
@@ -76,6 +80,39 @@ export function normalizeNumString(raw: unknown): string {
   const s = String(raw ?? '').replace(/,/g, '').trim();
   const num = Number(s);
   return s.length > 0 && !Number.isNaN(num) ? String(num) : s;
+}
+
+export function normalizeScalarAgreementVal(fieldType: 'boolean' | 'numeric' | 'free_text', entry: Stage4FieldEntry | undefined): string {
+  if (!entry || isStage4FieldItemList(entry)) return 'NR';
+  const rec = entry as { status?: string; value?: unknown; unit?: string };
+  if (rec.status === 'NR') return 'NR';
+  if (fieldType === 'boolean') {
+    if (rec.value === true || rec.value === 'true') return 'TRUE';
+    if (rec.value === false || rec.value === 'false') return 'FALSE';
+    return 'NR';
+  }
+  if (fieldType === 'numeric') {
+    const n = normalizeNumString(rec.value);
+    if (!n) return 'NR';
+    const u = normalizeUnit(String(rec.unit ?? ''));
+    return u ? `${n}|${u}` : n;
+  }
+  const txt = typeof rec.value === 'string' ? rec.value.trim().toLowerCase() : String(rec.value ?? '').trim().toLowerCase();
+  return txt || 'NR';
+}
+
+export function normalizeGenericMeasurementKey(field: CodebookFieldDef, entry: Stage4FieldEntry | undefined): string {
+  if (!entry || !isStage4FieldMeasurement(entry)) return 'NR';
+  if (entry.status === 'NR') return 'NR';
+  if (hasCustomMeasurementSchema(field)) {
+    const raw = entry as unknown as Record<string, unknown>;
+    const keys = Object.keys(field.item_fields ?? {}).filter((k) => field.item_fields?.[k]?.type !== 'evidence_ref').sort();
+    return keys.map((k) => `${k}:${String(raw[k] ?? '').trim().toLowerCase()}`).join('|') || 'NR';
+  }
+  const v = entry.value === undefined || entry.value === null ? '' : String(entry.value).trim();
+  if (!v) return entry.single_run ? 'SINGLE_RUN' : 'NR';
+  const u = normalizeUnit(entry.unit ?? '');
+  return `${normalizeNumString(v)}|${u}|${entry.single_run ? '1' : '0'}`;
 }
 
 export function appendV2DerivedAgreementRows(

@@ -38,7 +38,9 @@ import {
 import {
   appendV2DerivedAgreementRows,
   computePairSetJaccard,
+  normalizeGenericMeasurementKey,
   normalizeNumString,
+  normalizeScalarAgreementVal,
   pushJaccardItem,
   pushKappaItem,
   type PairedEntity,
@@ -141,12 +143,21 @@ export class CodingAgreementUseCases {
           flagLowAgreement: res.averageKappa < 0.6,
           agreementMeasure: "Mean Jaccard and Average per-code Cohen's kappa",
         });
-      } else if (field.type === 'measurement') {
+      } else if (field.type === 'boolean' || field.type === 'numeric' || field.type === 'free_text') {
+        const fType = field.type;
         const pairs = paired.map((p) => ({
-          raterA: normalizeTrialDurationKey(p.ai.payload.fields[field.id]),
-          raterB: normalizeTrialDurationKey(p.human.payload.fields[field.id]),
+          raterA: normalizeScalarAgreementVal(fType, p.ai.payload.fields[field.id]),
+          raterB: normalizeScalarAgreementVal(fType, p.human.payload.fields[field.id]),
         }));
-        pushKappaItem(items, field.id, field.type, computeCohenKappaCategorical(pairs), 'Normalized duration match (seconds)');
+        const measure = fType === 'boolean' ? "Cohen's kappa (boolean)" : fType === 'numeric' ? 'Normalized numeric match' : 'Normalized free-text match';
+        pushKappaItem(items, field.id, fType, computeCohenKappaCategorical(pairs), measure);
+      } else if (field.type === 'measurement') {
+        const isDuration = field.id === 'trial_duration' || field.id.toLowerCase().includes('duration');
+        const pairs = paired.map((p) => ({
+          raterA: isDuration ? normalizeTrialDurationKey(p.ai.payload.fields[field.id]) : normalizeGenericMeasurementKey(field, p.ai.payload.fields[field.id]),
+          raterB: isDuration ? normalizeTrialDurationKey(p.human.payload.fields[field.id]) : normalizeGenericMeasurementKey(field, p.human.payload.fields[field.id]),
+        }));
+        pushKappaItem(items, field.id, field.type, computeCohenKappaCategorical(pairs), isDuration ? 'Normalized duration match (seconds)' : 'Normalized measurement match');
       } else if (field.id === 'runtime_measurements') {
         const pairs: Array<{ raterA: string; raterB: string }> = [];
         const dims = isV2 ? RUNTIME_DIMENSIONS_V2 : RUNTIME_DIMENSIONS;

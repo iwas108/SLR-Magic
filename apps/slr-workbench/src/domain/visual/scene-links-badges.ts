@@ -215,7 +215,7 @@ function formatMeasurementBadge(
   evidenceMap: ReadonlyMap<string, Stage4EvidenceItem>,
   fieldId: string
 ): { readonly value: string; readonly status: SceneStatus; readonly evidence: EvidenceRef[] } {
-  const val = (entry.value ?? '').trim();
+  const val = entry.value === undefined || entry.value === null ? '' : String(entry.value).trim();
   const unit = (entry.unit ?? '').trim();
   const status = entry.status ?? (val ? 'CODED' : 'NR');
   if (status === 'NR') {

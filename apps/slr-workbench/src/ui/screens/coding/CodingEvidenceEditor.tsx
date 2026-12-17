@@ -45,7 +45,7 @@ export function CodingEvidenceEditor({
   return (
     <div className="space-y-1.5 pt-1 border-t border-default/50">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+        <span className="text-xs font-semibold uppercase tracking-wider text-muted">
           Evidence Quotes ({linkedItems.length})
         </span>
         {!readOnly && (

@@ -36,7 +36,7 @@ export const CODING_QUEUE_FILTER_OPTIONS: readonly CodingQueueFilterOption[] = [
   { value: 'NEEDS_REVIEW', label: 'Needs Review', rule: 'Papers whose latest coding is not human-verified and has status VALID_WITH_FLAGS, INVALID, or INCOMPLETE, or has validation flags or unverified quotes.' },
   { value: 'OTHER', label: 'Other Codes', rule: 'Papers whose latest coding contains OTHER in any field codes array or item-list entry.' },
   { value: 'UNVERIFIED_QUOTES', label: 'Unverified Quotes', rule: 'Papers whose latest coding has unverifiedQuotes entries or evidence with quote_verified === UNVERIFIED.' },
-  { value: 'CONSISTENCY_FLAGS', label: 'Consistency Flags', rule: 'Papers whose latest coding has a validation flag with rule CONSISTENCY_VIOLATION.' },
+  { value: 'CONSISTENCY_FLAGS', label: 'Consistency Flags', rule: 'Papers whose latest coding has a CONSISTENCY_VIOLATION or PROTOCOL_RULE_* flag.' },
   { value: 'TARGET_NOT_EDGE', label: 'Target Not Edge Twin', rule: 'Papers whose latest coding has derived.TARGET_NOT_EDGE_TWIN_HOST or flag TARGET_NOT_EDGE_TWIN_HOST.' },
   { value: 'NO_R_EC6', label: 'No R Despite EC-6', rule: 'Papers whose latest coding has derived.NO_R_DESPITE_EC6 or flag NO_R_DESPITE_EC6.' },
   { value: 'ERROR', label: 'Errors', rule: 'Papers whose latest coding has status INVALID.' },
@@ -201,7 +201,7 @@ export function matchesCodingQueueFilter(
     case 'UNVERIFIED_QUOTES':
       return c !== null && hasUnverifiedQuotes(c);
     case 'CONSISTENCY_FLAGS':
-      return c !== null && hasValidationRule(c, 'CONSISTENCY_VIOLATION');
+      return c !== null && Boolean(c.validation?.flags?.some((f) => f.rule === 'CONSISTENCY_VIOLATION' || f.rule.startsWith('PROTOCOL_RULE_')));
     case 'TARGET_NOT_EDGE':
       return (
         c !== null &&

@@ -1,12 +1,14 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import type { ProtocolAmendmentEntity } from '@/domain/coding/types';
+import type { CodebookFieldDef } from '@/domain/coding/validate';
 
 export function CodingAmendmentDrawer(props: {
   readonly open: boolean;
   readonly onClose: () => void;
   readonly currentProtocolSemver: string;
+  readonly codebookFields?: readonly CodebookFieldDef[];
   readonly initialFieldId?: string;
   readonly initialOtherText?: string;
   readonly amendments: readonly ProtocolAmendmentEntity[];
@@ -18,6 +20,7 @@ export function CodingAmendmentDrawer(props: {
     newCode: string;
     newLabel: string;
     rationale: string;
+    matchOtherTexts?: readonly string[];
   }) => void;
   readonly isSubmitting?: boolean;
 }): React.ReactElement | null {
@@ -25,31 +28,39 @@ export function CodingAmendmentDrawer(props: {
     open,
     onClose,
     currentProtocolSemver,
-    initialFieldId = 'domain',
+    codebookFields = [],
+    initialFieldId,
     initialOtherText = '',
     amendments,
     onPropose,
     isSubmitting,
   } = props;
 
-  const [fieldId, setFieldId] = useState(initialFieldId);
+  const choiceFields = useMemo(
+    () => codebookFields.filter((f) => f.type === 'single_choice' || f.type === 'multi_choice'),
+    [codebookFields]
+  );
+  const defaultFieldId = initialFieldId || choiceFields[0]?.id || 'domain';
+  const [fieldId, setFieldId] = useState(defaultFieldId);
   const [fromCode] = useState('OTHER');
+  const [matchOtherText, setMatchOtherText] = useState(initialOtherText);
   const [newCode, setNewCode] = useState('');
   const [newLabel, setNewLabel] = useState(initialOtherText);
   const [rationale, setRationale] = useState('');
 
   useEffect(() => {
-    setFieldId(initialFieldId);
+    setFieldId(initialFieldId || choiceFields[0]?.id || 'domain');
+    setMatchOtherText(initialOtherText);
     setNewLabel(initialOtherText);
-    if (initialOtherText) {
-      setNewCode(
-        initialOtherText
-          .toUpperCase()
-          .replace(/[^A-Z0-9]+/g, '_')
-          .replace(/^_+|_+$/g, '')
-      );
-    }
-  }, [initialFieldId, initialOtherText]);
+    setNewCode(
+      initialOtherText
+        ? initialOtherText
+            .toUpperCase()
+            .replace(/[^A-Z0-9]+/g, '_')
+            .replace(/^_+|_+$/g, '')
+        : ''
+    );
+  }, [initialFieldId, initialOtherText, choiceFields, open]);
 
   if (!open) return null;
 
@@ -64,6 +75,7 @@ export function CodingAmendmentDrawer(props: {
       newCode: newCode.trim(),
       newLabel: newLabel.trim(),
       rationale: rationale.trim(),
+      matchOtherTexts: matchOtherText.trim() ? [matchOtherText.trim()] : undefined,
     });
   };
 
@@ -101,14 +113,32 @@ export function CodingAmendmentDrawer(props: {
               <label htmlFor="amend-field" className="text-xs font-medium text-[var(--text-primary)] block mb-1">
                 Field ID
               </label>
-              <input
-                id="amend-field"
-                type="text"
-                value={fieldId}
-                onChange={(e) => setFieldId(e.target.value)}
-                className="w-full text-xs p-2 rounded border border-[var(--border-default)] bg-[var(--bg-subtle)] text-[var(--text-primary)] font-mono"
-                required
-              />
+              {choiceFields.length > 0 ? (
+                <select
+                  id="amend-field"
+                  value={fieldId}
+                  onChange={(e) => setFieldId(e.target.value)}
+                  className="w-full text-xs p-2 rounded border border-[var(--border-default)] bg-[var(--bg-subtle)] text-[var(--text-primary)] font-mono"
+                >
+                  {choiceFields.map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.id} ({f.section ?? f.type})
+                    </option>
+                  ))}
+                  {!choiceFields.some((f) => f.id === fieldId) && (
+                    <option value={fieldId}>{fieldId}</option>
+                  )}
+                </select>
+              ) : (
+                <input
+                  id="amend-field"
+                  type="text"
+                  value={fieldId}
+                  onChange={(e) => setFieldId(e.target.value)}
+                  className="w-full text-xs p-2 rounded border border-[var(--border-default)] bg-[var(--bg-subtle)] text-[var(--text-primary)] font-mono"
+                  required
+                />
+              )}
             </div>
 
             <div>
@@ -121,6 +151,20 @@ export function CodingAmendmentDrawer(props: {
                 value={fromCode}
                 disabled
                 className="w-full text-xs p-2 rounded border border-[var(--border-default)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] font-mono opacity-70"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="amend-match-other" className="text-xs font-medium text-[var(--text-primary)] block mb-1">
+                Match OTHER text (optional, leave blank to remap all OTHER)
+              </label>
+              <input
+                id="amend-match-other"
+                type="text"
+                value={matchOtherText}
+                onChange={(e) => setMatchOtherText(e.target.value)}
+                placeholder="Exact OTHER text to remap..."
+                className="w-full text-xs p-2 rounded border border-[var(--border-default)] bg-[var(--bg-subtle)] text-[var(--text-primary)]"
               />
             </div>
 
@@ -205,14 +249,14 @@ export function CodingAmendmentDrawer(props: {
                   >
                     <div className="flex items-center justify-between font-semibold text-[var(--text-primary)]">
                       <span data-identifier="true">{am.fieldId}: {am.fromCode} &rarr; {am.newCode}</span>
-                      <span className="text-[11px] font-normal text-[var(--text-secondary)]">
+                      <span className="text-xs font-normal text-[var(--text-secondary)]">
                         {am.affectedRecordsCount} papers affected
                       </span>
                     </div>
-                    <div className="text-[11px] text-[var(--text-secondary)]">
+                    <div className="text-xs text-[var(--text-secondary)]">
                       Label: {am.newLabel}
                     </div>
-                    <p className="text-[11px] text-[var(--text-primary)] italic">
+                    <p className="text-xs text-[var(--text-primary)] italic">
                       &ldquo;{am.rationale}&rdquo;
                     </p>
                   </div>

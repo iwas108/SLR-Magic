@@ -186,4 +186,30 @@ describe('Coding screen keyboard shortcuts & shortcut-only footer', () => {
     expect(html).not.toContain('Import JSON');
     expect(html).not.toContain('Export JSON');
   });
+
+  it('handles Alt+ArrowUp and Alt+ArrowDown for Prev/Next paper when import drawer is closed', () => {
+    const onPrevPaper = vi.fn();
+    const onNextPaper = vi.fn();
+    const params = createParams({ onPrevPaper, onNextPaper });
+    const preventUp = vi.fn();
+    const preventDown = vi.fn();
+    handleCodingShortcutKeyDown(
+      { key: 'ArrowUp', ctrlKey: false, metaKey: false, shiftKey: false, altKey: true, repeat: false, preventDefault: preventUp },
+      params
+    );
+    handleCodingShortcutKeyDown(
+      { key: 'ArrowDown', ctrlKey: false, metaKey: false, shiftKey: false, altKey: true, repeat: false, preventDefault: preventDown },
+      params
+    );
+    expect(preventUp).toHaveBeenCalledOnce();
+    expect(preventDown).toHaveBeenCalledOnce();
+    expect(onPrevPaper).toHaveBeenCalledOnce();
+    expect(onNextPaper).toHaveBeenCalledOnce();
+
+    handleCodingShortcutKeyDown(
+      { key: 'ArrowDown', ctrlKey: false, metaKey: false, shiftKey: false, altKey: true, repeat: false, preventDefault: vi.fn() },
+      createParams({ isImportOpen: true, onPrevPaper, onNextPaper })
+    );
+    expect(onNextPaper).toHaveBeenCalledOnce();
+  });
 });

@@ -78,7 +78,7 @@ export interface Stage4FieldItemList {
 export interface Stage4FieldMeasurement {
   readonly status?: 'CODED' | 'NR';
   readonly codes?: readonly string[];
-  readonly value?: string;
+  readonly value?: string | number | boolean;
   readonly unit?: string;
   readonly single_run?: boolean;
   readonly location?: string;
@@ -121,6 +121,8 @@ export function isStage4FieldMeasurement(
     rec.status === 'CODED' ||
     rec.status === 'NR' ||
     typeof rec.value === 'string' ||
+    typeof rec.value === 'number' ||
+    typeof rec.value === 'boolean' ||
     typeof rec.unit === 'string' ||
     typeof rec.single_run === 'boolean'
   );

@@ -196,6 +196,7 @@ export async function handleGetCodingWorkbench(
         }
       : null,
     codebook,
+    consistencyRules: activeProtocol?.consistencyRules ?? [],
     maxQuoteWords,
     items,
     amendments,
@@ -258,6 +259,7 @@ export async function handlePostCodingAction(
       newCode: data.newCode,
       newLabel: data.newLabel,
       rationale: data.rationale,
+      matchOtherTexts: data.matchOtherTexts,
     });
     return Response.json(amendment, { status: 201 });
   } catch (err: unknown) {

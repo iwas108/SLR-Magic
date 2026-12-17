@@ -11,6 +11,7 @@ import { OfflinePdfReaderSlot } from '@/ui/components/OfflinePdfReaderSlot';
 import { useWorkbenchMode } from '@/ui/lib/workbench-mode';
 import { flashHighlightElement } from './coding-flag-navigation';
 import { CodingFulltextView } from './CodingFulltextView';
+import type { CodebookFieldDef } from '@/domain/coding/validate';
 import type { CodingWorkbenchItem } from './types';
 
 export function CodingReaderPane(props: {
@@ -18,10 +19,22 @@ export function CodingReaderPane(props: {
   readonly hideAiForBlindMode?: boolean;
   readonly fullTextLoading?: boolean;
   readonly highlight?: PdfHighlightSpan | null;
+  readonly jumpToPageRequest?: { readonly pageNumber: number; readonly nonce: number } | null;
   readonly focusEvidenceRequest?: { readonly evidenceId: string; readonly nonce: number } | null;
+  readonly codebookFields?: readonly CodebookFieldDef[];
+  readonly onCiteSelectedQuote?: (fieldId: string, quote: string, pageNumber: number) => void;
   readonly onHighlightChange?: (hl: PdfHighlightSpan | null) => void;
 }): React.ReactElement {
-  const { item, hideAiForBlindMode = false, fullTextLoading = false, highlight: controlledHighlight, focusEvidenceRequest } = props;
+  const {
+    item,
+    hideAiForBlindMode = false,
+    fullTextLoading = false,
+    highlight: controlledHighlight,
+    jumpToPageRequest,
+    focusEvidenceRequest,
+    codebookFields,
+    onCiteSelectedQuote,
+  } = props;
   const { isReadOnly } = useWorkbenchMode();
   const [viewMode, setViewMode] = useState<'abstract' | 'fulltext' | 'quotes' | 'pdf'>('fulltext');
   const [pdfPage, setPdfPage] = useState<number>(1);
@@ -30,11 +43,26 @@ export function CodingReaderPane(props: {
   const activeHighlight = controlledHighlight ?? internalHighlight;
 
   useEffect(() => {
+    setInternalHighlight(null);
+    setPdfPage(controlledHighlight?.pageNumber ?? 1);
+  }, [item?.record.id, controlledHighlight?.pageNumber]);
+
+  useEffect(() => {
     if (controlledHighlight) {
       setViewMode('pdf');
       setPdfPage(controlledHighlight.pageNumber);
     }
   }, [controlledHighlight]);
+
+  useEffect(() => {
+    if (!jumpToPageRequest) return;
+    setPdfPage(jumpToPageRequest.pageNumber);
+    setViewMode('fulltext');
+    const timer = window.setTimeout(() => {
+      document.getElementById(`coding-page-${jumpToPageRequest.pageNumber}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [jumpToPageRequest]);
 
   useEffect(() => {
     if (!focusEvidenceRequest) return;
@@ -182,7 +210,14 @@ export function CodingReaderPane(props: {
           </div>
         )}
 
-        {viewMode === 'fulltext' && <CodingFulltextView item={item} loading={fullTextLoading} />}
+        {viewMode === 'fulltext' && (
+          <CodingFulltextView
+            item={item}
+            loading={fullTextLoading}
+            codebookFields={codebookFields}
+            onCiteSelectedQuote={onCiteSelectedQuote}
+          />
+        )}
 
         {viewMode === 'pdf' && (
           <div className="h-full flex flex-col space-y-2">
@@ -204,64 +239,35 @@ export function CodingReaderPane(props: {
               Coded Evidence Quotes ({evidence.length})
             </h3>
             {evidence.length === 0 ? (
-              <p className="text-xs text-muted italic">
-                No evidence quotes extracted yet. Run Stage 4 coding to extract evidence.
-              </p>
+              <p className="text-xs text-muted italic">No evidence quotes extracted yet. Run Stage 4 coding to extract evidence.</p>
             ) : (
               <div className="space-y-2.5">
                 {evidence.map((ev) => {
                   const verified = ev.quote_verified ?? 'EXACT';
                   const pageNum = ev.page ?? null;
-
+                  const badgeStatus = verified === 'EXACT' || verified === 'NORMALISED' ? 'include'
+                    : verified === 'FUZZY' || verified === 'ELLIPSIS' || verified === 'TABLE_CELLS' || verified === 'CHECK_IN_PDF_VISUAL' ? 'needs_review' : 'exclude';
                   return (
-                    <div
-                      key={ev.id}
-                      data-reader-evidence-id={ev.id}
-                      className="p-3 rounded border border-default bg-subtle space-y-1.5"
-                    >
+                    <div key={ev.id} data-reader-evidence-id={ev.id} className="p-3 rounded border border-default bg-subtle space-y-1.5">
                       <div className="flex items-center justify-between text-xs">
                         <div className="flex items-center gap-2">
-                          <span className="font-semibold text-primary font-mono">
-                            {ev.id}
-                          </span>
+                          <span className="font-semibold text-primary font-mono">{ev.id}</span>
                           <span className="text-muted">· {ev.location}</span>
                           {pageNum && (
-                            <button
-                              type="button"
-                              onClick={() => jumpToPage(pageNum)}
-                              className="text-accent underline text-xs hover:opacity-80 cursor-pointer"
-                            >
+                            <button type="button" onClick={() => jumpToPage(pageNum)} className="text-accent underline text-xs hover:opacity-80 cursor-pointer">
                               Jump to Page {pageNum}
                             </button>
                           )}
                           {(item.activeFileId || isReadOnly) && (
-                            <button
-                              type="button"
-                              data-testid={`btn-coding-show-in-pdf-${ev.id}`}
-                              onClick={() => handleShowEvidenceInPdf(ev)}
-                              className="text-xs px-2 py-0.5 rounded border border-default bg-surface hover:bg-subtle text-primary font-medium cursor-pointer"
-                            >
+                            <button type="button" data-testid={`btn-coding-show-in-pdf-${ev.id}`} onClick={() => handleShowEvidenceInPdf(ev)}
+                              className="text-xs px-2 py-0.5 rounded border border-default bg-surface hover:bg-subtle text-primary font-medium cursor-pointer">
                               Show in PDF
                             </button>
                           )}
                         </div>
-                        <StatusBadge
-                          status={
-                            verified === 'EXACT' || verified === 'NORMALISED'
-                              ? 'include'
-                              : verified === 'FUZZY' ||
-                                  verified === 'ELLIPSIS' ||
-                                  verified === 'TABLE_CELLS' ||
-                                  verified === 'CHECK_IN_PDF_VISUAL'
-                                ? 'needs_review'
-                                : 'exclude'
-                          }
-                          label={formatEnumLabel(verified)}
-                        />
+                        <StatusBadge status={badgeStatus} label={formatEnumLabel(verified)} />
                       </div>
-                      <p className="text-xs text-primary italic font-serif leading-relaxed">
-                        &ldquo;{ev.quote}&rdquo;
-                      </p>
+                      <p className="text-xs text-primary italic font-serif leading-relaxed">&ldquo;{ev.quote}&rdquo;</p>
                     </div>
                   );
                 })}

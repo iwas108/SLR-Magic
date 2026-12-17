@@ -1,11 +1,12 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import type { ConsistencyRule } from '@slr-magic/contracts';
 import { evaluateCodingPayload } from '@/domain/coding/evaluate';
 import { addNewEvidenceToField, linkExistingEvidenceToField, unlinkEvidenceFromField, updateEvidenceItem } from '@/domain/coding/evidence-helpers';
 import { countDraftContent } from '@/domain/coding/parse-stage4-text';
 import { assembleFullTextForPrompt } from '@/domain/fulltext/fulltext-rules';
-import { INDEPENDENT_CORE_FIELD_IDS } from '@/domain/validation/independent-core-check';
+import { resolveCoreFieldIds } from '@/domain/validation/independent-core-check';
 import { isStage4FieldItemList, type CodingRecordEntity, type CodingRole, type CodingValidationFlag, type Stage4FieldItemList, type Stage4FieldMeasurement, type Stage4ItemListItem, type Stage4Payload } from '@/domain/coding/types';
 import type { CodebookDef, CodebookFieldDef } from '@/domain/coding/validate';
 import type { HumanMigrationPaperReport } from '@/domain/coding/human-coding-migration';
@@ -19,6 +20,7 @@ import { CodingFieldsFooter, CodingFieldsHeader } from './CodingFieldsHeader';
 import { CodingItemListCard } from './CodingItemListCard';
 import { CodingJsonImportDrawer } from './CodingJsonImportDrawer';
 import { CodingMeasurementCard } from './CodingMeasurementCard';
+import { CodingSectionList } from './CodingSectionList';
 import type { CodingWorkbenchItem } from './types';
 import { cloneStage4Payload, downloadCodingDraftJson } from './coding-draft-json';
 import { useCodingShortcuts } from './useCodingShortcuts';
@@ -26,7 +28,7 @@ import { useUnsavedBlindCoreSync } from './useUnsavedBlindCoreSync';
 
 export interface CodingFieldsPaneProps {
   readonly projectId?: string; readonly isIndependentCoreRecord?: boolean; readonly item: CodingWorkbenchItem | null;
-  readonly codebook: CodebookDef; readonly maxQuoteWords?: number; readonly hideAiForBlindMode?: boolean;
+  readonly codebook: CodebookDef; readonly consistencyRules?: readonly ConsistencyRule[]; readonly maxQuoteWords?: number; readonly hideAiForBlindMode?: boolean;
   readonly coreFieldsOnly?: boolean; readonly blindHumanRecord?: CodingRecordEntity | null;
   readonly savedIncompleteDraft?: CodingRecordEntity | null; readonly migrationReport?: HumanMigrationPaperReport | null;
   readonly onOpenMigration?: () => void;
@@ -36,15 +38,19 @@ export interface CodingFieldsPaneProps {
   readonly onRevealEvidenceInReader?: (evidenceId: string) => void;
   readonly isSaving?: boolean; readonly saveError?: string | null;
   readonly onDismissSaveError?: () => void; readonly onDirtyChange?: (dirty: boolean) => void;
+  readonly openImportNonce?: number; readonly exportDraftNonce?: number;
+  readonly pendingCiteRequest?: { readonly fieldId: string; readonly quote: string; readonly pageNumber: number; readonly nonce: number } | null;
+  readonly queueIndex?: number; readonly queueTotal?: number; readonly onPrevPaper?: () => void; readonly onNextPaper?: () => void;
 }
 
 export function CodingFieldsPane(props: CodingFieldsPaneProps): React.ReactElement {
   const { isReadOnly } = useWorkbenchMode();
   const {
-    projectId, isIndependentCoreRecord = false, item, codebook, maxQuoteWords = 50,
+    projectId, isIndependentCoreRecord = false, item, codebook, consistencyRules, maxQuoteWords = 50,
     hideAiForBlindMode = false, coreFieldsOnly = false, blindHumanRecord, savedIncompleteDraft = null,
     migrationReport, onOpenMigration, onSaveReview, onOpenAmend, onJumpToPage, onShowInPdf,
     onRevealEvidenceInReader, isSaving, saveError, onDismissSaveError, onDirtyChange,
+    openImportNonce = 0, exportDraftNonce = 0, pendingCiteRequest, queueIndex, queueTotal, onPrevPaper, onNextPaper,
   } = props;
   const codingRecord = coreFieldsOnly ? (blindHumanRecord ?? null) : (item?.codingRecord ?? null);
   const isHumanRecord = codingRecord?.coderType === 'HUMAN';
@@ -58,39 +64,38 @@ export function CodingFieldsPane(props: CodingFieldsPaneProps): React.ReactEleme
   const [importOpen, setImportOpen] = useState(false);
   const [importedSha256, setImportedSha256] = useState<string | null>(null);
   const [incompleteSaveWarning, setIncompleteSaveWarning] = useState<PreSaveIncompleteWarning | null>(null);
+  const [collapsedSections, setCollapsedSections] = useState<ReadonlySet<string>>(() => new Set());
   useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
+  useEffect(() => { if (openImportNonce > 0 && !isReadOnly) setImportOpen(true); }, [openImportNonce, isReadOnly]);
+  const lastCiteNonceRef = useRef(0);
+  useEffect(() => {
+    if (!pendingCiteRequest || pendingCiteRequest.nonce === lastCiteNonceRef.current || isReadOnly) return;
+    lastCiteNonceRef.current = pendingCiteRequest.nonce;
+    const fDef = (codebook.fields ?? []).find((f) => f.id === pendingCiteRequest.fieldId);
+    setDraftPayload((prev) => addNewEvidenceToField(prev, pendingCiteRequest.fieldId, undefined, { quote: pendingCiteRequest.quote, location: `Page ${pendingCiteRequest.pageNumber}` }, fDef?.type).payload);
+    setDirty(true);
+    toast.success(`Added quote from Page ${pendingCiteRequest.pageNumber} to ${pendingCiteRequest.fieldId}.`);
+  }, [pendingCiteRequest, isReadOnly, codebook.fields]);
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
-  const codingRecordRef = useRef(codingRecord);
-  codingRecordRef.current = codingRecord;
-  const dirtyRef = useRef(dirty);
-  dirtyRef.current = dirty;
-  const prevResetRef = useRef({
-    recordId: item?.record.id ?? null, codingRecordId: codingRecord?.id ?? null, effectiveHideAi, coreFieldsOnly,
-  });
+  const codingRecordRef = useRef(codingRecord); codingRecordRef.current = codingRecord;
+  const dirtyRef = useRef(dirty); dirtyRef.current = dirty;
+  const prevResetRef = useRef({ recordId: item?.record.id ?? null, codingRecordId: codingRecord?.id ?? null, effectiveHideAi, coreFieldsOnly });
 
   useEffect(() => {
-    const recordId = item?.record.id ?? null;
-    const codingRecordId = codingRecord?.id ?? null;
-    const prev = prevResetRef.current;
-    const recordChanged = prev.recordId !== recordId;
-    const modeChanged = prev.effectiveHideAi !== effectiveHideAi || prev.coreFieldsOnly !== coreFieldsOnly;
-    const codingIdChanged = prev.codingRecordId !== codingRecordId;
-    if (!recordChanged && !modeChanged && !codingIdChanged) return;
+    const recordId = item?.record.id ?? null; const codingRecordId = codingRecord?.id ?? null; const prev = prevResetRef.current;
+    const recordChanged = prev.recordId !== recordId; const modeChanged = prev.effectiveHideAi !== effectiveHideAi || prev.coreFieldsOnly !== coreFieldsOnly;
+    if (!recordChanged && !modeChanged && prev.codingRecordId === codingRecordId) return;
     prevResetRef.current = { recordId, codingRecordId, effectiveHideAi, coreFieldsOnly };
-    if (!recordChanged && !modeChanged && codingIdChanged && dirtyRef.current && !isHumanRecord) return;
+    if (!recordChanged && !modeChanged && dirtyRef.current && !isHumanRecord) return;
     setImportOpen(false); setImportedSha256(null); setIncompleteSaveWarning(null);
-    const rec = codingRecordRef.current;
-    setDraftPayload(effectiveHideAi && !isHumanRecord ? { evidence: [], fields: {} } : cloneStage4Payload(rec?.payload));
+    setDraftPayload(effectiveHideAi && !isHumanRecord ? { evidence: [], fields: {} } : cloneStage4Payload(codingRecordRef.current?.payload));
     setDirty(false);
   }, [item?.record.id, codingRecord?.id, effectiveHideAi, coreFieldsOnly, isHumanRecord]);
 
   const activeCodebook = useMemo<CodebookDef>(() => {
     const base = item?.codebook ?? codebook;
-    const versionStr = isHumanRecord
-      ? (codingRecord?.codebookVersion ?? base.version ?? '1.0.0')
-      : (base.version ?? codingRecord?.codebookVersion ?? '1.0.0');
-    return { ...base, version: versionStr };
+    return { ...base, version: isHumanRecord ? (codingRecord?.codebookVersion ?? base.version ?? '1.0.0') : (base.version ?? codingRecord?.codebookVersion ?? '1.0.0') };
   }, [item, codebook, codingRecord, isHumanRecord]);
 
   const fullText = useMemo(
@@ -101,10 +106,10 @@ export function CodingFieldsPane(props: CodingFieldsPaneProps): React.ReactEleme
   const liveEval = useMemo(() => {
     try {
       return evaluateCodingPayload({
-        payload: draftPayload, codebook: activeCodebook, fullText: '', maxQuoteWords, verifyQuotes: false, allowIncomplete: true,
+        payload: draftPayload, codebook: activeCodebook, fullText: '', maxQuoteWords, verifyQuotes: false, allowIncomplete: true, consistencyRules,
       });
     } catch { return null; }
-  }, [draftPayload, activeCodebook, maxQuoteWords]);
+  }, [draftPayload, activeCodebook, maxQuoteWords, consistencyRules]);
 
   const validation = useMemo(
     () => resolveDisplayedValidation({ codingRecord, liveValidation: liveEval?.validation, draftPayload, dirty, hideAiForBlindMode: effectiveHideAi, isHumanRecord }),
@@ -130,10 +135,12 @@ export function CodingFieldsPane(props: CodingFieldsPaneProps): React.ReactEleme
   const handleExportJson = useCallback(() => {
     if (item) downloadCodingDraftJson(item.record.id, draftPayload);
   }, [item, draftPayload]);
+  useEffect(() => { if (exportDraftNonce > 0) handleExportJson(); }, [exportDraftNonce, handleExportJson]);
 
   useCodingShortcuts({
     canSave: !isActionDisabled, canImportJson: !isActionDisabled, canExportJson: Boolean(item), isImportOpen: importOpen,
     onSave: handleSave, onOpenImportJson: () => setImportOpen(true), onCloseImportJson: () => setImportOpen(false), onExportJson: handleExportJson,
+    onPrevPaper, onNextPaper,
   });
 
   const referenceCounts = useMemo(() => {
@@ -158,18 +165,18 @@ export function CodingFieldsPane(props: CodingFieldsPaneProps): React.ReactEleme
   };
   const handleSelectFlag = (flag: CodingValidationFlag, occurrenceIndex: number) => {
     const target = resolveFlagNavigationTarget(flag, draftPayload, occurrenceIndex);
+    if (target.fieldId) {
+      const fSec = activeCodebook.fields?.find((f) => f.id === target.fieldId)?.section?.trim() || 'General';
+      setCollapsedSections((prev) => { if (!prev.has(fSec)) return prev; const n = new Set(prev); n.delete(fSec); return n; });
+    }
     if (scrollToFlagTarget(scrollContainerRef.current, target)) return;
     if (target.evidenceId && onRevealEvidenceInReader) {
       onRevealEvidenceInReader(target.evidenceId);
-      toast.info(coreFieldsOnly && target.fieldId
-        ? `Field '${target.fieldId}' is hidden in Independent core check — opened quote ${target.evidenceId} in Evidence tab.`
-        : `Opened quote ${target.evidenceId} in the Evidence tab.`);
+      toast.info(coreFieldsOnly && target.fieldId ? `Field '${target.fieldId}' is hidden in Independent core check — opened quote ${target.evidenceId} in Evidence tab.` : `Opened quote ${target.evidenceId} in the Evidence tab.`);
       return;
     }
     if (target.fieldId) {
-      toast.info(coreFieldsOnly
-        ? `Field '${target.fieldId}' is hidden in Independent core check — switch queue filter to All to edit it.`
-        : `Could not locate field '${target.fieldId}' on screen.`);
+      toast.info(coreFieldsOnly ? `Field '${target.fieldId}' is hidden in Independent core check — switch queue filter to All to edit it.` : `Could not locate field '${target.fieldId}' on screen.`);
     }
   };
 
@@ -200,18 +207,19 @@ export function CodingFieldsPane(props: CodingFieldsPaneProps): React.ReactEleme
   const allEvidence = draftPayload.evidence ?? [];
   const allFlags = validation?.flags ?? [];
   const showFlags = allFlags.filter((f) => f.rule !== 'INCOMPLETE_REQUIRED_SUBFIELD');
-  const coreSet = INDEPENDENT_CORE_FIELD_IDS as readonly string[];
+  const coreSet = resolveCoreFieldIds(activeCodebook);
   const incompleteFlags = !effectiveHideAi || isHumanRecord
     ? allFlags.filter((f) => f.rule === 'INCOMPLETE_REQUIRED_SUBFIELD' && (!coreFieldsOnly || coreSet.includes(f.fieldId ?? '')))
     : [];
   const disabledReason = codingRecord !== null && !codingRecord.protocolVersionId ? 'Cannot save: protocol version not recorded' : undefined;
+  const visibleFields = (activeCodebook.fields ?? []).filter((f) => !coreFieldsOnly || coreSet.includes(f.id));
 
   return (
     <section aria-label="Codebook Fields" className="flex flex-col h-full overflow-hidden bg-surface">
       <div ref={scrollContainerRef} className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4">
         <CodingFieldsHeader
           codingRecord={codingRecord} activeCodebook={activeCodebook} hideAiForBlindMode={effectiveHideAi}
-          coreFieldsOnly={coreFieldsOnly} isHumanRecord={isHumanRecord} validationStatus={validation?.status}
+          coreFieldsOnly={coreFieldsOnly} coreFieldsCount={coreSet.length} isHumanRecord={isHumanRecord} validationStatus={validation?.status}
           showFlags={showFlags} incompleteFlags={incompleteFlags} derived={derived}
           savedIncompleteDraft={!dirty ? savedIncompleteDraft : null}
           onLoadSavedDraft={handleLoadSavedDraft} onSelectFlag={handleSelectFlag}
@@ -225,56 +233,50 @@ export function CodingFieldsPane(props: CodingFieldsPaneProps): React.ReactEleme
             </pre>
           </div>
         ) : (
-          <div className="space-y-3">
-            {(activeCodebook.fields ?? [])
-              .filter((f) => !coreFieldsOnly || (INDEPENDENT_CORE_FIELD_IDS as readonly string[]).includes(f.id))
-              .map((fieldDef) => {
+          <CodingSectionList
+            fields={visibleFields}
+            draftFields={draftPayload.fields ?? {}}
+            collapsedSections={collapsedSections}
+            onToggleSection={(sec) => setCollapsedSections((prev) => { const n = new Set(prev); if (n.has(sec)) n.delete(sec); else n.add(sec); return n; })}
+            renderField={(fieldDef) => {
               const fieldEntry = draftPayload.fields?.[fieldDef.id];
               const aiFieldEntry = codingRecord?.payload?.fields?.[fieldDef.id];
-              const showPdfFn = onShowInPdf
-                ? (ev: (typeof allEvidence)[number]) => onShowInPdf({ pageNumber: ev.page ?? 1, quote: ev.quote, criterionCode: 'CODING', criterionLabel: `Evidence ${ev.id}${ev.location ? `: ${ev.location}` : ''}` })
-                : undefined;
-
+              const showPdfFn = onShowInPdf ? (ev: (typeof allEvidence)[number]) => onShowInPdf({ pageNumber: ev.page ?? 1, quote: ev.quote, criterionCode: 'CODING', criterionLabel: `Evidence ${ev.id}${ev.location ? `: ${ev.location}` : ''}` }) : undefined;
               if (fieldDef.type === 'item_list') {
-                const currentItems = fieldEntry && 'items' in fieldEntry ? (fieldEntry.items as Stage4ItemListItem[]) : [];
-                const aiItems = aiFieldEntry && 'items' in aiFieldEntry ? (aiFieldEntry.items as Stage4ItemListItem[]) : [];
                 return <CodingItemListCard
                   key={fieldDef.id} fieldDef={fieldDef} codebook={activeCodebook}
                   fieldEntry={fieldEntry && isStage4FieldItemList(fieldEntry) ? fieldEntry : undefined}
-                  items={currentItems} aiItems={aiItems} hardwareItems={hardwareItems} derived={derived}
-                  allEvidence={allEvidence} referenceCounts={referenceCounts}
+                  items={fieldEntry && 'items' in fieldEntry ? (fieldEntry.items as Stage4ItemListItem[]) : []}
+                  aiItems={aiFieldEntry && 'items' in aiFieldEntry ? (aiFieldEntry.items as Stage4ItemListItem[]) : []}
+                  hardwareItems={hardwareItems} derived={derived} allEvidence={allEvidence} referenceCounts={referenceCounts}
                   hideAiForBlindMode={effectiveHideAi && !isHumanRecord} readOnly={isReadOnly}
                   onStatusChange={(status, nextItems) => handleItemListChange(fieldDef.id, status, nextItems)}
-                  onAddNewQuote={(idx) => updateDraft(addNewEvidenceToField(draftPayload, fieldDef.id, idx).payload)}
-                  onLinkExistingQuote={(idx, eid) => updateDraft(linkExistingEvidenceToField(draftPayload, eid, fieldDef.id, idx))}
-                  onUnlinkQuote={(idx, eid) => updateDraft(unlinkEvidenceFromField(draftPayload, eid, fieldDef.id, idx))}
+                  onAddNewQuote={(idx) => updateDraft(addNewEvidenceToField(draftPayload, fieldDef.id, idx, undefined, fieldDef.type).payload)}
+                  onLinkExistingQuote={(idx, eid) => updateDraft(linkExistingEvidenceToField(draftPayload, eid, fieldDef.id, idx, fieldDef.type))}
+                  onUnlinkQuote={(idx, eid) => updateDraft(unlinkEvidenceFromField(draftPayload, eid, fieldDef.id, idx, fieldDef.type))}
                   onUpdateQuote={(eid, patch) => updateDraft(updateEvidenceItem(draftPayload, eid, patch))}
                   onJumpToPage={onJumpToPage} onShowInPdf={showPdfFn}
                 />;
               }
               const scalarQuoteProps = {
                 allEvidence, referenceCounts, hideAiForBlindMode: effectiveHideAi && !isHumanRecord,
-                onAddNewQuote: () => updateDraft(addNewEvidenceToField(draftPayload, fieldDef.id).payload),
-                onLinkExistingQuote: (eid: string) => updateDraft(linkExistingEvidenceToField(draftPayload, eid, fieldDef.id)),
-                onUnlinkQuote: (eid: string) => updateDraft(unlinkEvidenceFromField(draftPayload, eid, fieldDef.id)),
+                onAddNewQuote: () => updateDraft(addNewEvidenceToField(draftPayload, fieldDef.id, undefined, undefined, fieldDef.type).payload),
+                onLinkExistingQuote: (eid: string) => updateDraft(linkExistingEvidenceToField(draftPayload, eid, fieldDef.id, undefined, fieldDef.type)),
+                onUnlinkQuote: (eid: string) => updateDraft(unlinkEvidenceFromField(draftPayload, eid, fieldDef.id, undefined, fieldDef.type)),
                 onUpdateQuote: (eid: string, patch: { readonly quote?: string; readonly location?: string }) => updateDraft(updateEvidenceItem(draftPayload, eid, patch)),
                 onJumpToPage, onShowInPdf: showPdfFn,
               };
               if (fieldDef.type === 'measurement' || fieldDef.id === 'trial_duration') {
-                return <CodingMeasurementCard
-                  key={fieldDef.id} fieldDef={fieldDef} {...scalarQuoteProps} readOnly={isReadOnly}
+                return <CodingMeasurementCard key={fieldDef.id} fieldDef={fieldDef} {...scalarQuoteProps} readOnly={isReadOnly}
                   fieldEntry={fieldEntry as Stage4FieldMeasurement} aiFieldEntry={aiFieldEntry as Stage4FieldMeasurement}
-                  onChange={(next) => updateDraft({ ...draftPayload, fields: { ...draftPayload.fields, [fieldDef.id]: next } })}
-                />;
+                  onChange={(next) => updateDraft({ ...draftPayload, fields: { ...draftPayload.fields, [fieldDef.id]: next } })} />;
               }
-              return <CodingFieldCard
-                key={fieldDef.id} fieldDef={fieldDef} fieldEntry={fieldEntry} aiFieldEntry={aiFieldEntry} {...scalarQuoteProps} readOnly={isReadOnly}
+              return <CodingFieldCard key={fieldDef.id} fieldDef={fieldDef} fieldEntry={fieldEntry} aiFieldEntry={aiFieldEntry} {...scalarQuoteProps} readOnly={isReadOnly}
                 onCodeChange={handleCodeChange} onOtherTextChange={handleOtherTextChange}
                 onScalarChange={(next) => updateDraft({ ...draftPayload, fields: { ...draftPayload.fields, [fieldDef.id]: next } })}
-                onOpenAmend={isReadOnly ? undefined : onOpenAmend}
-              />;
-            })}
-          </div>
+                onOpenAmend={isReadOnly ? undefined : onOpenAmend} />;
+            }}
+          />
         )}
       </div>
 
@@ -284,8 +286,8 @@ export function CodingFieldsPane(props: CodingFieldsPaneProps): React.ReactEleme
         </div>
       ) : (
         <>
-          <CodingFieldsFooter shortId={item.record.id.length > 12 ? item.record.id.slice(-8) : item.record.id} dirty={dirty} isSaving={isSaving} disabled={isActionDisabled} disabledReason={disabledReason} saveError={saveError} onDismissSaveError={onDismissSaveError} incompleteSaveWarning={incompleteSaveWarning} onDismissIncompleteSaveWarning={() => setIncompleteSaveWarning(null)} onFixFirstMissing={incompleteSaveWarning?.missingFlags[0] ? () => handleSelectFlag(incompleteSaveWarning.missingFlags[0]!, 0) : undefined} onSave={handleSave} />
-          <CodingJsonImportDrawer open={importOpen} codebook={activeCodebook} fullText={fullText} existingDraftCounts={countDraftContent(draftPayload)} onClose={() => setImportOpen(false)} onImport={(nextPayload, sha256, summary) => { setDraftPayload(nextPayload); setDirty(true); setImportedSha256(sha256); setIncompleteSaveWarning(null); setImportOpen(false); toast.success(`Imported ${summary.recognizedFieldCount} fields and ${summary.evidenceCount} quotes. Review, then save.`); }} />
+          <CodingFieldsFooter shortId={item.record.id.length > 12 ? item.record.id.slice(-8) : item.record.id} dirty={dirty} isSaving={isSaving} disabled={isActionDisabled} disabledReason={disabledReason} saveError={saveError} onDismissSaveError={onDismissSaveError} incompleteSaveWarning={incompleteSaveWarning} onDismissIncompleteSaveWarning={() => setIncompleteSaveWarning(null)} onFixFirstMissing={incompleteSaveWarning?.missingFlags[0] ? () => handleSelectFlag(incompleteSaveWarning.missingFlags[0]!, 0) : undefined} onSave={handleSave} queueIndex={queueIndex} queueTotal={queueTotal} onPrevPaper={onPrevPaper} onNextPaper={onNextPaper} />
+          <CodingJsonImportDrawer open={importOpen} codebook={activeCodebook} consistencyRules={consistencyRules} fullText={fullText} existingDraftCounts={countDraftContent(draftPayload)} onClose={() => setImportOpen(false)} onImport={(nextPayload, sha256, summary) => { setDraftPayload(nextPayload); setDirty(true); setImportedSha256(sha256); setIncompleteSaveWarning(null); setImportOpen(false); toast.success(`Imported ${summary.recognizedFieldCount} fields and ${summary.evidenceCount} quotes. Review, then save.`); }} />
         </>
       )}
     </section>

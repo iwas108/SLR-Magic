@@ -1,6 +1,6 @@
 import { matchQuoteInFullText } from '../screening/quote-verifier';
 import { evaluateConsistencyRule } from './consistency-evaluator';
-import { isEdgeDtCodebook } from './generic-consistency-dsl';
+import { buildCategoricalFieldMap, isEdgeDtCodebook } from './generic-consistency-dsl';
 import { validateFieldCodes } from './validate-rules';
 import {
   isStage4FieldItemList,
@@ -163,12 +163,7 @@ export function validateCodingPayload(params: {
     }
   }
 
-  const fieldCodesMap: Record<string, readonly string[]> = {};
-  for (const [key, entry] of Object.entries(params.payload.fields ?? {})) {
-    if (!isStage4FieldItemList(entry)) {
-      fieldCodesMap[key] = entry.codes ?? [];
-    }
-  }
+  const fieldCodesMap = buildCategoricalFieldMap(params.payload);
 
   const hwEntry = params.payload.fields?.['hardware_units'];
   const validUnitIds = new Set<string>();

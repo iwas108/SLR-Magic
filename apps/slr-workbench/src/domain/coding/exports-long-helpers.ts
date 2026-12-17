@@ -40,7 +40,10 @@ export interface LongRowContext {
   readonly hwMap: ReturnType<typeof buildHardwareMap>;
   readonly major: number;
   readonly codeLabels: ReadonlyMap<string, string>;
+  readonly codebookFieldTypes?: ReadonlyMap<string, string>;
 }
+
+const VERIFIED_PRIORITY = ['FUZZY', 'ELLIPSIS', 'TABLE_CELLS', 'NORMALISED'] as const;
 
 export function findEvidenceDetails(
   eids: readonly string[],
@@ -53,11 +56,21 @@ export function findEvidenceDetails(
   const matching = evidenceList.filter((e) => eids.includes(e.id));
   const quotes = matching.map((e) => e.quote).join(' || ');
   const locations = matching.map((e) => e.location).join('; ');
-  const allVerified =
-    matching.length > 0 && matching.every((e) => e.quote_verified === 'EXACT');
-  const anyFuzzy = matching.some((e) => e.quote_verified === 'FUZZY');
-  const verifiedStr = allVerified ? 'EXACT' : anyFuzzy ? 'FUZZY' : 'UNVERIFIED';
-  return { quotes, locations, verified: verifiedStr };
+  if (matching.length === 0) return { quotes, locations, verified: 'UNVERIFIED' };
+  if (matching.some((e) => !e.quote_verified || e.quote_verified === 'UNVERIFIED')) {
+    return { quotes, locations, verified: 'UNVERIFIED' };
+  }
+  if (matching.some((e) => e.quote_verified === 'CHECK_IN_PDF_VISUAL')) {
+    return { quotes, locations, verified: 'CHECK_IN_PDF_VISUAL' };
+  }
+  if (matching.every((e) => e.quote_verified === 'EXACT')) {
+    return { quotes, locations, verified: 'EXACT' };
+  }
+  if (matching.every((e) => e.quote_verified === 'NOT_REQUIRED')) {
+    return { quotes, locations, verified: 'NOT_REQUIRED' };
+  }
+  const matchedStatus = VERIFIED_PRIORITY.find((st) => matching.some((e) => e.quote_verified === st));
+  return { quotes, locations, verified: matchedStatus ?? 'EXACT' };
 }
 
 export function formatCsvDerivedVal(val: unknown): string {
@@ -135,8 +148,8 @@ export function appendMeasurementLongRow(
   entry: Stage4FieldMeasurement,
   rows: string[]
 ): void {
-  const { rec, evidenceList, compIds, compDois, efVal, emfVal, uoeVal, extraCols } = ctx;
-  const val = entry.value ?? '';
+  const { rec, evidenceList, compIds, compDois, efVal, emfVal, uoeVal, extraCols, codebookFieldTypes } = ctx;
+  const val = entry.value === undefined || entry.value === null ? '' : String(entry.value);
   const unit = entry.unit ?? '';
   const status = entry.status ?? (val.trim() ? 'CODED' : 'NR');
   const eids = entry.evidence_ids ?? [];
@@ -144,7 +157,19 @@ export function appendMeasurementLongRow(
     eids.length > 0
       ? findEvidenceDetails(eids, evidenceList)
       : { quotes: '', locations: '', verified: status === 'NR' ? 'NOT_REQUIRED' : 'UNVERIFIED' };
-  const label = status === 'NR' ? 'Not reported' : entry.single_run ? 'Single run' : 'Coded measurement';
+  const fType = codebookFieldTypes?.get(fieldId);
+  const label =
+    status === 'NR'
+      ? 'Not reported'
+      : entry.single_run
+        ? 'Single run'
+        : fType === 'boolean'
+          ? 'Boolean'
+          : fType === 'numeric'
+            ? 'Numeric'
+            : fType === 'free_text'
+              ? 'Free text'
+              : 'Coded measurement';
   const recObj = entry as unknown as Record<string, unknown>;
   const extraVals = extraCols.map((col) =>
     col === 'rmn_item' || col === 'rmn_item_reason' ? '' : formatItemSubfieldCsv(recObj[col])

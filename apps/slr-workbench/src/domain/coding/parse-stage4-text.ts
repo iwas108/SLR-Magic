@@ -160,8 +160,18 @@ export function countDraftContent(payload: Stage4Payload): {
     } else if ('codes' in entry && Array.isArray(entry.codes)) {
       if (entry.codes.length > 0) codedFieldCount += 1;
     } else if ('status' in entry || 'value' in entry) {
-      const val = typeof entry.value === 'string' ? entry.value.trim() : '';
-      if (entry.status === 'NR' || val.length > 0 || Boolean(entry.single_run)) {
+      const rec = entry as unknown as Record<string, unknown>;
+      const val = rec.value;
+      const hasScalar =
+        typeof val === 'boolean' ||
+        (typeof val === 'number' && Number.isFinite(val)) ||
+        (typeof val === 'string' && val.trim().length > 0);
+      const hasCustomSubfield = Object.entries(rec).some(
+        ([k, v]) =>
+          !['status', 'value', 'unit', 'single_run', 'location', 'evidence_ids', 'evidence_text', 'confidence', 'needs_review', 'note', 'notes'].includes(k) &&
+          (typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v)) || (typeof v === 'string' && v.trim().length > 0))
+      );
+      if (rec.status === 'NR' || hasScalar || Boolean(rec.single_run) || hasCustomSubfield) {
         codedFieldCount += 1;
       }
     }

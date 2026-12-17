@@ -1,3 +1,4 @@
+import type { ConsistencyRule } from '@slr-magic/contracts';
 import type { CodingQueueFilter } from '@/domain/coding/queue-filters';
 import type { CanonicalRecord } from '@/domain/identification/types';
 import type {
@@ -43,6 +44,7 @@ export interface CodingWorkbenchData {
     readonly status: string;
   } | null;
   readonly codebook: CodebookDef;
+  readonly consistencyRules?: readonly ConsistencyRule[];
   readonly maxQuoteWords?: number;
   readonly items: readonly CodingWorkbenchItem[];
   readonly amendments: readonly ProtocolAmendmentEntity[];

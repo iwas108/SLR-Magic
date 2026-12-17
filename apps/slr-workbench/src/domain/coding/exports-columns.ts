@@ -144,6 +144,10 @@ export function getWideMeasurementCols(fieldIds: readonly string[]): readonly st
   ]);
 }
 
+export function stringifyScalarValue(val: unknown): string {
+  return val === undefined || val === null ? '' : String(val);
+}
+
 export function formatWideMeasurementVals(
   entry: Stage4FieldEntry | undefined,
   evidenceList: readonly Stage4EvidenceItem[]
@@ -151,7 +155,7 @@ export function formatWideMeasurementVals(
   if (!entry || !isStage4FieldMeasurement(entry)) {
     return ['', '', '', '', '', ''];
   }
-  const val = entry.value ?? '';
+  const val = stringifyScalarValue(entry.value);
   const unit = entry.unit ?? '';
   const status = entry.status ?? (val.trim() ? 'CODED' : 'NR');
   const singleRun = typeof entry.single_run === 'boolean' ? (entry.single_run ? '1' : '0') : '';

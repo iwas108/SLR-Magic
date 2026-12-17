@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { X, FileJson, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import type { ConsistencyRule } from '@slr-magic/contracts';
 import { evaluateCodingPayload } from '@/domain/coding/evaluate';
 import {
   checkStage4PayloadStructure,
@@ -19,6 +20,7 @@ import { ENUM_DISPLAY_LABELS, formatEnumLabel } from '@/ui/lib/enum-labels';
 export interface CodingJsonImportDrawerProps {
   readonly open: boolean;
   readonly codebook: CodebookDef;
+  readonly consistencyRules?: readonly ConsistencyRule[];
   readonly fullText: string;
   readonly existingDraftCounts: { readonly codedFieldCount: number; readonly evidenceCount: number };
   readonly onClose: () => void;
@@ -26,7 +28,7 @@ export interface CodingJsonImportDrawerProps {
 }
 
 export function CodingJsonImportDrawer({
-  open, codebook, fullText, existingDraftCounts, onClose, onImport,
+  open, codebook, consistencyRules, fullText, existingDraftCounts, onClose, onImport,
 }: CodingJsonImportDrawerProps): React.ReactElement | null {
   const [rawText, setRawText] = useState('');
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -59,14 +61,14 @@ export function CodingJsonImportDrawer({
     const cleanPayload: Stage4Payload = { evidence: parsed.value.evidence, fields: filteredFields };
 
     const evaluated = evaluateCodingPayload({
-      payload: cleanPayload, codebook, fullText, verifyQuotes: hasFullText, allowIncomplete: true,
+      payload: cleanPayload, codebook, fullText, verifyQuotes: hasFullText, allowIncomplete: true, consistencyRules,
     });
     const verifiedQuoteCount = evaluated.verifiedPayload.evidence.filter(
       (e) => e.quote_verified && e.quote_verified !== 'UNVERIFIED'
     ).length;
 
     return { kind: 'EVALUATED' as const, payload: evaluated.verifiedPayload, summary, evaluated, verifiedQuoteCount };
-  }, [rawText, codebook, fullText, hasFullText]);
+  }, [rawText, codebook, consistencyRules, fullText, hasFullText]);
 
   if (!open) return null;
 

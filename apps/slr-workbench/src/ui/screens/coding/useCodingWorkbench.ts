@@ -153,6 +153,7 @@ export function useCodingWorkbench() {
     newCode: string;
     newLabel: string;
     rationale: string;
+    matchOtherTexts?: readonly string[];
   }) => {
     if (!activeProjectId) return;
     setBusy(true);

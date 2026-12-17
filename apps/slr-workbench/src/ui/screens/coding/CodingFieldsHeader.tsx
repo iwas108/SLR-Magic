@@ -33,6 +33,7 @@ export function CodingFieldsHeader({
   onSelectFlag,
   migrationReport,
   onOpenMigration,
+  coreFieldsCount = 5,
 }: {
   readonly codingRecord: CodingRecordEntity | null;
   readonly activeCodebook: CodebookDef;
@@ -48,6 +49,7 @@ export function CodingFieldsHeader({
   readonly onSelectFlag?: (flag: CodingValidationFlag, occurrenceIndex: number) => void;
   readonly migrationReport?: HumanMigrationPaperReport | null;
   readonly onOpenMigration?: () => void;
+  readonly coreFieldsCount?: number;
 }): React.ReactElement {
   return (
     <>
@@ -85,7 +87,7 @@ export function CodingFieldsHeader({
 
       {coreFieldsOnly && (
         <div className="p-2.5 rounded border border-accent/40 bg-subtle text-xs text-secondary">
-          <strong className="text-primary">Independent core-field blind check:</strong> Showing only the 5 core fields (AI coding hidden). Saving records an INCOMPLETE blind coding for agreement only and does not replace the paper&apos;s coding of record.
+          <strong className="text-primary">Independent core-field blind check:</strong> Showing only the {coreFieldsCount} core fields (AI coding hidden). Saving records an INCOMPLETE blind coding for agreement only and does not replace the paper&apos;s coding of record.
         </div>
       )}
 
@@ -155,6 +157,10 @@ export function CodingFieldsFooter({
   onFixFirstMissing,
   onDismissIncompleteSaveWarning,
   onSave,
+  queueIndex,
+  queueTotal,
+  onPrevPaper,
+  onNextPaper,
 }: {
   readonly shortId: string;
   readonly dirty: boolean;
@@ -167,6 +173,10 @@ export function CodingFieldsFooter({
   readonly onFixFirstMissing?: () => void;
   readonly onDismissIncompleteSaveWarning?: () => void;
   readonly onSave: () => void;
+  readonly queueIndex?: number;
+  readonly queueTotal?: number;
+  readonly onPrevPaper?: () => void;
+  readonly onNextPaper?: () => void;
 }): React.ReactElement {
   return (
     <div className="shrink-0">
@@ -219,6 +229,21 @@ export function CodingFieldsFooter({
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-2 ml-auto">
+          {queueTotal !== undefined && queueTotal > 1 && queueIndex !== undefined && (
+            <div className="flex items-center gap-1 mr-1">
+              <Button type="button" size="sm" variant="outline" disabled={!onPrevPaper || queueIndex <= 0}
+                onClick={onPrevPaper} title="Previous paper (Alt+Up)" className="h-8 px-2 text-xs">
+                Prev
+              </Button>
+              <span className="font-mono text-xs text-muted px-1">
+                {queueIndex + 1}/{queueTotal}
+              </span>
+              <Button type="button" size="sm" variant="outline" disabled={!onNextPaper || queueIndex >= queueTotal - 1}
+                onClick={onNextPaper} title="Next paper (Alt+Down)" className="h-8 px-2 text-xs">
+                Next
+              </Button>
+            </div>
+          )}
           <Button
             size="sm"
             disabled={disabled}

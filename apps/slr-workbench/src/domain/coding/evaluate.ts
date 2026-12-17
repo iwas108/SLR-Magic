@@ -126,6 +126,20 @@ export function findIncompleteSubfields(
           message: `Field '${fieldDef.id}' has no code selected.`,
         });
       }
+    } else if (fieldDef.type === 'boolean' || fieldDef.type === 'numeric' || fieldDef.type === 'free_text') {
+      const rec = entry as unknown as Record<string, unknown>;
+      if (rec.status !== 'NR') {
+        const val = rec.value;
+        const ok =
+          fieldDef.type === 'boolean'
+            ? typeof val === 'boolean'
+            : fieldDef.type === 'numeric'
+              ? typeof val === 'number' && Number.isFinite(val)
+              : typeof val === 'string' && val.trim().length > 0;
+        if (!ok) {
+          issues.push({ fieldId: fieldDef.id, subfield: 'value', message: `Field '${fieldDef.id}' is missing value.` });
+        }
+      }
     } else if (fieldDef.type === 'measurement') {
       const m = entry as Stage4FieldMeasurement;
       if (m.status !== 'NR') {
