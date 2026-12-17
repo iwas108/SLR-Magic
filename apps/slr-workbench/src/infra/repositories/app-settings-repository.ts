@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, like } from 'drizzle-orm';
 import type { AppSettingsRepositoryPort } from '@/application/ports';
 import type { DrizzleDb } from '../db/connection';
 import { appSettingsTable } from '../db/schema';
@@ -35,5 +35,17 @@ export class SqliteAppSettingsRepository implements AppSettingsRepositoryPort {
         },
       })
       .run();
+  }
+
+  deleteKey(key: string): void {
+    this.db.delete(appSettingsTable).where(eq(appSettingsTable.key, key)).run();
+  }
+
+  deleteByPrefix(prefix: string): number {
+    const res = this.db
+      .delete(appSettingsTable)
+      .where(like(appSettingsTable.key, `${prefix}%`))
+      .run();
+    return res.changes;
   }
 }

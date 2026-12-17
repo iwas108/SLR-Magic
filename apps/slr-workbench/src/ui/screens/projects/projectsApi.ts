@@ -10,6 +10,8 @@ export async function fetchAllProjects(): Promise<ProjectDto[] | null> {
 export async function createProjectRequest(input: {
   readonly name: string;
   readonly description: string;
+  readonly domainContext?: string;
+  readonly starterTemplateId?: string;
 }): Promise<{ project?: ProjectDto; error?: string }> {
   const res = await fetch('/api/projects', {
     method: 'POST',
@@ -25,7 +27,7 @@ export async function createProjectRequest(input: {
 
 export async function renameProjectRequest(
   projectId: string,
-  input: { readonly name: string; readonly description: string },
+  input: { readonly name: string; readonly description: string; readonly domainContext?: string }
 ): Promise<{ project?: ProjectDto; error?: string }> {
   const res = await fetch(`/api/projects/${projectId}`, {
     method: 'PATCH',
@@ -41,11 +43,34 @@ export async function renameProjectRequest(
 
 export async function deleteProjectRequest(
   projectId: string,
+  deleteLocalPdfs = false
 ): Promise<{ ok: boolean; error?: string }> {
-  const res = await fetch(`/api/projects/${projectId}`, { method: 'DELETE' });
+  const qs = deleteLocalPdfs ? '?deleteLocalPdfs=1' : '';
+  const res = await fetch(`/api/projects/${projectId}${qs}`, { method: 'DELETE' });
   if (!res.ok) {
     const data = (await res.json()) as { error?: string };
     return { ok: false, error: data.error ?? `Failed to delete project (id: ${projectId}).` };
   }
   return { ok: true };
+}
+
+export async function importArchiveStandaloneRequest(
+  file: File
+): Promise<{ ok: boolean; projectId?: string; importedRecords?: number; importedPdfs?: number; error?: string }> {
+  const bytes = await file.arrayBuffer();
+  const res = await fetch('/api/projects/import-archive-v2', {
+    method: 'POST',
+    headers: { 'content-type': 'application/octet-stream' },
+    body: bytes,
+  });
+  const data = (await res.json().catch(() => ({}))) as {
+    projectId?: string;
+    importedRecords?: number;
+    importedPdfs?: number;
+    error?: string;
+  };
+  if (!res.ok) {
+    return { ok: false, error: data.error ?? `Import failed (${res.status}).` };
+  }
+  return { ok: true, ...data };
 }

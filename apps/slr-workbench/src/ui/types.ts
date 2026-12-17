@@ -46,6 +46,11 @@ export interface ProjectDto {
   readonly id: string;
   readonly name: string;
   readonly description: string;
+  readonly domainContext?: string;
+  readonly recordCount?: number;
+  readonly activeProtocolSemver?: string | null;
+  readonly activeProtocolStatus?: string | null;
+  readonly reviewType?: string | null;
   readonly createdAt: string;
   readonly updatedAt: string;
 }

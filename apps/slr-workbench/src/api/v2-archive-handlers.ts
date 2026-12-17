@@ -74,14 +74,14 @@ export async function handleExportArchiveV2(
 
 /**
  * POST: validates the body strictly with `SlrArchiveV2Schema` (JSON, Gzip, or ZIP with PDFs)
- * and imports it as a NEW project; `[id]` must exist and is never mutated.
+ * and imports it as a NEW project; `[id]` must exist when scoped, or omit `[id]` via standalone route.
  */
 export async function handleImportArchiveV2(
   request: Request,
-  projectId: string
+  projectId?: string
 ): Promise<Response> {
   const container = await getDefaultContainer();
-  if (!container.projects.findById(projectId)) {
+  if (projectId && !container.projects.findById(projectId)) {
     return notFound(`Project not found (${projectId}).`);
   }
   let unpacked;

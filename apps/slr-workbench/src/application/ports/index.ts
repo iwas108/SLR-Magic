@@ -77,6 +77,8 @@ export interface AuditEventRepositoryPort {
 export interface AppSettingsRepositoryPort {
   get<T>(key: string): T | null;
   set<T>(key: string, value: T, updatedAt: string): void;
+  deleteKey?(key: string): void;
+  deleteByPrefix?(prefix: string): number;
 }
 
 export interface VaultStorageRow {

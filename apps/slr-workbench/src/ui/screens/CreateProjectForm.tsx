@@ -11,16 +11,25 @@ export interface CreateProjectFormProps {
     readonly name: string;
     readonly description: string;
     readonly domainContext?: string;
+    readonly starterTemplateId?: string;
   }) => Promise<boolean>;
   readonly onCancel?: () => void;
 }
 
-const DOMAIN_OPTIONS: ReadonlyArray<{ readonly value: string; readonly label: string }> = [
-  { value: 'general', label: 'General / Custom Research Domain' },
-  { value: 'computer_science_edge_ai', label: 'Computer Science & Edge AI' },
-  { value: 'biomedical_clinical', label: 'Biomedical & Clinical Trials' },
-  { value: 'environmental_agriculture', label: 'Environmental & Agriculture' },
-  { value: 'social_sciences', label: 'Social Sciences & Policy' },
+export const DOMAIN_OPTIONS: ReadonlyArray<{ readonly value: string; readonly label: string; readonly defaultTemplate: string }> = [
+  { value: 'general', label: 'General / Custom Research Domain', defaultTemplate: 'blank_generic' },
+  { value: 'computer_science_edge_ai', label: 'Computer Science & Edge AI', defaultTemplate: 'cs_engineering' },
+  { value: 'biomedical_clinical', label: 'Biomedical & Clinical Trials', defaultTemplate: 'pico_clinical' },
+  { value: 'environmental_agriculture', label: 'Environmental & Agriculture', defaultTemplate: 'blank_generic' },
+  { value: 'social_sciences', label: 'Social Sciences & Policy', defaultTemplate: 'social_science' },
+];
+
+const STARTER_TEMPLATE_OPTIONS: ReadonlyArray<{ readonly value: string; readonly label: string }> = [
+  { value: '', label: 'None (choose later on Protocol screen)' },
+  { value: 'blank_generic', label: 'Blank Generic SLR Template' },
+  { value: 'pico_clinical', label: 'Clinical / PICO Systematic Review' },
+  { value: 'cs_engineering', label: 'CS / Software & Systems Engineering' },
+  { value: 'social_science', label: 'Social Science / Scoping Review' },
 ];
 
 export function CreateProjectForm({
@@ -31,6 +40,15 @@ export function CreateProjectForm({
   const [nameInput, setNameInput] = React.useState('');
   const [descriptionInput, setDescriptionInput] = React.useState('');
   const [domainContext, setDomainContext] = React.useState('general');
+  const [starterTemplateId, setStarterTemplateId] = React.useState('');
+
+  const handleDomainChange = (nextDomain: string) => {
+    setDomainContext(nextDomain);
+    if (starterTemplateId) {
+      const matched = DOMAIN_OPTIONS.find((d) => d.value === nextDomain)?.defaultTemplate ?? 'blank_generic';
+      setStarterTemplateId(matched);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault();
@@ -38,21 +56,20 @@ export function CreateProjectForm({
       name: nameInput,
       description: descriptionInput,
       domainContext,
+      starterTemplateId: starterTemplateId || undefined,
     });
     if (ok) {
       setNameInput('');
       setDescriptionInput('');
       setDomainContext('general');
+      setStarterTemplateId('');
     }
   };
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       <div className="flex flex-col gap-1.5">
-        <label
-          htmlFor="project-name-input"
-          className="text-xs font-medium text-primary"
-        >
+        <label htmlFor="project-name-input" className="text-xs font-medium text-primary">
           Project name
         </label>
         <Input
@@ -66,16 +83,13 @@ export function CreateProjectForm({
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <label
-          htmlFor="project-domain-select"
-          className="text-xs font-medium text-primary"
-        >
+        <label htmlFor="project-domain-select" className="text-xs font-medium text-primary">
           Research domain context
         </label>
         <select
           id="project-domain-select"
           value={domainContext}
-          onChange={(e) => setDomainContext(e.target.value)}
+          onChange={(e) => handleDomainChange(e.target.value)}
           className="h-9 rounded-md border border-default bg-canvas px-3 text-sm text-primary"
         >
           {DOMAIN_OPTIONS.map((opt) => (
@@ -87,10 +101,25 @@ export function CreateProjectForm({
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <label
-          htmlFor="project-description-input"
-          className="text-xs font-medium text-primary"
+        <label htmlFor="project-template-select" className="text-xs font-medium text-primary">
+          Initial protocol starter template (optional)
+        </label>
+        <select
+          id="project-template-select"
+          value={starterTemplateId}
+          onChange={(e) => setStarterTemplateId(e.target.value)}
+          className="h-9 rounded-md border border-default bg-canvas px-3 text-sm text-primary"
         >
+          {STARTER_TEMPLATE_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="project-description-input" className="text-xs font-medium text-primary">
           Description (optional)
         </label>
         <Textarea

@@ -136,12 +136,12 @@ export function ProtocolScreen(): React.ReactElement {
               <p className="text-sm text-[var(--text-secondary)]">No project exists yet. Create a project on the Projects screen first.</p>
             </div>
           ) : !activeVersion ? (
-            <ProtocolStarterTemplatePicker
-              projectName={activeProject.name}
-              busy={wb.busy}
-              isReadOnly={isReadOnly}
-              onSelectTemplate={(tplId) => void wb.handleCreateFromTemplate(tplId)}
-            />
+            <div className="flex flex-col gap-4">
+              {activeTab === 'workflow' && (
+                <ProjectWorkflowConfigPanel projectId={activeProject.id} onConfigSaved={(cfg) => wb.setWorkflowConfig(cfg)} />
+              )}
+              <ProtocolStarterTemplatePicker projectName={activeProject.name} busy={wb.busy} isReadOnly={isReadOnly} onSelectTemplate={(tplId) => void wb.handleCreateFromTemplate(tplId)} />
+            </div>
           ) : (
             <>
               <ProtocolVersionBar
