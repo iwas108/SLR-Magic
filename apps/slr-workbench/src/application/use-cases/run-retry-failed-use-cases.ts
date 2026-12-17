@@ -1,8 +1,8 @@
-import { findActivePrice } from '@/domain/screening/model-data';
 import { estimateStageRunCost } from '@/domain/screening/prompt-and-cost';
 import type { RunRecord, ScreeningStage, ServiceTier, RunThinkingLevel } from '@/domain/screening/types';
 import { err, ok, type Result } from '@/domain/shared/result';
 import { generateUlid } from '@/domain/shared/ulid';
+import { resolveRunActivePrice } from './run-profile-helper';
 import { getStagePromptAndSchemaConfig } from './run-stage-helper';
 import type { ScreeningUseCaseDeps } from './screening-dto';
 
@@ -70,10 +70,13 @@ export function previewRetryFailedJobsForRun(
   const tier: ServiceTier = run.serviceTier ?? 'standard';
   const protocol = deps.protocols.findById(projectId, run.protocolVersionId);
   const stageCfg = protocol ? getStagePromptAndSchemaConfig(protocol, run.stage) : null;
-  const prices = run.provider === 'GEMINI' ? deps.screening.findModelPrices(run.modelId) : [];
-  const activePrice = run.provider === 'GEMINI'
-    ? findActivePrice(prices, run.modelId, tier, deps.clock.nowIso())
-    : null;
+  const activePrice = resolveRunActivePrice({
+    appSettings: deps.appSettings,
+    screening: deps.screening,
+    run,
+    serviceTier: tier,
+    nowIso: deps.clock.nowIso(),
+  });
   const spec = run.provider === 'GEMINI' ? deps.screening.findModelSpec(run.modelId) : null;
 
   const pastUsage = deps.screening.getPastUsageStats(projectId, {

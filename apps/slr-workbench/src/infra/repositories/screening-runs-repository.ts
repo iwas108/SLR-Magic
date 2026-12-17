@@ -114,7 +114,7 @@ export class ScreeningRunsRepository {
   updateRunStatusAndCounters(
     projectId: string,
     runId: string,
-    patch: Partial<Pick<RunRecord, 'status' | 'spentUsd' | 'startedAt' | 'finishedAt'>>
+    patch: Partial<Pick<RunRecord, 'status' | 'spentUsd' | 'startedAt' | 'finishedAt' | 'budgetCapUsd'>>
   ): void {
     this.db.update(runsTable).set(patch).where(and(eq(runsTable.projectId, projectId), eq(runsTable.id, runId))).run();
   }
@@ -165,30 +165,13 @@ export class ScreeningRunsRepository {
       .map(mapJobRow);
   }
 
-  claimNextQueuedJob(
-    projectId: string,
-    runId: string,
-    nowIso: string,
-    claimedBy = 'worker'
-  ): JobRecord | null {
-    const stmt = this.sqlite.prepare(`
-      UPDATE jobs
-      SET status = 'RUNNING',
-          attempts = attempts + 1,
-          claimed_by = ?,
-          claimed_at = ?,
-          updated_at = ?
-      WHERE id = (
-        SELECT id FROM jobs
-        WHERE project_id = ? AND run_id = ? AND status = 'QUEUED'
-        ORDER BY created_at ASC
-        LIMIT 1
-      )
+  claimNextQueuedJob(projectId: string, runId: string, nowIso: string, claimedBy = 'worker', fallbackModeOnly = false): JobRecord | null {
+    const fallbackClause = fallbackModeOnly ? ` AND fallback_mode = 'LIVE_STREAMING'` : '';
+    const row = this.sqlite.prepare(`
+      UPDATE jobs SET status = 'RUNNING', attempts = attempts + 1, claimed_by = ?, claimed_at = ?, updated_at = ?
+      WHERE id = (SELECT id FROM jobs WHERE project_id = ? AND run_id = ? AND status = 'QUEUED'${fallbackClause} ORDER BY created_at ASC LIMIT 1)
       RETURNING *;
-    `);
-    const row = stmt.get(claimedBy, nowIso, nowIso, projectId, runId) as
-      | typeof jobsTable.$inferSelect
-      | undefined;
+    `).get(claimedBy, nowIso, nowIso, projectId, runId) as typeof jobsTable.$inferSelect | undefined;
     return row ? mapJobRow(row) : null;
   }
 
@@ -238,8 +221,15 @@ export class ScreeningRunsRepository {
   resetStaleRunningJobs(
     projectId: string,
     staleBeforeIso: string,
-    nowIso: string
+    nowIso: string,
+    runId?: string
   ): number {
+    if (runId) {
+      const stmt = this.sqlite.prepare(
+        `UPDATE jobs SET status = 'QUEUED', claimed_by = NULL, claimed_at = NULL, updated_at = ? WHERE project_id = ? AND run_id = ? AND status = 'RUNNING' AND (claimed_by IS NULL OR claimed_by NOT LIKE 'batch:%') AND (claimed_at < ? OR claimed_at IS NULL)`
+      );
+      return stmt.run(nowIso, projectId, runId, staleBeforeIso).changes;
+    }
     const stmt = this.sqlite.prepare(
       `UPDATE jobs SET status = 'QUEUED', claimed_by = NULL, claimed_at = NULL, updated_at = ? WHERE project_id = ? AND status = 'RUNNING' AND (claimed_by IS NULL OR claimed_by NOT LIKE 'batch:%') AND (claimed_at < ? OR claimed_at IS NULL)`
     );

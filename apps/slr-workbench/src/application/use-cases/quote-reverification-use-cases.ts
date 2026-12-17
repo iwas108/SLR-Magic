@@ -2,9 +2,8 @@ import { randomUUID } from 'node:crypto';
 import type {
   NeedsHumanReason,
   QuoteCheckResult,
-  Stage2Payload,
 } from '@/domain/screening/types';
-import { buildStage2QuoteChecks } from '@/domain/screening/stage2-deriver';
+import { buildQuoteChecksForStageResult } from './quote-reverification-stage-checks';
 import type { AuditEventRepositoryPort } from '@/application/ports';
 import type { FulltextRepositoryPort } from '@/application/ports/fulltext-ports';
 import type {
@@ -160,13 +159,6 @@ export async function reverifyRunQuotes(
     const hadUnverifiedQuoteReason = existingReasons.includes('UNVERIFIED_QUOTE');
     if (hadUnverifiedQuoteReason) unverifiedQuoteRowsBefore += 1;
 
-    let payload: Stage2Payload | null = null;
-    try { payload = JSON.parse(sr.payloadJson) as Stage2Payload; } catch { payload = null; }
-    if (!payload?.criteria) {
-      if (sr.needsHuman === 1) recordsNeedingReviewAfter += 1;
-      continue;
-    }
-
     const currentList = verificationsBySr.get(sr.id);
     const storedFile = deps.fulltexts.findLatestFileByRecord(projectId, sr.recordId);
     if (!storedFile) {
@@ -201,17 +193,21 @@ export async function reverifyRunQuotes(
     let oldQuoteChecks: QuoteCheckResult[] = [];
     try { oldQuoteChecks = JSON.parse(sr.quoteChecksJson) as QuoteCheckResult[]; } catch { oldQuoteChecks = []; }
 
+    const builtChecks = buildQuoteChecksForStageResult(sr, fullText, pageData.pages);
+    if (!builtChecks) {
+      if (sr.needsHuman === 1) recordsNeedingReviewAfter += 1;
+      continue;
+    }
+
     if (!isDryRun) {
       backfillV1VerificationsIfMissing(quoteRepo, projectId, sr, oldQuoteChecks);
     }
 
-    const { quoteChecks: newQuoteChecks, perQuoteChecks, hasUnverifiedQuote } = buildStage2QuoteChecks({
-      criteria: payload.criteria, fullText, pages: pageData.pages,
-    });
+    const { quoteChecks: newQuoteChecks, perQuoteChecks, hasUnverifiedQuote, preserveNeedsHumanTrue } = builtChecks;
 
     const updatedReasons: NeedsHumanReason[] = existingReasons.filter((r) => r !== 'UNVERIFIED_QUOTE');
     if (hasUnverifiedQuote) updatedReasons.push('UNVERIFIED_QUOTE');
-    const needsHuman = updatedReasons.length > 0;
+    const needsHuman = preserveNeedsHumanTrue ? true : updatedReasons.length > 0;
     const stageChanged = hasStageResultChanged(
       sr, needsHuman, existingReasons, updatedReasons, oldQuoteChecks, newQuoteChecks
     );

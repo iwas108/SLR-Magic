@@ -30,9 +30,11 @@ export interface RunDetailPaneProps {
   readonly onRederive: (runId: string) => void;
   readonly onRecoverNotAssessed?: (runId: string) => void;
   readonly onReconcile?: (runId: string) => void;
-  readonly onRetryFailed?: (runId: string, concurrency?: number) => Promise<RunRecord | null> | void;
+  readonly onRetryFailed?: (runId: string, concurrency?: number, maxOutputTokens?: number) => Promise<RunRecord | null> | void;
   readonly onPreviewRetry?: (runId: string) => Promise<RetryRunPreviewDto | null>;
   readonly onControl: (runId: string, action: 'PAUSE' | 'CANCEL' | 'RESUME') => void;
+  readonly onRaiseBudgetAndResume?: (runId: string, newBudgetCapUsd: number) => void;
+  readonly onReverifyComplete?: () => void;
   readonly onOpenBatchMonitor?: (runId: string) => void;
   readonly adaptiveConcurrency?: number | null;
   readonly telemetry?: RunTelemetrySummary | null;
@@ -53,6 +55,8 @@ export function RunDetailPane({
   onRetryFailed,
   onPreviewRetry,
   onControl,
+  onRaiseBudgetAndResume,
+  onReverifyComplete,
   onOpenBatchMonitor,
   adaptiveConcurrency,
   telemetry,
@@ -145,12 +149,10 @@ export function RunDetailPane({
       </div>
 
       <RunStatusCallout
-        run={selectedRun}
-        stopReason={stopReason}
+        run={selectedRun} stopReason={stopReason}
         queuedCount={telemetry?.queuedJobs ?? jobs.filter((j) => j.status === 'QUEUED').length}
         runningCount={telemetry?.runningJobs ?? jobs.filter((j) => j.status === 'RUNNING').length}
-        busy={busy}
-        onControl={onControl}
+        busy={busy} onControl={onControl} onRaiseBudgetAndResume={onRaiseBudgetAndResume}
       />
 
       {selectedRun.serviceTier === 'batch' && (
@@ -159,18 +161,12 @@ export function RunDetailPane({
 
       {/* Action Toolbar */}
       <RunDetailActionToolbar
-        projectId={selectedRun.projectId}
-        selectedRun={selectedRun}
-        failedJobsCount={failedJobs.length}
-        notAssessedCount={telemetry?.notAssessedCount}
-        hasActiveRun={hasActiveRun}
-        busy={busy}
-        onRederive={onRederive}
-        onRecoverNotAssessed={onRecoverNotAssessed}
-        onReconcile={onReconcile}
-        onRetryFailed={onRetryFailed}
-        onPreviewRetry={onPreviewRetry}
-        onControl={onControl}
+        projectId={selectedRun.projectId} selectedRun={selectedRun}
+        failedJobsCount={failedJobs.length} notAssessedCount={telemetry?.notAssessedCount}
+        hasActiveRun={hasActiveRun} busy={busy} onRederive={onRederive}
+        onRecoverNotAssessed={onRecoverNotAssessed} onReconcile={onReconcile}
+        onRetryFailed={onRetryFailed} onPreviewRetry={onPreviewRetry}
+        onControl={onControl} onReverifyComplete={onReverifyComplete}
       />
 
       {/* In-Flight Calls Display */}
@@ -195,7 +191,7 @@ export function RunDetailPane({
                   const ageSec = Math.max(0, Math.round((Date.now() - Date.parse(job.claimedAt ?? job.updatedAt)) / 1000));
                   const isWaiting = job.lastErrorCode === 'WAITING_FOR_CAPACITY' || /waiting for provider capacity/i.test(job.lastError ?? '');
                   return (
-                    <li key={job.id} className="flex justify-between font-mono text-[11px] text-muted">
+                    <li key={job.id} className="flex justify-between font-mono text-xs text-muted">
                       <span>job {job.id.slice(-8)} (rec {job.recordId.slice(-8)})</span>
                       <span>
                         {isWaiting && (

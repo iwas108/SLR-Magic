@@ -1,12 +1,14 @@
 'use client';
 
 import React from 'react';
+import { formatProviderDisplayLabel } from '@/domain/llm/model-profile-policy';
 import { ConfirmDialog } from '@/ui/primitives/ConfirmDialog';
-import type { ServiceTier } from '@/domain/screening/types';
+import type { LlmProviderName, ServiceTier } from '@/domain/screening/types';
 import type { Stage1RunPreviewUiDto } from '@/ui/types';
 
 export interface NewRunConfirmDialogProps {
   readonly open: boolean;
+  readonly provider?: LlmProviderName;
   readonly modelId: string;
   readonly serviceTier: ServiceTier;
   readonly thinkingLevel?: string;
@@ -23,6 +25,7 @@ export interface NewRunConfirmDialogProps {
 
 export function NewRunConfirmDialog({
   open,
+  provider = 'GEMINI',
   modelId,
   serviceTier,
   thinkingLevel = 'HIGH',
@@ -36,6 +39,7 @@ export function NewRunConfirmDialog({
   onConfirm,
   onCancel,
 }: NewRunConfirmDialogProps): React.ReactElement {
+  const providerLabel = provider === 'GEMINI' ? 'Gemini' : formatProviderDisplayLabel(provider);
   const targetCount =
     preview?.targetRecordCount ??
     (targetScope === 'CUSTOM_LIMIT' || targetScope === 'RANDOM_SAMPLE' ? maxRecords : 'eligible');
@@ -51,18 +55,18 @@ export function NewRunConfirmDialog({
   return (
     <ConfirmDialog
       open={open}
-      title="Confirm Gemini Run Cost"
+      title={`Confirm ${providerLabel} Run Cost`}
       description={[
-        `Start live Gemini screening run on ${targetCount} records?`,
+        `Start live ${providerLabel} screening run on ${targetCount} records?`,
         `• Model: ${modelId} | Tier: ${serviceTier} | Thinking: ${thinkingLevel}`,
         `• Temperature: ${temperature} | Max output tokens: ${Number(maxOutputTokens || 0).toLocaleString('en-US')} | Streaming: ${stream ? 'On (streamed)' : 'Off'}`,
         `• Records: ${targetCount} | Estimated input tokens (rough estimate, ${estimateSourceLabel}): ${inTokens.toLocaleString()}`,
         `• Assumptions: output allowance ${outAllowance} tokens/record, thinking allowance ${thinkingAllowance} tokens/record`,
         `• PDF token density assumption: 560 tokens per page`,
         `• Rough estimated total cost (${estimateSourceLabel}): $${cost} USD${worstCaseDesc} | Budget cap: $${budgetCapUsd} USD`,
-        'This will invoke the Gemini API and consume actual project quota.',
+        `This will invoke the ${providerLabel} API and consume actual project quota.`,
       ].join('\n')}
-      confirmLabel={`Start Gemini run ($${cost})`}
+      confirmLabel={`Start ${providerLabel} run ($${cost})`}
       tone="danger"
       onConfirm={onConfirm}
       onCancel={onCancel}

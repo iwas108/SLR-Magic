@@ -3,9 +3,9 @@
 import React, { useEffect, useState } from 'react';
 import { isLocalLlmProvider } from '@/domain/llm/model-profile-policy';
 import type { LlmProviderName } from '@/domain/screening/types';
-import type { RunStageUi, Stage1RunPreviewUiDto } from '@/ui/types';
+import type { RunStageUi, Stage1RunPreviewUiDto, VaultStatusUiDto } from '@/ui/types';
 import { themeTokens } from '@/ui/theme/tokens';
-import { formatStageNumber } from './newRunFormHelpers';
+import { formatStageNumber, getProviderVaultMissingReason } from './newRunFormHelpers';
 
 export interface NewRunPreviewCardProps {
   readonly projectId?: string | null;
@@ -22,6 +22,8 @@ export interface NewRunPreviewCardProps {
   readonly budgetCapUsd?: string;
   readonly workerOnline?: boolean;
   readonly workerHasKey?: boolean;
+  readonly workerVaultUnlocked?: boolean;
+  readonly vaultSecrets?: VaultStatusUiDto['secrets'];
   readonly isInheritedStage?: boolean;
   readonly inheritedReason?: string | null;
   readonly onEstimate: () => void;
@@ -42,13 +44,15 @@ export function NewRunPreviewCard({
   budgetCapUsd,
   workerOnline,
   workerHasKey,
+  workerVaultUnlocked,
+  vaultSecrets,
   isInheritedStage,
   inheritedReason,
   onEstimate,
 }: NewRunPreviewCardProps): React.ReactElement {
   const isGemini = provider === 'GEMINI';
-  const lockedKeyMessage = isGemini && (!workerOnline || !workerHasKey)
-    ? 'Unlock the API key first (Settings / Worker)'
+  const lockedKeyMessage = provider
+    ? getProviderVaultMissingReason({ provider, workerOnline, workerHasKey, workerVaultUnlocked, vaultSecrets })
     : null;
   const outAllowance = preview?.outputAllowanceTokens ?? 1000;
   const thinkingAllowance = preview?.thinkingAllowanceTokens ?? (thinkingLevel === 'HIGH' ? 3000 : 500);
@@ -182,7 +186,7 @@ export function NewRunPreviewCard({
             {preview.primaryRunId && (
               <div>
                 <dt className="text-[var(--text-secondary)]">Repeats primary run</dt>
-                <dd className="font-mono text-[11px] font-semibold" data-identifier="preview-primary-run-id">
+                <dd className="font-mono text-xs font-semibold" data-identifier="preview-primary-run-id">
                   {preview.primaryRunId.slice(-8)}
                 </dd>
               </div>
@@ -234,18 +238,18 @@ export function NewRunPreviewCard({
               <>
                 <div>
                   <dt className="text-[var(--text-secondary)]">Model &amp; Tier</dt>
-                  <dd className="font-mono text-[11px] truncate" title={modelId}>
+                  <dd className="font-mono text-xs truncate" title={modelId}>
                     {modelId} ({serviceTier}, {thinkingLevel})
                   </dd>
                 </div>
                 <div>
                   <dt className="text-[var(--text-secondary)]">Temp &amp; Max Tokens</dt>
-                  <dd className="font-mono text-[11px]">
+                  <dd className="font-mono text-xs">
                     temp {temperature ?? '1.0'}, max {maxOutputTokens ? Number(maxOutputTokens).toLocaleString('en-US') : '—'}
                     {preview.stream ?? stream ? ', streamed' : ''}
                   </dd>
                 </div>
-                <div className="col-span-2 text-[11px] text-[var(--text-secondary)] border-t border-[var(--border-default)] pt-1">
+                <div className="col-span-2 text-xs text-[var(--text-secondary)] border-t border-[var(--border-default)] pt-1">
                   <span>
                     {preview.estimateSource === 'PAST_USAGE' ? (
                       stage === 'STAGE_2' || stage === 'STAGE_3' || stage === 'STAGE_4' ? (

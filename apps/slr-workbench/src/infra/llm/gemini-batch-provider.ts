@@ -60,7 +60,7 @@ export class GeminiBatchProvider implements BatchLlmProviderPort {
     readonly mimeType: 'application/pdf';
   }): Promise<{ readonly fileName: string; readonly fileUri: string }> {
     const ai = this.getClient();
-    const source = input.filePath ?? (input.base64Data ? Buffer.from(input.base64Data, 'base64') : null);
+    const source = input.filePath ?? (input.base64Data ? new Blob([Buffer.from(input.base64Data, 'base64')], { type: input.mimeType }) : null);
     if (!source) {
       throw new Error('Files API upload requires either filePath or base64Data.');
     }
@@ -87,8 +87,8 @@ export class GeminiBatchProvider implements BatchLlmProviderPort {
         }
       }
     }
-    if (!fileName || !fileUri) {
-      throw new Error('Files API upload did not return file name and URI.');
+    if (state !== 'ACTIVE' || !fileName || !fileUri) {
+      throw new Error('Files API upload did not reach ACTIVE state.');
     }
     return { fileName, fileUri };
   }
@@ -136,8 +136,10 @@ export class GeminiBatchProvider implements BatchLlmProviderPort {
     const ai = this.getClient();
     const job = await ai.batches.get({ name: batchName });
     const stats = job.completionStats;
-    const succeededCount = stats?.successfulCount ? Number(stats.successfulCount) : undefined;
-    const failedCount = stats?.failedCount ? Number(stats.failedCount) : undefined;
+    const succeededCount =
+      stats?.successfulCount !== undefined && stats.successfulCount !== null ? Number(stats.successfulCount) : undefined;
+    const failedCount =
+      stats?.failedCount !== undefined && stats.failedCount !== null ? Number(stats.failedCount) : undefined;
     const requestCount =
       succeededCount !== undefined && failedCount !== undefined
         ? succeededCount + failedCount
@@ -165,7 +167,7 @@ export class GeminiBatchProvider implements BatchLlmProviderPort {
           error?: { code?: number | string; message?: string };
           response?: {
             candidates?: Array<{
-              content?: { parts?: Array<{ text?: string }> };
+              content?: { parts?: Array<{ text?: string; thought?: boolean }> };
               finishReason?: string;
             }>;
             usageMetadata?: {
@@ -187,6 +189,7 @@ export class GeminiBatchProvider implements BatchLlmProviderPort {
         }
         const cand = parsed.response?.candidates?.[0];
         const rawResponseText = (cand?.content?.parts ?? [])
+          .filter((p) => p.thought !== true)
           .map((p) => p.text ?? '')
           .join('');
         const usage = parsed.response?.usageMetadata;

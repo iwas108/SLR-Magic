@@ -7,7 +7,7 @@ import type { BatchFallbackTier, LlmProviderName, RunKind, RunRecord, RunThinkin
 import type { NewRunDrawerProps } from './NewRunFormSections';
 import {
   buildRunPayloadBase, computeInheritanceUiBanner, computeNextRunDefaults, computeRepeatSampleState,
-  computeRunFormValidation, filterProtocolsForStage, isRunFormDeparted, pickStageModelProfile,
+  computeRunFormValidation, filterProtocolsForStage, isPaidCloudProvider, isRunFormDeparted, pickStageModelProfile,
   pickStageSettings, resolveBaselineStageSettings, resolveEffectiveMaxRecords,
   resolveInheritedStageAutoSwitch,
 } from './newRunFormHelpers';
@@ -51,6 +51,7 @@ export function useNewRunForm({
 
   const latestFormRef = useRef({ stage: state.stage, provider: state.provider, selectedProtocol, e2eProviders });
   latestFormRef.current = { stage: state.stage, provider: state.provider, selectedProtocol, e2eProviders };
+  const latestConfirmedPreviewRef = useRef<Stage1RunPreviewUiDto | null>(null);
 
   const buildDefaultsPatch = (st: RunStageUi, prov: LlmProviderName, base: ReturnType<typeof resolveBaselineStageSettings>): Partial<NewRunFormState> => {
     const next = computeNextRunDefaults({ stage: st, provider: prov, base, e2eProviders: latestFormRef.current.e2eProviders });
@@ -227,12 +228,14 @@ export function useNewRunForm({
 
   const executeStartRun = async (): Promise<void> => {
     if (!effectiveProtocolId || !validation.isFormValid || isInheritedStage) return;
+    const activePreview = latestConfirmedPreviewRef.current ?? preview;
+    latestConfirmedPreviewRef.current = null;
     await onStartRun({
       ...runPayloadBase,
       runKind: state.runKind, concurrency: Number(state.concurrency), minDelayMs: Number(state.minDelayMs), budgetCapUsd: Number(state.budgetCapUsd),
       departureReason: isDeparted ? state.departureReason.trim() : undefined,
-      confirmedEstimate: state.provider === 'GEMINI' && preview?.confirmationHash
-        ? { estimatedCostUsd: preview.estimatedCostUsd, confirmationHash: preview.confirmationHash }
+      confirmedEstimate: isPaidCloudProvider(state.provider) && activePreview?.confirmationHash
+        ? { estimatedCostUsd: activePreview.estimatedCostUsd, confirmationHash: activePreview.confirmationHash }
         : undefined,
     });
   };
@@ -240,8 +243,10 @@ export function useNewRunForm({
   const handleSubmit = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault();
     if (!effectiveProtocolId || !validation.isFormValid || isInheritedStage) return;
-    if (state.provider === 'GEMINI') {
-      if (!preview || !preview.confirmationHash) await handlePreviewClick();
+    if (isPaidCloudProvider(state.provider)) {
+      const fresh = await handlePreviewClick();
+      if (!fresh) return;
+      latestConfirmedPreviewRef.current = fresh;
       patch({ confirmCostOpen: true });
       return;
     }

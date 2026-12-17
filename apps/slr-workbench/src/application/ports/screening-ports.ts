@@ -86,6 +86,7 @@ export interface ScreeningRepositoryPort extends ScreeningBatchJobsPort {
         | 'spentUsd'
         | 'startedAt'
         | 'finishedAt'
+        | 'budgetCapUsd'
       >
     >
   ): void;
@@ -117,7 +118,8 @@ export interface ScreeningRepositoryPort extends ScreeningBatchJobsPort {
     projectId: string,
     runId: string,
     nowIso: string,
-    claimedBy?: string
+    claimedBy?: string,
+    fallbackModeOnly?: boolean
   ): JobRecord | null;
   updateJobStatus(
     projectId: string,
@@ -159,7 +161,8 @@ export interface ScreeningRepositoryPort extends ScreeningBatchJobsPort {
   resetStaleRunningJobs(
     projectId: string,
     staleBeforeIso: string,
-    nowIso: string
+    nowIso: string,
+    runId?: string
   ): number;
   resetAbandonedRunningJobs(
     projectId: string,

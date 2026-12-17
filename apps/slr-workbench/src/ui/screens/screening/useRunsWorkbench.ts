@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { formatProviderDisplayLabel } from '@/domain/llm/model-profile-policy';
 import type { Project } from '@/domain/project/project';
 import type { LlmProviderName, RunRecord, RunThinkingLevel, ServiceTier } from '@/domain/screening/types';
 import type {
@@ -73,12 +74,12 @@ export function useRunsWorkbench(options?: {
     if (chosen) {
       setActiveProjectId(chosen.id);
       window.localStorage.setItem('slr.activeProjectId', chosen.id);
-      await Promise.all([loadProtocols(chosen.id), loadProjectData(chosen.id, selectedRunId)]);
+      await Promise.all([loadProtocols(chosen.id), loadProjectData(chosen.id, selectedRunIdRef.current)]);
     } else {
       setActiveProjectId(null);
       setOverview(null);
     }
-  }, [loadProjectData, loadProtocols, selectedRunId]);
+  }, [loadProjectData, loadProtocols]);
 
   useEffect(() => {
     void loadAll();
@@ -166,14 +167,31 @@ export function useRunsWorkbench(options?: {
   };
 
   const handleReconcileRun = async (runId: string): Promise<void> => {
-    const res = await postRunsAction<{ run: RunRecord }>({ action: 'reconcile_run', runId }, 'Run reconciled.', runId);
-    if (res?.run) toast.success('Run reconciled.');
+    await postRunsAction<{ run: RunRecord }>({ action: 'reconcile_run', runId }, 'Run reconciled.', runId);
   };
 
-  const handleRetryFailed = async (runId: string, concurrency?: number): Promise<RunRecord | null> => {
-    const res = await postRunsAction<{ run: RunRecord }>({ action: 'retry_failed_jobs', runId, concurrency }, 'Failed jobs queued for retry.', runId);
-    if (res?.run) { toast.success('Failed jobs queued for retry.'); return res.run; }
-    return null;
+  const handleRetryFailed = async (
+    runId: string,
+    concurrency?: number,
+    maxOutputTokens?: number
+  ): Promise<RunRecord | null> => {
+    const res = await postRunsAction<{ run: RunRecord }>(
+      { action: 'retry_failed_jobs', runId, concurrency, maxOutputTokens },
+      'Failed jobs queued for retry.',
+      runId
+    );
+    return res?.run ?? null;
+  };
+
+  const handleRaiseBudgetAndResume = async (
+    runId: string,
+    newBudgetCapUsd: number
+  ): Promise<void> => {
+    await postRunsAction<{ run: RunRecord }>(
+      { action: 'raise_budget_and_resume', runId, newBudgetCapUsd },
+      `Budget cap raised to $${newBudgetCapUsd.toFixed(2)} and run resumed.`,
+      runId
+    );
   };
 
   const handlePreviewRetry = async (runId: string): Promise<RetryRunPreviewDto | null> =>
@@ -194,7 +212,7 @@ export function useRunsWorkbench(options?: {
 
   const handleStartRun = async (input: StartStage1RunUiInput): Promise<RunRecord | null> => {
     const label = formatStageLabel(input.stage);
-    const providerLabel = input.provider === 'GEMINI' ? 'Gemini' : 'Mock (test)';
+    const providerLabel = formatProviderDisplayLabel(input.provider);
     const res = await postRunsAction<{ run: RunRecord }>({ action: 'start_run', ...input }, `Started ${label} run (${providerLabel} / ${input.modelId}).`);
     if (res?.run) {
       setSelectedRunId(res.run.id);
@@ -238,6 +256,6 @@ export function useRunsWorkbench(options?: {
     overview, selectedRun, selectedRunId, detailViewOpen, preview, systemStatus, busy, error, notice,
     loadAll, handleSelectProject, handleSelectRun, handleOpenBatchMonitor, handleCloseBatchMonitor,
     handlePreviewRun, handleStartRun, handleControlRun, handleRederiveRun, handleRecoverNotAssessed,
-    handleReconcileRun, handleRetryFailed, handlePreviewRetry,
+    handleReconcileRun, handleRetryFailed, handlePreviewRetry, handleRaiseBudgetAndResume,
   };
 }

@@ -24,7 +24,11 @@ async function uploadAndWaitForActiveFile(
   ai: GoogleGenAI,
   pdfDocument: NonNullable<LlmGenerateRequest['pdfDocument']>,
 ): Promise<{ uploadedFileName: string | null; activeFileUri: string }> {
-  const uploadSource = pdfDocument.filePath ?? pdfDocument.base64Data;
+  const uploadSource =
+    pdfDocument.filePath ??
+    (pdfDocument.base64Data
+      ? new Blob([Buffer.from(pdfDocument.base64Data, 'base64')], { type: 'application/pdf' })
+      : null);
   if (!uploadSource) throw new Error('Files API upload requires either filePath or base64Data.');
 
   const uploadParam: FileUploadSource = {

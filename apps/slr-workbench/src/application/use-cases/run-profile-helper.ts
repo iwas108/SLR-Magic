@@ -4,14 +4,17 @@ import {
   isRealLlmProvider,
   resolveModelProfileForRun,
 } from '@/domain/llm/model-profile-policy';
+import { findActivePrice } from '@/domain/screening/model-data';
 import type {
   LlmProviderName,
   ModelPrice,
   ProjectStageSettings,
+  RunRecord,
   RunThinkingLevel,
   ScreeningStage,
+  ServiceTier,
 } from '@/domain/screening/types';
-import type { AppSettingsRepositoryPort } from '../ports';
+import type { AppSettingsRepositoryPort, ScreeningRepositoryPort } from '../ports';
 import {
   getRunModelProfileSnapshot,
   listModelProfiles,
@@ -197,4 +200,31 @@ export function resolvePreviewProfilePrice(params: {
     }
   );
   return buildProfilePricingFallback(matched, params.nowIso);
+}
+
+export function resolveRunActivePrice(params: {
+  readonly appSettings: AppSettingsRepositoryPort;
+  readonly screening: Pick<ScreeningRepositoryPort, 'findModelPrices'>;
+  readonly run: Pick<RunRecord, 'id' | 'provider' | 'modelId'>;
+  readonly serviceTier: ServiceTier;
+  readonly nowIso: string;
+}): ModelPrice | null {
+  if (params.run.provider === 'GEMINI') {
+    return findActivePrice(
+      params.screening.findModelPrices(params.run.modelId),
+      params.run.modelId,
+      params.serviceTier,
+      params.nowIso
+    );
+  }
+  if (isRealLlmProvider(params.run.provider) && !isLocalLlmProvider(params.run.provider)) {
+    const profile = resolveActiveProfileForCall(
+      params.appSettings,
+      params.run.id,
+      params.run.provider,
+      params.run.modelId
+    );
+    return buildProfilePricingFallback(profile, params.nowIso);
+  }
+  return null;
 }

@@ -107,7 +107,7 @@ export class SqliteScreeningRepository implements ScreeningRepositoryPort {
   listRuns(projectId: string): RunRecord[] { return this.runsRepo.listRuns(projectId); }
   findRunById(projectId: string, runId: string): RunRecord | null { return this.runsRepo.findRunById(projectId, runId); }
   insertRunWithJobs(projectId: string, run: RunRecord, jobs: readonly JobRecord[]): void { this.runsRepo.insertRunWithJobs(projectId, run, jobs); }
-  updateRunStatusAndCounters(projectId: string, runId: string, patch: Partial<Pick<RunRecord, 'status' | 'spentUsd' | 'startedAt' | 'finishedAt'>>): void {
+  updateRunStatusAndCounters(projectId: string, runId: string, patch: Partial<Pick<RunRecord, 'status' | 'spentUsd' | 'startedAt' | 'finishedAt' | 'budgetCapUsd'>>): void {
     this.runsRepo.updateRunStatusAndCounters(projectId, runId, patch);
   }
   reconcileRunCounters(projectId: string, runId: string, values: { readonly completedJobs: number; readonly failedJobs: number; readonly spentUsd: number; readonly status: RunStatus; readonly finishedAt: string | null }): void {
@@ -130,8 +130,8 @@ export class SqliteScreeningRepository implements ScreeningRepositoryPort {
   }
   countActiveJobs(projectId: string, runId: string): number { return this.runsRepo.countActiveJobs(projectId, runId); }
   listJobsByRun(projectId: string, runId: string): JobRecord[] { return this.runsRepo.listJobsByRun(projectId, runId); }
-  claimNextQueuedJob(projectId: string, runId: string, nowIso: string, claimedBy = 'worker'): JobRecord | null {
-    return this.runsRepo.claimNextQueuedJob(projectId, runId, nowIso, claimedBy);
+  claimNextQueuedJob(projectId: string, runId: string, nowIso: string, claimedBy = 'worker', fallbackModeOnly = false): JobRecord | null {
+    return this.runsRepo.claimNextQueuedJob(projectId, runId, nowIso, claimedBy, fallbackModeOnly);
   }
   updateJobStatus(projectId: string, jobId: string, patch: { readonly status: JobStatus; readonly attempts?: number; readonly lastError?: string | null; readonly updatedAt: string }): void {
     this.runsRepo.updateJobStatus(projectId, jobId, patch);
@@ -152,7 +152,7 @@ export class SqliteScreeningRepository implements ScreeningRepositoryPort {
   updateRunMaxOutputTokens(projectId: string, runId: string, maxOutputTokens: number): void {
     this.runsRepo.updateRunMaxOutputTokens(projectId, runId, maxOutputTokens);
   }
-  resetStaleRunningJobs(projectId: string, staleBeforeIso: string, nowIso: string): number { return this.runsRepo.resetStaleRunningJobs(projectId, staleBeforeIso, nowIso); }
+  resetStaleRunningJobs(projectId: string, staleBeforeIso: string, nowIso: string, runId?: string): number { return this.runsRepo.resetStaleRunningJobs(projectId, staleBeforeIso, nowIso, runId); }
   resetAbandonedRunningJobs(projectId: string, currentPid: number, nowIso: string): { resetCount: number; jobIds: string[] } {
     return this.runsRepo.resetAbandonedRunningJobs(projectId, currentPid, nowIso);
   }

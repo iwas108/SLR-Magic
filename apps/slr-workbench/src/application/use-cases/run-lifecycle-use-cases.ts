@@ -40,41 +40,40 @@ function extractStopReason(
   run: RunRecord | null
 ): string | null {
   if (!run) return null;
-  if (run.status === 'STOPPED_BUDGET') {
-    const event =
-      deps.auditEvents.findLatestByEntityAndType?.(projectId, run.id, 'RUN_STOPPED_BUDGET') ??
-      deps.auditEvents.listByProject(projectId).find((e) => e.entityId === run.id && e.eventType === 'RUN_STOPPED_BUDGET') ??
-      null;
-    if (!event) return null;
+  const parseReason = (jsonStr: string | undefined): string | null => {
+    if (!jsonStr) return null;
     try {
-      const parsed = JSON.parse(event.payloadJson) as { reason?: unknown };
+      const parsed = JSON.parse(jsonStr) as { reason?: unknown };
       return typeof parsed?.reason === 'string' ? parsed.reason : null;
-    } catch {
-      return null;
-    }
+    } catch { return null; }
+  };
+  if (run.status === 'STOPPED_BUDGET') {
+    const ev = deps.auditEvents.findLatestByEntityAndType?.(projectId, run.id, 'RUN_STOPPED_BUDGET')
+      ?? deps.auditEvents.listByProject(projectId).find((e) => e.entityId === run.id && e.eventType === 'RUN_STOPPED_BUDGET');
+    return parseReason(ev?.payloadJson);
+  }
+  if (run.status === 'PAUSED_CALIBRATION') {
+    const ev = deps.auditEvents.findLatestByEntityAndType?.(projectId, run.id, 'RUN_PAUSED_CALIBRATION')
+      ?? deps.auditEvents.listByProject(projectId).filter((e) => e.entityId === run.id && e.eventType === 'RUN_PAUSED_CALIBRATION').sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))[0];
+    if (!ev) return 'Actual token consumption exceeded initial estimates by > 1.5x.';
+    try {
+      const p = JSON.parse(ev.payloadJson) as { ratio?: number; completedCalls?: number };
+      return `Token calibration pause: actual usage was ${typeof p.ratio === 'number' ? p.ratio.toFixed(2) : '>1.5'}x initial estimate across ${typeof p.completedCalls === 'number' ? p.completedCalls : 10} completed calls.`;
+    } catch { return 'Actual token consumption exceeded initial estimates by > 1.5x.'; }
+  }
+  if (run.status === 'FAILED') {
+    const failedJob = deps.screening.listJobsByRun(projectId, run.id).find((j) => j.status === 'FAILED' && j.lastError);
+    if (failedJob?.lastError) return failedJob.lastError;
+    return parseReason(deps.auditEvents.findLatestByEntityAndType?.(projectId, run.id, 'RUN_FAILED')?.payloadJson);
   }
   if (run.status === 'PAUSED') {
-    const pauseEvents = deps.auditEvents
-      .listByProject(projectId)
-      .filter(
-        (e) =>
-          e.entityId === run.id &&
-          (e.eventType === 'RUN_PAUSED_REPAIR_RATE' ||
-            e.eventType === 'RUN_PAUSED_MISSING_USAGE' ||
-            e.eventType === 'RUN_PAUSED' ||
-            e.eventType === 'RUN_RESUMED')
-      )
-      .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
-    const latest = pauseEvents[0];
-    if (!latest || (latest.eventType !== 'RUN_PAUSED_REPAIR_RATE' && latest.eventType !== 'RUN_PAUSED_MISSING_USAGE')) {
+    const latest = deps.auditEvents.listByProject(projectId)
+      .filter((e) => e.entityId === run.id && (e.eventType === 'RUN_PAUSED_REPAIR_RATE' || e.eventType === 'RUN_PAUSED_MISSING_USAGE' || e.eventType === 'RUN_PAUSED_VAULT_LOCKED' || e.eventType === 'RUN_PAUSED' || e.eventType === 'RUN_RESUMED'))
+      .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0))[0];
+    if (!latest || (latest.eventType !== 'RUN_PAUSED_REPAIR_RATE' && latest.eventType !== 'RUN_PAUSED_MISSING_USAGE' && latest.eventType !== 'RUN_PAUSED_VAULT_LOCKED')) {
       return null;
     }
-    try {
-      const parsed = JSON.parse(latest.payloadJson) as { reason?: unknown };
-      return typeof parsed?.reason === 'string' ? parsed.reason : null;
-    } catch {
-      return null;
-    }
+    return parseReason(latest.payloadJson);
   }
   return null;
 }
@@ -216,6 +215,13 @@ export function controlStage1Run(
     if (run.status !== 'PAUSED' && run.status !== 'PAUSING' && run.status !== 'PAUSED_CALIBRATION') {
       return err('CONFLICT', `Cannot resume run in ${run.status} status.`);
     }
+    if (run.status === 'PAUSED_CALIBRATION') {
+      deps.appSettings.set(
+        `screening.calibration_acked.${run.id}`,
+        { ackedCompletedJobs: run.completedJobs, ackedAt: nowIso },
+        nowIso
+      );
+    }
     deps.screening.updateRunStatusAndCounters(projectId, runId, { status: 'RUNNING', finishedAt: null });
   } else {
     if (run.status === 'COMPLETED' || run.status === 'FAILED' || run.status === 'CANCELLED') {
@@ -247,4 +253,40 @@ export function controlStage1Run(
     createdAt: nowIso,
   });
   return ok(updated);
+}
+
+export function raiseRunBudgetCapAndResume(
+  deps: ScreeningUseCaseDeps,
+  projectId: string,
+  runId: string,
+  newBudgetCapUsd: number
+): Result<RunRecord> {
+  const run = deps.screening.findRunById(projectId, runId);
+  if (!run) return err('NOT_FOUND', `Run not found (id: ${runId}).`);
+  if (run.status !== 'STOPPED_BUDGET') {
+    return err('CONFLICT', `Cannot raise budget cap for run in ${run.status} status.`);
+  }
+  const minCap = Math.max(run.spentUsd, run.budgetCapUsd);
+  if (!Number.isFinite(newBudgetCapUsd) || newBudgetCapUsd <= minCap) {
+    return err('VALIDATION_ERROR', `New budget cap must be greater than $${minCap.toFixed(2)}.`);
+  }
+  const nowIso = deps.clock.nowIso();
+  deps.screening.updateRunStatusAndCounters(projectId, runId, {
+    budgetCapUsd: newBudgetCapUsd,
+    status: 'RUNNING',
+    finishedAt: null,
+  });
+  deps.auditEvents.insertProjectScoped(projectId, {
+    id: nextId(deps),
+    eventType: 'RUN_BUDGET_RAISED_AND_RESUMED',
+    entityType: 'run',
+    entityId: runId,
+    payloadJson: JSON.stringify({
+      previousBudgetCapUsd: run.budgetCapUsd,
+      newBudgetCapUsd,
+      spentUsd: run.spentUsd,
+    }),
+    createdAt: nowIso,
+  });
+  return ok(deps.screening.findRunById(projectId, runId)!);
 }

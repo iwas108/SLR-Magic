@@ -65,6 +65,12 @@ export function checkCalibrationPause(
   spec: ModelSpec | null,
   activePrice: ModelPrice | null
 ): boolean {
+  const acked = deps.appSettings.get<{ ackedCompletedJobs?: number }>(
+    `screening.calibration_acked.${run.id}`
+  );
+  if (acked && typeof acked.ackedCompletedJobs === 'number' && acked.ackedCompletedJobs >= run.completedJobs) {
+    return false;
+  }
   if (run.completedJobs < 10 || run.completedJobs % 10 !== 0) return false;
   const completedCalls = deps.screening.listLlmCallsByRun(projectId, run.id).filter((c) => c.status === 'completed');
   if (completedCalls.length < 10) return false;

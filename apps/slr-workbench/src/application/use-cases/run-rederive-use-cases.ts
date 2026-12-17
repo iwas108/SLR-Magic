@@ -3,7 +3,8 @@ import type { AbsentPayload, LlmCallRecord, ScreeningStage, Stage3ItemKey, Stage
 import { err, ok, type Result } from '@/domain/shared/result';
 import { generateUlid } from '@/domain/shared/ulid';
 import { isOutputTokenCutoff } from './run-cutoff-helper';
-import { validateAndBuildStageResult } from './run-stage-helper';
+import { getStagePromptAndSchemaConfig, validateAndBuildStageResult } from './run-stage-helper';
+import { saveStage4CodingEntityIfApplicable } from './run-stage4-executor-helper';
 
 function nextId(deps: ScreeningUseCaseDeps): string {
   return generateUlid(deps.clock.nowMs(), deps.clock.randomBytes(10));
@@ -61,6 +62,7 @@ export function rederiveStage1Run(
     run.stage === 'STAGE_2' || run.stage === 'STAGE_3' || run.stage === 'STAGE_4'
       ? run.stage
       : 'STAGE_1';
+  const stageCfg = getStagePromptAndSchemaConfig(protocol, stage);
   const calls = deps.screening.listLlmCallsByRun(projectId, runId);
   const latestCallByRecord = new Map<string, (typeof calls)[number]>();
   for (const call of calls) {
@@ -88,6 +90,12 @@ export function rederiveStage1Run(
     if (!built.ok) continue;
 
     deps.screening.insertStageResult(projectId, built.value);
+    if (stage === 'STAGE_4') {
+      saveStage4CodingEntityIfApplicable({
+        deps, projectId, run, protocol, record,
+        builtStageResult: built.value, activeCallRecordId: call.id, promptSha256: stageCfg.promptSha256,
+      });
+    }
     stageResultsCreated += 1;
   }
 

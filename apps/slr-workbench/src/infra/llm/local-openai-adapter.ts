@@ -97,7 +97,7 @@ export class LocalOpenAiAdapter implements LlmProviderPort {
       }
     }
 
-    const isReasoningModel = /^(o1|o3|o4|gpt-5)/i.test(request.modelId.trim());
+    const isReasoningModel = /(?:^|\/)(o1|o3|o4|gpt-5)/i.test(request.modelId.trim());
     const bodyPayload: Record<string, unknown> = {
       model: request.modelId,
       messages: [

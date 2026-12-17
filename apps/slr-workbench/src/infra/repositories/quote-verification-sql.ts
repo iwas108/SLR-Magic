@@ -10,7 +10,7 @@ export const LATEST_STAGE2_RESULTS_FOR_RUN_SQL = `
         ORDER BY created_at DESC, rowid DESC
       ) AS rn
     FROM stage_results
-    WHERE project_id = ? AND run_id = ? AND stage = 'STAGE_2'
+    WHERE project_id = ? AND run_id = ? AND stage IN ('STAGE_2', 'STAGE_3', 'STAGE_4')
   )
   SELECT
     id, project_id, run_id, llm_call_id, record_id, stage, payload_json, derived_json,
@@ -39,7 +39,7 @@ export const LIST_REVERIFIED_CANDIDATES_WITH_FILE_SQL = `
         ORDER BY created_at DESC, rowid DESC
       ) AS sr_rn
     FROM stage_results
-    WHERE project_id = ? AND run_id = ? AND stage = 'STAGE_2'
+    WHERE project_id = ? AND run_id = ? AND stage IN ('STAGE_2', 'STAGE_3', 'STAGE_4')
   ),
   latest_verifications AS (
     SELECT qv.stage_result_id, sr.record_id, qv.verifier_version, qv.extractor_version,
@@ -78,7 +78,7 @@ export const COUNT_REVERIFIED_SIMPLE_SQL = `
         ORDER BY created_at DESC, rowid DESC
       ) AS sr_rn
     FROM stage_results
-    WHERE project_id = ? AND run_id = ? AND stage = 'STAGE_2'
+    WHERE project_id = ? AND run_id = ? AND stage IN ('STAGE_2', 'STAGE_3', 'STAGE_4')
   )
   SELECT COUNT(DISTINCT qv.stage_result_id) AS cnt
   FROM quote_verifications qv
@@ -94,7 +94,7 @@ export const FIND_LATEST_FOR_RUN_SQL = `
         ORDER BY created_at DESC, rowid DESC
       ) AS sr_rn
     FROM stage_results
-    WHERE project_id = ? AND run_id = ? AND stage = 'STAGE_2'
+    WHERE project_id = ? AND run_id = ? AND stage IN ('STAGE_2', 'STAGE_3', 'STAGE_4')
   ),
   ranked AS (
     SELECT
@@ -116,12 +116,13 @@ export const FIND_SUPERSEDED_RECORD_IDS_IN_RUN_SQL = `
   WITH ranked_all AS (
     SELECT sr.record_id, sr.run_id,
       ROW_NUMBER() OVER (
-        PARTITION BY sr.record_id
+        PARTITION BY sr.record_id, sr.stage
         ORDER BY sr.created_at DESC, sr.rowid DESC
       ) AS rn
     FROM stage_results sr
     INNER JOIN runs r ON r.id = sr.run_id AND r.project_id = sr.project_id
-    WHERE sr.project_id = ? AND sr.stage = 'STAGE_2'
+    WHERE sr.project_id = ?
+      AND sr.stage = (SELECT r2.stage FROM runs r2 WHERE r2.id = ? AND r2.project_id = ?)
       AND (r.run_kind IS NULL OR r.run_kind NOT IN ('REPEAT_SAMPLE', 'REPEAT'))
   )
   SELECT record_id AS recordId FROM ranked_all

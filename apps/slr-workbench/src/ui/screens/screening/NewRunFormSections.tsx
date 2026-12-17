@@ -11,6 +11,7 @@ import type {
   RunTargetScopeUi,
   Stage1RunPreviewUiDto,
   StartStage1RunUiInput,
+  VaultStatusUiDto,
 } from '@/ui/types';
 
 export { GeminiConfigFields } from './GeminiConfigFields';
@@ -35,6 +36,8 @@ export interface NewRunDrawerProps {
   readonly busy: boolean;
   readonly workerOnline?: boolean;
   readonly workerHasKey?: boolean;
+  readonly workerVaultUnlocked?: boolean;
+  readonly vaultSecrets?: VaultStatusUiDto['secrets'];
   readonly e2eMode?: boolean;
   readonly e2eProviders?: ReadonlyArray<E2eProviderOptionUi>;
   readonly onPreview: (input: {

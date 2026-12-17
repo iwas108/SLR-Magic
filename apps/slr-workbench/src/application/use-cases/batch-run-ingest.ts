@@ -32,10 +32,31 @@ export async function ingestSucceededBatchJob(
   const jobsById = new Map(deps.screening.listJobsByRun(projectId, run.id).map((j) => [j.id, j] as const));
   const filesByRecordId = new Map(batchJob.uploadedPdfFiles.map((f) => [f.recordId, f] as const));
 
+  const seenJobIds = new Set<string>();
   for (const line of results) {
     const job = jobsById.get(line.key);
-    if (!job || job.status === 'SUCCEEDED' || job.status === 'FAILED' || job.status === 'CANCELLED') continue;
+    if (!job) continue;
+    seenJobIds.add(job.id);
+    if (job.status === 'SUCCEEDED' || job.status === 'FAILED' || job.status === 'CANCELLED') continue;
     ingestSingleBatchLine({ deps, projectId, run, protocol, stage, stageCfg, batchJob, job, fileRef: filesByRecordId.get(job.recordId) ?? null, submitPrice, line });
+  }
+
+  const missingIso = deps.clock.nowIso();
+  const batchMaxTokens = resolveBatchMaxOutputTokens(run.maxOutputTokens ?? 32_768);
+  for (const job of jobsById.values()) {
+    if (job.status === 'RUNNING' && job.claimedBy === `batch:${batchJob.id}` && !seenJobIds.has(job.id)) {
+      const callId = nextId(deps);
+      const errMsg = 'Batch output omitted this record.';
+      const fileRef = filesByRecordId.get(job.recordId) ?? null;
+      const baseCall = buildBaseBatchCall({ callId, projectId, run, job, batchJob, fileRef, batchMaxTokens, nowIso: missingIso });
+      deps.screening.insertLlmCall(projectId, {
+        ...baseCall, status: 'error', errorCode: 'LLM_HTTP_ERROR', errorMessage: errMsg,
+        rawResponseText: '', inputTokens: 0, outputTokens: 0, thinkingTokens: 0, cachedTokens: 0, usageJson: null, costUsd: 0, durationMs: 0,
+      });
+      insertTechnicalNotAssessedResult(deps, projectId, run, callId, job.recordId, stage, 'LLM_HTTP_ERROR', errMsg, missingIso);
+      deps.screening.updateJobStatus(projectId, job.id, { status: 'FAILED', lastError: errMsg, lastErrorCode: 'LLM_HTTP_ERROR', updatedAt: missingIso });
+      deps.screening.incrementRunCounters(projectId, run.id, { failedJobs: 1 });
+    }
   }
 
   const doneIso = deps.clock.nowIso();

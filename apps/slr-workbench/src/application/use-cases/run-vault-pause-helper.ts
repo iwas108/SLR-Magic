@@ -1,3 +1,4 @@
+import { formatProviderDisplayLabel } from '@/domain/llm/model-profile-policy';
 import { generateUlid } from '@/domain/shared/ulid';
 import type {
   JobRecord,
@@ -78,11 +79,17 @@ export function handleVaultLockedPause(params: {
     currentSpentUsd: params.currentSpentUsd,
   });
 
+  const pauseReason =
+    params.callRes.errorMessage?.trim() ||
+    (params.run.provider === 'GEMINI'
+      ? 'Worker has no Gemini key (vault locked)'
+      : `Worker has no ${formatProviderDisplayLabel(params.run.provider)} API key (vault locked)`);
+
   const pauseIso = params.deps.clock.nowIso();
   params.deps.screening.updateJobStatus(params.projectId, params.job.id, {
     status: 'QUEUED',
     attempts: Math.max(0, params.job.attempts - 1),
-    lastError: 'Worker has no Gemini key (vault locked)',
+    lastError: pauseReason,
     updatedAt: pauseIso,
   });
 
@@ -96,7 +103,7 @@ export function handleVaultLockedPause(params: {
     entityType: 'run',
     entityId: params.run.id,
     payloadJson: JSON.stringify({
-      reason: 'Worker has no Gemini key (vault locked)',
+      reason: pauseReason,
       jobId: params.job.id,
       recordId: params.recordId,
     }),

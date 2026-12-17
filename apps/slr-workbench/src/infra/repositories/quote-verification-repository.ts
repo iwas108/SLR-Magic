@@ -288,7 +288,7 @@ export class SqliteQuoteVerificationRepository
   findSupersededRecordIdsInRun(projectId: string, runId: string): ReadonlySet<string> {
     const rows = this.sqlite
       .prepare(FIND_SUPERSEDED_RECORD_IDS_IN_RUN_SQL)
-      .all(projectId, runId) as ReadonlyArray<{ recordId: string }>;
+      .all(projectId, runId, projectId, runId) as ReadonlyArray<{ recordId: string }>;
     return new Set(rows.map((r) => r.recordId));
   }
 }

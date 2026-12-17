@@ -37,9 +37,11 @@ export interface RunBatchMonitorViewProps {
   readonly onRederive: (runId: string) => void;
   readonly onRecoverNotAssessed?: (runId: string) => void;
   readonly onReconcile: (runId: string) => void;
-  readonly onRetryFailed: (runId: string, concurrency?: number) => Promise<RunRecord | null> | void;
+  readonly onRetryFailed: (runId: string, concurrency?: number, maxOutputTokens?: number) => Promise<RunRecord | null> | void;
   readonly onPreviewRetry?: (runId: string) => Promise<RetryRunPreviewDto | null>;
   readonly onControl: (runId: string, action: 'PAUSE' | 'CANCEL' | 'RESUME') => void;
+  readonly onRaiseBudgetAndResume?: (runId: string, newBudgetCapUsd: number) => void;
+  readonly onReverifyComplete?: () => void;
 }
 
 type JobFilter = 'ACTIVE_OR_FAILED' | 'ALL' | 'QUEUED' | 'SUCCEEDED';
@@ -47,7 +49,7 @@ type JobFilter = 'ACTIVE_OR_FAILED' | 'ALL' | 'QUEUED' | 'SUCCEEDED';
 export function RunBatchMonitorView(props: RunBatchMonitorViewProps): React.ReactElement {
   const {
     selectedRun, protocol, systemStatus, telemetry, feed, feedNextCursor = null,
-    jobs, failedJobs, batchJobs = [], busy, hasActiveRun, stopReason, adaptiveConcurrency, onBackToList, onRederive, onRecoverNotAssessed, onReconcile, onRetryFailed, onPreviewRetry, onControl,
+    jobs, failedJobs, batchJobs = [], busy, hasActiveRun, stopReason, adaptiveConcurrency, onBackToList, onRederive, onRecoverNotAssessed, onReconcile, onRetryFailed, onPreviewRetry, onControl, onRaiseBudgetAndResume, onReverifyComplete,
   } = props;
 
   const [jobFilter, setJobFilter] = useState<JobFilter>('ACTIVE_OR_FAILED');
@@ -99,7 +101,7 @@ export function RunBatchMonitorView(props: RunBatchMonitorViewProps): React.Reac
                 status={getRunStatusBadgeKind(selectedRun.status)}
                 label={formatRunStatusLabel(selectedRun.status)}
               />
-              <Badge variant={workerOnline ? 'include' : 'neutral'} className="text-[10px]">
+              <Badge variant={workerOnline ? 'include' : 'neutral'} className="text-xs">
                 Worker: {workerOnline ? 'Online' : 'Idle / Offline'}
               </Badge>
             </div>
@@ -131,12 +133,13 @@ export function RunBatchMonitorView(props: RunBatchMonitorViewProps): React.Reac
             onRetryFailed={onRetryFailed}
             onPreviewRetry={onPreviewRetry}
             onControl={onControl}
+            onReverifyComplete={onReverifyComplete}
           />
         </div>
 
         <div className="space-y-1.5 pt-2 border-t border-[var(--border-subtle)]">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div className="flex flex-wrap items-center gap-3 font-mono text-[11px]">
+            <div className="flex flex-wrap items-center gap-3 font-mono text-xs">
               <span className="font-semibold text-[var(--text-primary)]">
                 Done: {completedJobs.toLocaleString('en-US')} / {totalJobs.toLocaleString('en-US')} ({progressPct.toFixed(1)}%)
               </span>
@@ -166,6 +169,7 @@ export function RunBatchMonitorView(props: RunBatchMonitorViewProps): React.Reac
       <RunStatusCallout
         run={selectedRun} stopReason={stopReason} queuedCount={queuedCount}
         runningCount={inFlightCount} busy={busy} onControl={onControl}
+        onRaiseBudgetAndResume={onRaiseBudgetAndResume}
       />
 
       {/* 2. KPI Cards */}
@@ -195,7 +199,7 @@ export function RunBatchMonitorView(props: RunBatchMonitorViewProps): React.Reac
           <div className="p-4.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] text-xs space-y-2">
             <div className="flex items-center justify-between font-semibold">
               <span className="uppercase tracking-wider text-[var(--text-secondary)]">In-Flight Calls ({runningJobs.length.toLocaleString('en-US')})</span>
-              <span className="text-[var(--text-secondary)] font-normal font-mono text-[11px]">
+              <span className="text-[var(--text-secondary)] font-normal font-mono text-xs">
                 Concurrency: {adaptiveConcurrency != null && selectedRun.serviceTier === 'flex' ? adaptiveConcurrency : selectedRun.concurrency}
               </span>
             </div>
@@ -208,7 +212,7 @@ export function RunBatchMonitorView(props: RunBatchMonitorViewProps): React.Reac
                     job.lastErrorCode === 'WAITING_FOR_CAPACITY' ||
                     /waiting for provider capacity/i.test(job.lastError ?? '');
                   return (
-                    <li key={job.id} className="flex justify-between font-mono text-[11px] text-[var(--text-secondary)]">
+                    <li key={job.id} className="flex justify-between font-mono text-xs text-[var(--text-secondary)]">
                       <span>job {job.id.slice(-8)} (rec {job.recordId.slice(-8)})</span>
                       <span className={isWaiting ? 'text-[var(--status-review-fg)] font-semibold font-sans' : 'text-[var(--text-primary)] font-semibold'}>
                         {isWaiting ? 'waiting for provider capacity' : 'Running'}
@@ -225,7 +229,7 @@ export function RunBatchMonitorView(props: RunBatchMonitorViewProps): React.Reac
               <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                 Execution Jobs ({(telemetry ? telemetry.totalJobs : jobs.length).toLocaleString('en-US')})
               </span>
-              <div className="flex items-center gap-1 text-[11px]">
+              <div className="flex items-center gap-1 text-xs">
                 {(['ACTIVE_OR_FAILED', 'ALL', 'QUEUED', 'SUCCEEDED'] as const).map((jf) => (
                   <button
                     key={jf} type="button" onClick={() => setJobFilter(jf)}
@@ -243,7 +247,7 @@ export function RunBatchMonitorView(props: RunBatchMonitorViewProps): React.Reac
             <div>
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-[var(--border-default)] bg-[var(--bg-subtle)] text-[11px] text-[var(--text-secondary)]">
+                  <tr className="border-b border-[var(--border-default)] bg-[var(--bg-subtle)] text-xs text-[var(--text-secondary)]">
                     <th className="py-1.5 px-2.5">Record</th>
                     <th className="py-1.5 px-2.5">Status</th>
                     <th className="py-1.5 px-2.5">Tries</th>
@@ -256,7 +260,7 @@ export function RunBatchMonitorView(props: RunBatchMonitorViewProps): React.Reac
                   ) : (
                     filteredJobs.map((job) => (
                       <tr key={job.id} onClick={() => void drawer.openCallForRecord(null, job.recordId)} data-testid={`run-job-row-${job.recordId}`} className="cursor-pointer hover:bg-[var(--bg-hover)]">
-                        <td data-identifier="job-record-id" className="py-1.5 px-2.5 font-mono text-[11px]">{job.recordId.slice(-8)}</td>
+                        <td data-identifier="job-record-id" className="py-1.5 px-2.5 font-mono text-xs">{job.recordId.slice(-8)}</td>
                         <td className="py-1.5 px-2.5">{formatJobStatus(job.status)}</td>
                         <td className="py-1.5 px-2.5 font-mono">{job.attempts}</td>
                         <td data-identifier="job-error" className="py-1.5 px-2.5 text-[var(--status-danger)] max-w-[140px] truncate">{job.lastError ?? '—'}</td>

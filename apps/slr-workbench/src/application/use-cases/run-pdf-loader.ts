@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { assembleFullTextForPrompt } from '@/domain/fulltext/fulltext-rules';
 import type { CanonicalRecord } from '@/domain/identification/types';
 import {
   OPTIMIZATION_TARGET_BYTES,
@@ -76,7 +77,8 @@ export function filterRecordsByPdfOnDisk(
 export function loadRecordPdfDocument(
   deps: Pick<ScreeningUseCaseDeps, 'fulltexts' | 'fileDerivatives'>,
   projectId: string,
-  recordId: string
+  recordId: string,
+  options?: { readonly textOnlyProvider?: boolean }
 ): {
   readonly pdfDocument: InteractionsPdfInput | null;
   readonly isEligible: boolean;
@@ -99,8 +101,9 @@ export function loadRecordPdfDocument(
   const pages = deps.fulltexts.listFileTextsByFile(projectId, latestFile.id);
   const rawPageCount = pages.length > 0 ? pages.length : latestFile.pageCount;
   const pageCount = rawPageCount === null ? 0 : rawPageCount;
+  const textOnly = Boolean(options?.textOnlyProvider);
 
-  if (rawPageCount !== null && (pageCount > PRE_SEND_MAX_PAGES || (pageCount === 0 && latestFile.sizeBytes > PRE_SEND_MAX_BYTES))) {
+  if (!textOnly && rawPageCount !== null && (pageCount > PRE_SEND_MAX_PAGES || (pageCount === 0 && latestFile.sizeBytes > PRE_SEND_MAX_BYTES))) {
     return {
       pdfDocument: null,
       isEligible: true,
@@ -116,7 +119,7 @@ export function loadRecordPdfDocument(
   let selectedSha256 = latestFile.fileSha256;
   let derivativeId: string | null = null;
 
-  if (latestFile.sizeBytes > PRE_SEND_MAX_BYTES) {
+  if (!textOnly && latestFile.sizeBytes > PRE_SEND_MAX_BYTES) {
     const confirmed = deps.fileDerivatives?.findConfirmedDerivativeForFile(
       projectId,
       latestFile.id,
@@ -151,7 +154,7 @@ export function loadRecordPdfDocument(
   }
 
   const absPath = resolveEligiblePdfPathOnDisk(selectedRelPath);
-  if (!absPath) {
+  if (!absPath && (!textOnly || pages.length === 0)) {
     return {
       pdfDocument: null,
       isEligible: false,
@@ -162,10 +165,10 @@ export function loadRecordPdfDocument(
   }
 
   const INLINE_THRESHOLD_BYTES = 20 * 1024 * 1024; // 20 MB
-  const mode = selectedSizeBytes <= INLINE_THRESHOLD_BYTES ? 'inline' : 'files';
+  const mode = !textOnly && selectedSizeBytes <= INLINE_THRESHOLD_BYTES ? 'inline' : 'files';
 
   let base64Data: string | undefined;
-  if (mode === 'inline') {
+  if (mode === 'inline' && absPath) {
     try {
       base64Data = fs.readFileSync(absPath).toString('base64');
     } catch {
@@ -183,10 +186,10 @@ export function loadRecordPdfDocument(
     mode,
     mimeType: 'application/pdf',
     base64Data,
-    filePath: mode === 'files' ? absPath : selectedRelPath,
+    filePath: mode === 'files' ? (absPath ?? selectedRelPath) : selectedRelPath,
     sha256Hex: selectedSha256,
     sizeBytes: selectedSizeBytes,
-    extractedText: pages.map((p) => p.textRaw).join('\n\n'),
+    extractedText: assembleFullTextForPrompt(pages),
     derivativeId,
     originalFileSha256: latestFile.fileSha256,
     uploadedFileSha256: selectedSha256,

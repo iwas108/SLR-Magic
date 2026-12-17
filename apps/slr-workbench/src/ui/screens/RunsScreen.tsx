@@ -142,6 +142,8 @@ export function RunsScreen(props?: {
             onRetryFailed={wb.handleRetryFailed}
             onPreviewRetry={wb.handlePreviewRetry}
             onControl={handleControlOrConfirm}
+            onRaiseBudgetAndResume={(runId, cap) => void wb.handleRaiseBudgetAndResume(runId, cap)}
+            onReverifyComplete={() => void wb.loadAll()}
           />
         ) : (
           <ResizablePanelGroup direction="horizontal" autoSaveId="runs-layout" className="h-full w-full">
@@ -244,6 +246,8 @@ export function RunsScreen(props?: {
                 onRetryFailed={wb.handleRetryFailed}
                 onPreviewRetry={wb.handlePreviewRetry}
                 onControl={handleControlOrConfirm}
+                onRaiseBudgetAndResume={(runId, cap) => void wb.handleRaiseBudgetAndResume(runId, cap)}
+                onReverifyComplete={() => void wb.loadAll()}
                 onOpenBatchMonitor={(runId) => void wb.handleOpenBatchMonitor(runId)}
                 adaptiveConcurrency={wb.overview?.adaptiveConcurrency}
                 telemetry={telemetry}
@@ -254,24 +258,16 @@ export function RunsScreen(props?: {
       </ScreenLayout>
 
       <NewRunDrawer
-        open={drawerOpen}
-        initialStage={initialStage}
-        projectId={wb.activeProject?.id ?? ''}
-        onClose={() => setDrawerOpen(false)}
-        frozenProtocols={wb.frozenProtocols}
-        runs={wb.overview?.runs ?? []}
-        pricing={wb.overview?.pricing ?? []}
-        preview={wb.preview}
-        busy={wb.busy}
+        open={drawerOpen} initialStage={initialStage} projectId={wb.activeProject?.id ?? ''}
+        onClose={() => setDrawerOpen(false)} frozenProtocols={wb.frozenProtocols} runs={wb.overview?.runs ?? []}
+        pricing={wb.overview?.pricing ?? []} preview={wb.preview} busy={wb.busy}
         workerOnline={wb.systemStatus?.worker.online ?? false}
         workerHasKey={wb.systemStatus?.worker.geminiKeyAvailable ?? false}
-        e2eMode={wb.systemStatus?.e2eMode ?? false}
-        e2eProviders={wb.systemStatus?.e2eProviders ?? []}
+        workerVaultUnlocked={wb.systemStatus?.worker.vaultUnlocked ?? false}
+        vaultSecrets={wb.systemStatus?.vault.secrets}
+        e2eMode={wb.systemStatus?.e2eMode ?? false} e2eProviders={wb.systemStatus?.e2eProviders ?? []}
         onPreview={wb.handlePreviewRun}
-        onStartRun={async (input) => {
-          await wb.handleStartRun(input);
-          setDrawerOpen(false);
-        }}
+        onStartRun={async (input) => { const created = await wb.handleStartRun(input); if (created) setDrawerOpen(false); }}
       />
 
       <TechnicalRemediationDialog

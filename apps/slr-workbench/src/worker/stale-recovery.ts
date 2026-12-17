@@ -76,7 +76,8 @@ export function recoverStaleJobsAndRequests(container: AppContainer): {
         resetJobs += container.screening.resetStaleRunningJobs(
           project.id,
           jobStaleIso,
-          nowIso
+          nowIso,
+          run.id
         );
       }
     }

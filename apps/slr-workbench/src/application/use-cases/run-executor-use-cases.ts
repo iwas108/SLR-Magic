@@ -1,10 +1,11 @@
-import { findActivePrice } from '@/domain/screening/model-data';
+import { isRealLlmProvider } from '@/domain/llm/model-profile-policy';
 import { buildStageRepairPrompt } from '@/domain/screening/prompt-and-cost';
 import { evaluateRetryDecision, isOverloadErrorCode } from '@/domain/screening/retry-policy';
 import type { ScreeningStage, ServiceTier, StageResult } from '@/domain/screening/types';
 import { err, ok, type Result } from '@/domain/shared/result';
 import { generateUlid } from '@/domain/shared/ulid';
-import { buildStageLlmRequest } from './run-profile-helper';
+import { prepareShardedContextForRunStep } from './run-context-sharding-helper';
+import { buildStageLlmRequest, resolveRunActivePrice } from './run-profile-helper';
 import {
   getStagePromptAndSchemaConfig, loadRecordPdfDocument, renderUserPromptForStageRecord, validateAndBuildStageResult,
 } from './run-stage-helper';
@@ -23,7 +24,8 @@ import type { ExecuteRunStepResultDto, ScreeningUseCaseDeps } from './screening-
 
 export async function executeStage1RunStep(
   deps: ScreeningUseCaseDeps, projectId: string, runId: string, maxJobsToProcess = 10,
-  onCallOutcome?: (outcome: { success: boolean; errorCode?: string | null }) => void
+  onCallOutcome?: (outcome: { success: boolean; errorCode?: string | null }) => void,
+  options?: { readonly fallbackModeOnly?: boolean; readonly onJobClaimed?: (jobId: string) => void }
 ): Promise<Result<ExecuteRunStepResultDto>> {
   const initialRun = deps.screening.findRunById(projectId, runId);
   if (!initialRun) return err('NOT_FOUND', `Run not found (id: ${runId}).`);
@@ -39,11 +41,10 @@ export async function executeStage1RunStep(
   let jobsProcessed = 0;
   let latestStageResult: StageResult | null = null;
   const spec = initialRun.provider !== 'GEMINI' ? null : deps.screening.findModelSpec(initialRun.modelId);
-  const prices = initialRun.provider !== 'GEMINI' ? [] : deps.screening.findModelPrices(initialRun.modelId);
   const serviceTier: ServiceTier = initialRun.serviceTier === 'batch' ? (initialRun.batchFallbackTier ?? 'flex') : (initialRun.serviceTier ?? 'standard');
-  const activePrice = initialRun.provider !== 'GEMINI'
-    ? null
-    : findActivePrice(prices, initialRun.modelId, serviceTier, deps.clock.nowIso());
+  const activePrice = resolveRunActivePrice({
+    appSettings: deps.appSettings, screening: deps.screening, run: initialRun, serviceTier, nowIso: deps.clock.nowIso(),
+  });
 
   for (let i = 0; i < maxJobsToProcess; i += 1) {
     const run = deps.screening.findRunById(projectId, runId)!;
@@ -56,17 +57,12 @@ export async function executeStage1RunStep(
     }
 
     const workerClaim = typeof process !== 'undefined' && process.pid ? `worker:${process.pid}` : 'worker';
-    const job = deps.screening.claimNextQueuedJob(projectId, runId, deps.clock.nowIso(), workerClaim);
-    if (!job) {
-      break;
-    }
-
+    const job = deps.screening.claimNextQueuedJob(projectId, runId, deps.clock.nowIso(), workerClaim, Boolean(options?.fallbackModeOnly));
+    if (!job) break;
+    options?.onJobClaimed?.(job.id);
     const record = deps.identification.findRecordById(projectId, job.recordId);
     if (!record) {
-      failJobAndIncrementCounter({
-        deps, projectId, runId, jobId: job.id,
-        lastError: `Record not found: ${job.recordId}`,
-      });
+      failJobAndIncrementCounter({ deps, projectId, runId, jobId: job.id, lastError: `Record not found: ${job.recordId}` });
       jobsProcessed += 1;
       continue;
     }
@@ -74,7 +70,9 @@ export async function executeStage1RunStep(
     let pdfDocument = null;
     let pdfPageCount = 0;
     if (stage === 'STAGE_2' || stage === 'STAGE_3' || stage === 'STAGE_4') {
-      const pdfRes = loadRecordPdfDocument(deps, projectId, record.id);
+      const pdfRes = loadRecordPdfDocument(deps, projectId, record.id, {
+        textOnlyProvider: isRealLlmProvider(run.provider) && run.provider !== 'GEMINI',
+      });
       if (pdfRes.exceedsLimits) {
         latestStageResult = handlePdfLimitExceeded({
           deps, projectId, run, job, recordId: record.id, stage,
@@ -93,7 +91,16 @@ export async function executeStage1RunStep(
       pdfPageCount = pdfRes.pageCount;
     }
 
-    const baseUserPrompt = renderUserPromptForStageRecord(deps, projectId, stage, stageCfg.userPromptTemplate, record);
+    const sharded = await prepareShardedContextForRunStep({ deps, projectId, run, stage, stageCfg, record, pdfDocument, serviceTier });
+    if (sharded.vaultLockedResponse) {
+      handleVaultLockedPause({
+        deps, projectId, run, job, recordId: record.id, serviceTier, pdfDocument,
+        req: { systemPrompt: stageCfg.systemPrompt, userPrompt: '' }, callRes: sharded.vaultLockedResponse, activePrice, currentSpentUsd: run.spentUsd,
+      });
+      break;
+    }
+    if (sharded.handled && sharded.pdfDocument !== undefined) pdfDocument = sharded.pdfDocument;
+    const baseUserPrompt = sharded.handled && sharded.userPrompt ? sharded.userPrompt : renderUserPromptForStageRecord(deps, projectId, stage, stageCfg.userPromptTemplate, record);
     const estCost = estimateSingleRecordCall({
       deps, projectId, run, stage, systemPrompt: stageCfg.systemPrompt,
       renderedUserPrompt: baseUserPrompt, pageCount: pdfPageCount, spec, activePrice,
@@ -112,6 +119,9 @@ export async function executeStage1RunStep(
 
     while (attemptNumber <= 4) {
       if (checkBudgetCap(deps, projectId, { ...run, spentUsd: currentSpentUsd }, nextCallEstimatedCost)) {
+        deps.screening.updateJobStatus(projectId, job.id, {
+          status: 'QUEUED', attempts: Math.max(0, job.attempts - 1), updatedAt: deps.clock.nowIso(),
+        });
         break;
       }
 
@@ -133,18 +143,12 @@ export async function executeStage1RunStep(
         callRes = await deps.llmProvider.generate(req);
       } catch (err: unknown) {
         const errMsg = err instanceof Error ? err.message : String(err);
-        const isVault = /vault is locked|no gemini key/i.test(errMsg);
-        callRes = {
-          status: isVault ? ('not_sent' as const) : ('error' as const),
-          errorCode: isVault ? 'VAULT_LOCKED' : '500',
-          errorMessage: isVault ? 'Worker has no Gemini key (vault locked)' : errMsg,
-          retryable: !isVault,
-          rawResponseText: '',
-          inputTokens: 0,
-          outputTokens: 0,
-          thinkingTokens: 0,
-          durationMs: 0,
-        };
+    const isVault = /vault is locked|no .*key|missing_api_key/i.test(errMsg);
+    callRes = {
+      status: isVault ? ('not_sent' as const) : ('error' as const), errorCode: isVault ? 'VAULT_LOCKED' : '500',
+      errorMessage: isVault ? (errMsg || 'Worker has no Gemini key (vault locked)') : errMsg, retryable: !isVault,
+      rawResponseText: '', inputTokens: 0, outputTokens: 0, thinkingTokens: 0, durationMs: 0,
+    };
       }
 
       if (callRes.errorCode === 'VAULT_LOCKED' || callRes.errorCode === 'MISSING_API_KEY') {

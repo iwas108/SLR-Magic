@@ -17,12 +17,20 @@ import { NewRunPreviewCard } from './NewRunPreviewCard';
 import { DepartureReasonField } from './DepartureReasonField';
 import { NewRunRepeatSampleFields } from './NewRunRepeatSampleFields';
 import type { RunStageUi } from '@/ui/types';
+import { getProviderVaultMissingReason } from './newRunFormHelpers';
 import { useNewRunForm } from './useNewRunForm';
 
 export function NewRunDrawer(props: NewRunDrawerProps): React.ReactElement {
   const { open, onClose, frozenProtocols, pricing, preview, busy } = props;
   const form = useNewRunForm(props);
   const stageLabel = formatStageNumber(form.stage);
+  const providerKeyMissingReason = getProviderVaultMissingReason({
+    provider: form.provider,
+    workerOnline: props.workerOnline,
+    workerHasKey: props.workerHasKey,
+    workerVaultUnlocked: props.workerVaultUnlocked,
+    vaultSecrets: props.vaultSecrets,
+  });
 
   return (
     <Drawer open={open} title={`New ${stageLabel} Screening Run`} onClose={onClose}>
@@ -109,7 +117,7 @@ export function NewRunDrawer(props: NewRunDrawerProps): React.ReactElement {
             stage={form.stage} stage2PilotLabel={form.stage2PilotOptionLabel}
           />
 
-          {form.provider === 'GEMINI' && (
+          {form.provider === 'GEMINI' ? (
             <GeminiConfigFields
               stage={form.stage}
               serviceTier={form.serviceTier} setServiceTier={form.setServiceTier}
@@ -121,6 +129,27 @@ export function NewRunDrawer(props: NewRunDrawerProps): React.ReactElement {
               stageSettingsVersion={form.currentStageSettings?.version}
               tempError={form.tempError} maxTokensError={form.maxTokensError}
             />
+          ) : (
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium mb-1" htmlFor="run-temp-input">Temperature</label>
+                <input
+                  id="run-temp-input" type="number" step="0.1" min={0} max={2}
+                  value={form.temperature} onChange={(e) => form.setTemperature(e.target.value)}
+                  className={themeTokens.classes.input}
+                />
+                {form.tempError && <span className="text-xs text-[var(--status-error-text)] block mt-0.5">{form.tempError}</span>}
+              </div>
+              <div>
+                <label className="block text-xs font-medium mb-1" htmlFor="run-max-tokens">Max output tokens</label>
+                <input
+                  id="run-max-tokens" type="number" step="128" min={128}
+                  value={form.maxOutputTokens} onChange={(e) => form.setMaxOutputTokens(e.target.value)}
+                  className={themeTokens.classes.input}
+                />
+                {form.maxTokensError && <span className="text-xs text-[var(--status-error-text)] block mt-0.5">{form.maxTokensError}</span>}
+              </div>
+            </div>
           )}
 
           {form.isDeparted && <DepartureReasonField value={form.departureReason} onChange={form.setDepartureReason} />}
@@ -147,14 +176,15 @@ export function NewRunDrawer(props: NewRunDrawerProps): React.ReactElement {
             thinkingLevel={form.thinkingLevel} temperature={form.temperature}
             maxOutputTokens={form.maxOutputTokens} stream={form.stream} budgetCapUsd={form.budgetCapUsd}
             workerOnline={props.workerOnline} workerHasKey={props.workerHasKey}
+            workerVaultUnlocked={props.workerVaultUnlocked} vaultSecrets={props.vaultSecrets}
             isInheritedStage={form.isInheritedStage} inheritedReason={form.inheritedButtonReason}
             onEstimate={() => void form.handlePreviewClick()}
           />
 
           <div className="flex items-center justify-end gap-2 pt-2">
-            {form.provider === 'GEMINI' && (!props.workerOnline || !props.workerHasKey) && (
+            {providerKeyMissingReason && (
               <span data-testid="start-locked-key-reason" className="text-xs text-[var(--status-warning-text)] mr-auto">
-                Unlock the API key first (Settings / Worker)
+                {providerKeyMissingReason}
               </span>
             )}
             <button type="button" onClick={onClose} className={themeTokens.classes.buttonSecondary}>Cancel</button>
@@ -163,7 +193,8 @@ export function NewRunDrawer(props: NewRunDrawerProps): React.ReactElement {
               disabled={
                 busy || !form.isFormValid || form.isInheritedStage ||
                 (form.isDeparted && !form.departureReason.trim()) ||
-                (form.provider === 'GEMINI' && (!props.workerOnline || !props.workerHasKey || !form.currentStageSettings))
+                Boolean(providerKeyMissingReason) ||
+                (form.provider === 'GEMINI' && !form.currentStageSettings)
               }
               className={themeTokens.classes.buttonPrimary}
             >
@@ -174,7 +205,7 @@ export function NewRunDrawer(props: NewRunDrawerProps): React.ReactElement {
       )}
 
       <NewRunConfirmDialog
-        open={form.confirmCostOpen} modelId={form.modelId} serviceTier={form.serviceTier}
+        open={form.confirmCostOpen} provider={form.provider} modelId={form.modelId} serviceTier={form.serviceTier}
         thinkingLevel={form.thinkingLevel} temperature={form.temperature}
         maxOutputTokens={form.maxOutputTokens} stream={form.stream} targetScope={form.targetScope}
         maxRecords={form.maxRecords} budgetCapUsd={form.budgetCapUsd} preview={preview}

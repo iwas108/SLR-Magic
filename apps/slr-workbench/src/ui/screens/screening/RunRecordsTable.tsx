@@ -60,9 +60,7 @@ export function RunRecordsTable({
     setSearchInput('');
     setDebouncedQuery('');
     setCursorStack([null]);
-    setItems(feed);
-    setNextCursor(initialNextCursor ?? null);
-  }, [runId, feed, initialNextCursor]);
+  }, [runId]);
 
   useEffect(() => {
     if (filter === 'ALL' && sort === 'TIME' && !debouncedQuery && currentCursor === null) {
@@ -171,7 +169,7 @@ export function RunRecordsTable({
                   type="button"
                   onClick={() => { setFilter(chip.key); setCursorStack([null]); }}
                   data-testid={`run-filter-chip-${chip.key.toLowerCase()}`}
-                  className={`rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                  className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${
                     active
                       ? 'bg-[var(--accent-primary)] text-[var(--text-inverse)]'
                       : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)]'
@@ -182,7 +180,7 @@ export function RunRecordsTable({
               );
             })}
           </div>
-          <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)]">
+          <div className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
             {loading && <span className="text-[var(--text-muted)]">Loading…</span>}
             <Button size="sm" variant="ghost" disabled={pageNumber <= 1 || loading} onClick={() => setCursorStack((prev) => (prev.length > 1 ? prev.slice(0, -1) : prev))}>
               Prev
@@ -197,7 +195,7 @@ export function RunRecordsTable({
 
       <div>
         <table className="w-full text-left text-xs" data-testid="run-records-table">
-          <thead className="border-b border-[var(--border-default)] bg-[var(--bg-elevated)] text-[11px] uppercase text-[var(--text-secondary)]">
+          <thead className="border-b border-[var(--border-default)] bg-[var(--bg-elevated)] text-xs uppercase text-[var(--text-secondary)]">
             <tr>
               <th className="px-2 py-2 font-semibold whitespace-nowrap">Record ID</th>
               <th className="px-2 py-2 font-semibold">Title</th>
@@ -230,10 +228,10 @@ export function RunRecordsTable({
                     data-testid={`run-record-row-${item.recordId}`}
                     className={`cursor-pointer transition-colors hover:bg-[var(--bg-hover)] ${isSelected ? 'bg-[var(--bg-selected)]' : ''}`}
                   >
-                    <td data-identifier="record-id" title={item.recordId} className="px-2 py-2.5 font-mono text-[11px] font-medium text-[var(--text-primary)] whitespace-nowrap">{item.recordId.slice(-8)}</td>
+                    <td data-identifier="record-id" title={item.recordId} className="px-2 py-2.5 font-mono text-xs font-medium text-[var(--text-primary)] whitespace-nowrap">{item.recordId.slice(-8)}</td>
                     <td className="px-2 py-2.5 max-w-[140px] xl:max-w-[190px]">
                       <div className="truncate font-medium text-[var(--text-primary)]" title={item.title}>{item.title}</div>
-                      {item.year && <div className="text-[10px] font-mono text-[var(--text-muted)]">{item.year}</div>}
+                      {item.year && <div className="text-xs font-mono text-[var(--text-muted)]">{item.year}</div>}
                     </td>
                     <td className="px-2 py-2.5 whitespace-nowrap">
                       {item.outcomeStatus === 'NOT_ASSESSED' || item.codingStatus === 'NOT_ASSESSED' ? (
@@ -248,7 +246,7 @@ export function RunRecordsTable({
                         </Badge>
                       )}
                     </td>
-                    <td data-identifier="primary-code" className="px-2 py-2.5 font-mono text-[11px] text-[var(--text-primary)] whitespace-nowrap">
+                    <td data-identifier="primary-code" className="px-2 py-2.5 font-mono text-xs text-[var(--text-primary)] whitespace-nowrap">
                       {item.outcomeStatus === 'NOT_ASSESSED' || item.codingStatus === 'NOT_ASSESSED' ? (
                         <span className="text-[var(--text-secondary)]">{item.errorCode ?? '—'}</span>
                       ) : isStage4 ? (
@@ -259,15 +257,15 @@ export function RunRecordsTable({
                         <span className="text-[var(--text-muted)]">—</span>
                       )}
                     </td>
-                    <td className="px-2 py-2.5 text-right font-mono text-[11px] whitespace-nowrap">
+                    <td className="px-2 py-2.5 text-right font-mono text-xs whitespace-nowrap">
                       {isStage4 && item.blindLocked ? <span className="text-[var(--text-muted)]">—</span> : (
                         <span className={hasUnverifiedQuote ? 'text-[var(--status-warning)] font-semibold' : 'text-[var(--text-secondary)]'}>
                           {item.verifiedQuotesCount}/{item.totalQuotesCount}
                         </span>
                       )}
                     </td>
-                    <td className="px-2 py-2.5 text-right font-mono text-[11px] text-[var(--text-primary)] whitespace-nowrap">{(item.durationMs / 1000).toFixed(2)} s</td>
-                    <td className="px-2 py-2.5 text-right font-mono text-[11px] text-[var(--text-primary)] whitespace-nowrap">{totalTokens.toLocaleString('en-US')}</td>
+                    <td className="px-2 py-2.5 text-right font-mono text-xs text-[var(--text-primary)] whitespace-nowrap">{(item.durationMs / 1000).toFixed(2)} s</td>
+                    <td className="px-2 py-2.5 text-right font-mono text-xs text-[var(--text-primary)] whitespace-nowrap">{totalTokens.toLocaleString('en-US')}</td>
                     <td className="px-2 py-2.5 whitespace-nowrap">
                       <div className="inline-flex items-center gap-1">
                         {isStage4 && item.blindLocked && <Badge variant="review" data-testid={`run-feed-blind-locked-${item.recordId}`}>Blind locked</Badge>}
@@ -281,7 +279,7 @@ export function RunRecordsTable({
                             ? `/?screen=coding&record=${encodeURIComponent(item.recordId)}`
                             : `/?screen=review&stage=${stage}&record=${encodeURIComponent(item.recordId)}`
                         }
-                        className="inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] text-[var(--accent-primary)] hover:underline"
+                        className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs text-[var(--accent-primary)] hover:underline"
                       >
                         {isStage4 ? 'Coding' : 'Review'} <ExternalLink className="h-3 w-3" />
                       </a>

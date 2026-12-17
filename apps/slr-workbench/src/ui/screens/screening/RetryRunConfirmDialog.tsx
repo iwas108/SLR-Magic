@@ -12,7 +12,7 @@ export interface RetryRunConfirmDialogProps {
   readonly selectedRun: RunRecord;
   readonly hasActiveRun: boolean;
   readonly onPreviewRetry: (runId: string) => Promise<RetryRunPreviewDto | null>;
-  readonly onConfirmRetry: (runId: string, concurrency?: number) => Promise<RunRecord | null>;
+  readonly onConfirmRetry: (runId: string, concurrency?: number, maxOutputTokens?: number) => Promise<RunRecord | null>;
 }
 
 export function RetryRunConfirmDialog({
@@ -29,6 +29,11 @@ export function RetryRunConfirmDialog({
   const [error, setError] = useState<string | null>(null);
   const [preview, setPreview] = useState<RetryRunPreviewDto | null>(null);
   const [concurrency, setConcurrency] = useState<number>(selectedRun.concurrency);
+  const [maxTokensInput, setMaxTokensInput] = useState<string>(
+    selectedRun.maxOutputTokens !== null && selectedRun.maxOutputTokens !== undefined
+      ? String(selectedRun.maxOutputTokens)
+      : ''
+  );
 
   useEffect(() => {
     if (!open) {
@@ -37,6 +42,11 @@ export function RetryRunConfirmDialog({
       return;
     }
     setConcurrency(selectedRun.concurrency);
+    setMaxTokensInput(
+      selectedRun.maxOutputTokens !== null && selectedRun.maxOutputTokens !== undefined
+        ? String(selectedRun.maxOutputTokens)
+        : ''
+    );
     setLoading(true);
     setError(null);
     onPreviewRetry(selectedRun.id)
@@ -44,6 +54,9 @@ export function RetryRunConfirmDialog({
         if (res) {
           setPreview(res);
           setConcurrency(res.concurrency ?? selectedRun.concurrency);
+          if (res.maxOutputTokens !== null && res.maxOutputTokens !== undefined) {
+            setMaxTokensInput(String(res.maxOutputTokens));
+          }
         } else {
           setError('Failed to load retry preview.');
         }
@@ -58,12 +71,16 @@ export function RetryRunConfirmDialog({
 
   if (!open) return null;
 
+  const parsedMaxTokens = maxTokensInput.trim() === '' ? undefined : parseInt(maxTokensInput, 10);
+  const maxTokensValid =
+    parsedMaxTokens === undefined || (Number.isInteger(parsedMaxTokens) && parsedMaxTokens > 0);
+
   const handleConfirm = async () => {
-    if (!preview || preview.retryableCount === 0 || hasActiveRun || submitting) return;
+    if (!preview || preview.retryableCount === 0 || hasActiveRun || submitting || !maxTokensValid) return;
     setSubmitting(true);
     setError(null);
     try {
-      const res = await onConfirmRetry(selectedRun.id, concurrency);
+      const res = await onConfirmRetry(selectedRun.id, concurrency, parsedMaxTokens);
       if (res) {
         onOpenChange(false);
       }
@@ -83,7 +100,8 @@ export function RetryRunConfirmDialog({
     !loading &&
     !submitting &&
     concurrency >= 1 &&
-    concurrency <= selectedRun.concurrency
+    concurrency <= selectedRun.concurrency &&
+    maxTokensValid
   );
 
   return (
@@ -98,7 +116,7 @@ export function RetryRunConfirmDialog({
           <h2 id="retry-dialog-title" className="text-sm font-semibold text-[var(--text-primary)]">
             Retry Failed / Not-Assessed Jobs
           </h2>
-          <span className="font-mono text-[11px] text-[var(--text-secondary)]">
+          <span className="font-mono text-xs text-[var(--text-secondary)]">
             Run {selectedRun.id.slice(-8)} ({selectedRun.stage})
           </span>
         </div>
@@ -124,7 +142,7 @@ export function RetryRunConfirmDialog({
             {/* Frozen Settings */}
             <div className="p-2.5 rounded border border-[var(--border-default)] bg-[var(--bg-subtle)] space-y-1.5">
               <span className="font-semibold text-[var(--text-primary)]">Frozen Run Settings:</span>
-              <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-[11px] text-[var(--text-secondary)]">
+              <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-[var(--text-secondary)]">
                 <div>Model: <strong className="font-mono text-[var(--text-primary)]">{preview.modelId}</strong></div>
                 <div>Tier: <strong className="text-[var(--text-primary)]">{preview.serviceTier}</strong></div>
                 <div>Thinking: <strong className="text-[var(--text-primary)]">{preview.thinkingLevel}</strong></div>
@@ -144,7 +162,7 @@ export function RetryRunConfirmDialog({
               </div>
 
               {preview.skippedCount > 0 && (
-                <div className="p-2 rounded bg-[var(--bg-subtle)] text-[11px] text-[var(--text-secondary)] space-y-0.5">
+                <div className="p-2 rounded bg-[var(--bg-subtle)] text-xs text-[var(--text-secondary)] space-y-0.5">
                   <span className="font-semibold text-[var(--text-primary)]">
                     {preview.skippedCount} record{preview.skippedCount > 1 ? 's' : ''} skipped:
                   </span>
@@ -183,9 +201,24 @@ export function RetryRunConfirmDialog({
                     className="w-20 px-2 py-1 rounded border border-[var(--border-default)] bg-[var(--bg-surface)] font-mono text-right"
                   />
                 </div>
-                <span className="text-[10px] text-[var(--text-secondary)]">
+                <span className="text-xs text-[var(--text-secondary)]">
                   You can lower concurrency to reduce provider pressure and capacity overload (e.g. 503 / 429).
                 </span>
+                <div className="flex items-center justify-between pt-1">
+                  <label htmlFor="retry-max-output-tokens" className="font-medium text-[var(--text-primary)]">
+                    Max Output Tokens override:
+                  </label>
+                  <input
+                    id="retry-max-output-tokens"
+                    type="number"
+                    min={128}
+                    step={128}
+                    placeholder="Keep run setting"
+                    value={maxTokensInput}
+                    onChange={(e) => setMaxTokensInput(e.target.value)}
+                    className="w-28 px-2 py-1 rounded border border-[var(--border-default)] bg-[var(--bg-surface)] font-mono text-right"
+                  />
+                </div>
               </div>
             )}
 
@@ -206,13 +239,13 @@ export function RetryRunConfirmDialog({
                     </strong>
                   </div>
                 )}
-                <div className="flex justify-between text-[11px] text-[var(--text-secondary)] pt-1 border-t border-[var(--border-default)]">
+                <div className="flex justify-between text-xs text-[var(--text-secondary)] pt-1 border-t border-[var(--border-default)]">
                   <span>Est. tokens (in / out):</span>
                   <span className="font-mono">
                     {preview.estimatedInputTokens.toLocaleString('en-US')} / {preview.estimatedOutputTokens.toLocaleString('en-US')}
                   </span>
                 </div>
-                <div className="text-[10px] text-[var(--text-secondary)] italic">
+                <div className="text-xs text-[var(--text-secondary)] italic">
                   Cost source: {preview.estimateSourceLabel}
                 </div>
               </div>

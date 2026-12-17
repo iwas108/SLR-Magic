@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import type { RunRecord } from '@/domain/screening/types';
 import { themeTokens } from '@/ui/theme/tokens';
 
@@ -11,6 +11,7 @@ export interface RunStatusCalloutProps {
   readonly runningCount: number;
   readonly busy: boolean;
   readonly onControl: (runId: string, action: 'PAUSE' | 'CANCEL' | 'RESUME') => void;
+  readonly onRaiseBudgetAndResume?: (runId: string, newBudgetCapUsd: number) => void;
 }
 
 export function RunStatusCallout({
@@ -20,8 +21,18 @@ export function RunStatusCallout({
   runningCount,
   busy,
   onControl,
+  onRaiseBudgetAndResume,
 }: RunStatusCalloutProps): React.ReactElement | null {
+  const defaultNewCap = Number(Math.max(run.budgetCapUsd * 2, run.spentUsd + 1).toFixed(2));
+  const [newCapInput, setNewCapInput] = useState<string>(String(defaultNewCap));
+  useEffect(() => {
+    setNewCapInput(String(Number(Math.max(run.budgetCapUsd * 2, run.spentUsd + 1).toFixed(2))));
+  }, [run.id, run.budgetCapUsd, run.spentUsd]);
+
   if (run.status === 'STOPPED_BUDGET') {
+    const parsedCap = Number(newCapInput);
+    const minCap = Math.max(run.spentUsd, run.budgetCapUsd);
+    const capValid = Number.isFinite(parsedCap) && parsedCap > minCap;
     return (
       <div
         data-testid="run-stopped-budget-callout"
@@ -38,17 +49,43 @@ export function RunStatusCallout({
         ) : null}
         {queuedCount > 0 ? (
           <p className="text-[var(--text-secondary)] leading-relaxed">
-            {queuedCount.toLocaleString('en-US')} job{queuedCount === 1 ? '' : 's'} remain queued and will not run. Cancel the run to mark remaining jobs as Cancelled and close this run.
+            {queuedCount.toLocaleString('en-US')} job{queuedCount === 1 ? '' : 's'} remain queued and will not run. Raise the budget cap to resume, or cancel to close this run.
           </p>
         ) : null}
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => onControl(run.id, 'CANCEL')}
-          className={themeTokens.classes.buttonDanger}
-        >
-          Cancel run
-        </button>
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          {onRaiseBudgetAndResume && (
+            <>
+              <label htmlFor="raise-budget-cap-input" className="text-xs text-[var(--text-secondary)]">
+                New cap ($):
+              </label>
+              <input
+                id="raise-budget-cap-input"
+                type="number"
+                step="0.25"
+                min={minCap + 0.01}
+                value={newCapInput}
+                onChange={(e) => setNewCapInput(e.target.value)}
+                className="w-24 px-2 py-1 rounded border border-[var(--border-default)] bg-[var(--bg-surface)] font-mono text-xs"
+              />
+              <button
+                type="button"
+                disabled={busy || !capValid}
+                onClick={() => capValid && onRaiseBudgetAndResume(run.id, parsedCap)}
+                className={themeTokens.classes.buttonPrimary}
+              >
+                Raise Budget Cap &amp; Resume
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => onControl(run.id, 'CANCEL')}
+            className={themeTokens.classes.buttonDanger}
+          >
+            Cancel run
+          </button>
+        </div>
       </div>
     );
   }

@@ -6,7 +6,7 @@ import { formatProviderDisplayLabel } from '@/domain/llm/model-profile-policy';
 import { err, ok, type Result } from '@/domain/shared/result';
 import { generateUlid } from '@/domain/shared/ulid';
 import { saveRunModelProfileSnapshot } from './model-profiles-use-cases';
-import { resolveRunBaselineOrProfileFallback } from './run-profile-helper';
+import { buildProfilePricingFallback, resolveRunBaselineOrProfileFallback } from './run-profile-helper';
 import { maybeCreatePreRunBackup } from './backup-retention-use-cases';
 import { consumeRunConfirmationToken, selectTargetRecordsWithSampleMetadata } from './run-cost-guard';
 import { getStagePromptAndSchemaConfig } from './run-stage-helper';
@@ -24,7 +24,7 @@ import {
 export type { PreviewStage1RunInput, Stage1RunPreviewDto };
 export { previewStageRun, previewStage1Run } from './run-preview-use-cases';
 export { computeRunConfirmationHash, consumeRunConfirmationToken, registerRunConfirmationToken, selectTargetRecordsForStage, selectTargetRecordsForStage1 } from './run-cost-guard';
-export { listProjectRunsOverview, controlStage1Run } from './run-lifecycle-use-cases'; export { testGeminiConnection } from './gemini-connection-test';
+export { listProjectRunsOverview, controlStage1Run, raiseRunBudgetCapAndResume } from './run-lifecycle-use-cases'; export { testGeminiConnection } from './gemini-connection-test';
 export { rederiveStage1Run } from './run-rederive-use-cases';
 export { recoverNotAssessedFromStoredResponses } from './run-recover-use-cases';
 export { retryFailedJobsForRun, previewRetryFailedJobsForRun, type RetryRunPreviewDto } from './run-retry-failed-use-cases';
@@ -142,9 +142,10 @@ export async function startStage1Run(
 
   const nowIso = deps.clock.nowIso();
   const runId = nextId(deps);
+  const effectivePrice = activePrice ?? buildProfilePricingFallback(matchedProfile, deps.clock.nowIso());
   const { est, extractorVersion, extractorV1FilesCount, extractorV2FilesCount } =
     computeRunCostEstimateAndExtractorVersions({
-      deps, projectId, stage, targetRecords, stageCfg, spec, activePrice,
+      deps, projectId, stage, targetRecords, stageCfg, spec, activePrice: effectivePrice,
       modelId: validated.value.modelId, serviceTier, thinkingLevel: validated.value.thinkingLevel, maxOutputTokens, stream,
     });
 

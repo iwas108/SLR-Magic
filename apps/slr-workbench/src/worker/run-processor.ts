@@ -3,7 +3,7 @@ import { executeStage1RunStep } from '@/application/use-cases/run-executor-use-c
 import { processBatchRunStep } from '@/application/use-cases/batch-run-executor';
 import { cancelAndCleanupBatchJobsForRun } from '@/application/use-cases/batch-run-cleanup';
 import { checkBudgetCap, estimateSingleRecordCall } from '@/application/use-cases/run-executor-helpers';
-import { findActivePrice } from '@/domain/screening/model-data';
+import { resolveRunActivePrice } from '@/application/use-cases/run-profile-helper';
 import type { RunRecord, ScreeningStage, ServiceTier } from '@/domain/screening/types';
 import { getStagePromptAndSchemaConfig } from '@/application/use-cases/run-stage-helper';
 import {
@@ -14,8 +14,9 @@ import {
 } from '@/domain/screening/adaptive-concurrency';
 
 export class WorkerRunProcessor {
-  private inFlight = 0;
-  private reservedCostUsd = 0;
+  private inFlightByRun = new Map<string, number>();
+  private reservedCostByRun = new Map<string, number>();
+  private batchInFlightRuns = new Set<string>();
   private lastDispatchTimeMs = 0;
   private currentRunId: string | null = null;
   private flexAdaptiveState = new Map<string, AdaptiveConcurrencyState>();
@@ -23,7 +24,9 @@ export class WorkerRunProcessor {
   constructor(private readonly onInFlightChange?: () => void) {}
 
   getInFlightCount(): number {
-    return this.inFlight;
+    let total = this.batchInFlightRuns.size;
+    for (const c of this.inFlightByRun.values()) total += c;
+    return total;
   }
 
   getCurrentRunId(): string | null {
@@ -45,7 +48,7 @@ export class WorkerRunProcessor {
     for (const project of container.projects.listAll()) {
       const runs = container.screening.listRuns(project.id);
       for (const run of runs) {
-        if (run.status === 'CANCELLED' && run.serviceTier === 'batch' && container.batchLlmProvider && this.inFlight === 0) {
+        if (run.status === 'CANCELLED' && run.serviceTier === 'batch' && container.batchLlmProvider && !this.batchInFlightRuns.has(run.id)) {
           await cancelAndCleanupBatchJobsForRun({
             deps: container, batchProvider: container.batchLlmProvider, projectId: project.id, runId: run.id,
           });
@@ -74,107 +77,82 @@ export class WorkerRunProcessor {
             continue;
           }
           this.currentRunId = run.id;
-          if (run.serviceTier === 'batch') {
-            if (container.batchLlmProvider && this.inFlight === 0) {
-              this.inFlight += 1;
+          const isBatchRun = run.serviceTier === 'batch';
+          if (isBatchRun) {
+            if (container.batchLlmProvider && !this.batchInFlightRuns.has(run.id)) {
+              this.batchInFlightRuns.add(run.id);
               dispatched += 1;
               this.onInFlightChange?.();
               processBatchRunStep(container, project.id, run.id)
-                .catch((err) => {
-                  console.error(`[WorkerRunProcessor] Batch step error for run ${run.id}:`, err);
-                })
+                .catch((err) => console.error(`[WorkerRunProcessor] Batch step error for run ${run.id}:`, err))
                 .finally(() => {
-                  this.inFlight = Math.max(0, this.inFlight - 1);
+                  this.batchInFlightRuns.delete(run.id);
                   this.onInFlightChange?.();
                 });
             }
             const hasFallbackJobs = container.screening
               .listJobsByRun(project.id, run.id)
               .some((j) => j.status === 'QUEUED' && j.fallbackMode === 'LIVE_STREAMING');
-            if (!hasFallbackJobs) {
-              continue;
-            }
+            if (!hasFallbackJobs) continue;
           }
+          const runInFlight = this.inFlightByRun.get(run.id) ?? 0;
+          const runReserved = this.reservedCostByRun.get(run.id) ?? 0;
           const batchSize = run.provider === 'MOCK' ? 50 : 1;
           const effectiveConcurrency = this.getEffectiveConcurrency(container, run);
           const maxConcurrency = Math.max(1, Math.min(10, effectiveConcurrency));
-          const availableSlots = maxConcurrency - this.inFlight;
-          if (availableSlots <= 0) {
-            continue;
-          }
-
-          if (
-            run.provider !== 'MOCK' &&
-            run.minDelayMs > 0 &&
-            !this.canDispatchNextCall(run.minDelayMs)
-          ) {
-            continue;
-          }
+          if (maxConcurrency - runInFlight <= 0) continue;
+          if (run.provider !== 'MOCK' && run.minDelayMs > 0 && !this.canDispatchNextCall(run.minDelayMs)) continue;
 
           const callCost = this.estimateSingleCallCost(container, project.id, run) * batchSize;
-          const actualSpentUsd = Math.max(
-            container.screening.sumLlmCallsCostByRun(project.id, run.id),
-            run.spentUsd
-          );
-          if (
-            run.budgetCapUsd > 0 &&
-            actualSpentUsd + this.reservedCostUsd + callCost > run.budgetCapUsd
-          ) {
-            if (this.inFlight === 0) {
-              checkBudgetCap(container, project.id, { ...run, spentUsd: actualSpentUsd }, callCost, this.reservedCostUsd);
-            }
+          const actualSpentUsd = Math.max(container.screening.sumLlmCallsCostByRun(project.id, run.id), run.spentUsd);
+          if (run.budgetCapUsd > 0 && actualSpentUsd + runReserved + callCost > run.budgetCapUsd) {
+            if (runInFlight === 0) checkBudgetCap(container, project.id, { ...run, spentUsd: actualSpentUsd }, callCost, runReserved);
             continue;
           }
 
-          this.inFlight += 1;
-          this.reservedCostUsd += callCost;
+          this.inFlightByRun.set(run.id, runInFlight + 1);
+          this.reservedCostByRun.set(run.id, runReserved + callCost);
           this.markDispatched();
           dispatched += 1;
           this.onInFlightChange?.();
 
-          // Dispatch asynchronous step
-          executeStage1RunStep(container, project.id, run.id, batchSize, (outcome) => {
-            this.handleFlexCallOutcome(container, run, outcome);
-          })
+          let claimedJobId: string | null = null;
+          executeStage1RunStep(
+            container,
+            project.id,
+            run.id,
+            batchSize,
+            (outcome) => this.handleFlexCallOutcome(container, run, outcome),
+            { fallbackModeOnly: isBatchRun, onJobClaimed: (id) => { claimedJobId = id; } }
+          )
             .catch(async (error: unknown) => {
               const errMsg = error instanceof Error ? error.message : String(error);
               console.error(`[WorkerRunProcessor] Error executing step for run ${run.id}:`, error);
+              if (!claimedJobId) return;
               try {
-                const runningJobs = container.screening
-                  .listJobsByRun(project.id, run.id)
-                  .filter(
-                    (j) =>
-                      j.status === 'RUNNING' &&
-                      (j.claimedBy === 'worker' ||
-                        j.claimedBy === `worker:${process.pid}` ||
-                        j.claimedBy === `worker-${process.pid}`)
-                  );
-                for (const job of runningJobs) {
+                const job = container.screening.listJobsByRun(project.id, run.id).find((j) => j.id === claimedJobId && j.status === 'RUNNING');
+                if (job) {
                   container.screening.updateJobStatus(project.id, job.id, {
-                    status: 'FAILED',
-                    lastError: `Worker step error: ${errMsg}`,
-                    updatedAt: container.clock.nowIso(),
+                    status: 'FAILED', lastError: `Worker step error: ${errMsg}`, updatedAt: container.clock.nowIso(),
                   });
-                  container.screening.incrementRunCounters(project.id, run.id, {
-                    failedJobs: 1,
-                  });
+                  container.screening.incrementRunCounters(project.id, run.id, { failedJobs: 1 });
                 }
               } catch (subErr) {
-                console.error(`[WorkerRunProcessor] Failed to record error on jobs for run ${run.id}:`, subErr);
+                console.error(`[WorkerRunProcessor] Failed to record error on job ${claimedJobId} for run ${run.id}:`, subErr);
               }
             })
             .finally(() => {
-              this.inFlight = Math.max(0, this.inFlight - 1);
-              this.reservedCostUsd = Math.max(0, this.reservedCostUsd - callCost);
-              if (this.inFlight === 0) {
-                this.currentRunId = null;
-              }
+              const nextInFlight = Math.max(0, (this.inFlightByRun.get(run.id) ?? 0) - 1);
+              if (nextInFlight === 0) this.inFlightByRun.delete(run.id);
+              else this.inFlightByRun.set(run.id, nextInFlight);
+              const nextRes = Math.max(0, (this.reservedCostByRun.get(run.id) ?? 0) - callCost);
+              if (nextRes === 0) this.reservedCostByRun.delete(run.id);
+              else this.reservedCostByRun.set(run.id, nextRes);
+              if (this.getInFlightCount() === 0) this.currentRunId = null;
               const currentRun = container.screening.findRunById(project.id, run.id);
               if (currentRun?.status === 'PAUSING') {
                 const remJobs = container.screening.listJobsByRun(project.id, run.id).filter((j) => j.status === 'RUNNING');
-                if (remJobs.length === 0) {
-                  container.screening.updateRunStatusAndCounters(project.id, run.id, { status: 'PAUSED' });
-                }
+                if (remJobs.length === 0) container.screening.updateRunStatusAndCounters(project.id, run.id, { status: 'PAUSED' });
               }
               this.onInFlightChange?.();
             });
@@ -202,15 +180,15 @@ export class WorkerRunProcessor {
     const stage: ScreeningStage =
       run.stage === 'STAGE_2' || run.stage === 'STAGE_3' || run.stage === 'STAGE_4' ? run.stage : 'STAGE_1';
     const stageCfg = getStagePromptAndSchemaConfig(protocol, stage);
-    const spec = container.screening.findModelSpec(run.modelId);
-    const prices = container.screening.findModelPrices(run.modelId);
+    const spec = run.provider === 'GEMINI' ? container.screening.findModelSpec(run.modelId) : null;
     const serviceTier: ServiceTier = run.serviceTier ?? 'standard';
-    const activePrice = findActivePrice(
-      prices,
-      run.modelId,
+    const activePrice = resolveRunActivePrice({
+      appSettings: container.appSettings,
+      screening: container.screening,
+      run,
       serviceTier,
-      container.clock.nowIso()
-    );
+      nowIso: container.clock.nowIso(),
+    });
 
     const est = estimateSingleRecordCall({
       deps: container,

@@ -117,6 +117,11 @@ export const PostRunsActionSchema = z.discriminatedUnion('action', [
     controlAction: ControlRunActionEnum,
   }),
   z.object({
+    action: z.literal('raise_budget_and_resume'),
+    runId: z.string(),
+    newBudgetCapUsd: z.number().positive(),
+  }),
+  z.object({
     action: z.literal('rederive_run'),
     runId: z.string(),
   }),

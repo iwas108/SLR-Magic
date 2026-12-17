@@ -42,6 +42,22 @@ export function resolveEffectiveMaxRecords(
   return undefined;
 }
 
+export function getProviderVaultMissingReason(p: {
+  readonly provider: LlmProviderName; readonly workerOnline?: boolean;
+  readonly workerHasKey?: boolean; readonly workerVaultUnlocked?: boolean;
+  readonly vaultSecrets?: { readonly OPENAI_API_KEY?: { readonly configured: boolean }; readonly ANTHROPIC_API_KEY?: { readonly configured: boolean }; readonly OPENROUTER_API_KEY?: { readonly configured: boolean } };
+}): string | null {
+  if (p.provider === 'GEMINI') return !p.workerOnline || !p.workerHasKey ? 'Unlock the API key first (Settings / Worker)' : null;
+  if (p.provider === 'OPENAI') return !p.workerOnline || !p.workerVaultUnlocked || !p.vaultSecrets?.OPENAI_API_KEY?.configured ? 'Unlock the OpenAI API key first (Settings / Worker)' : null;
+  if (p.provider === 'ANTHROPIC') return !p.workerOnline || !p.workerVaultUnlocked || !p.vaultSecrets?.ANTHROPIC_API_KEY?.configured ? 'Unlock the Anthropic API key first (Settings / Worker)' : null;
+  if (p.provider === 'OPENROUTER') return !p.workerOnline || !p.workerVaultUnlocked || !p.vaultSecrets?.OPENROUTER_API_KEY?.configured ? 'Unlock the OpenRouter API key first (Settings / Worker)' : null;
+  return null;
+}
+
+export function isPaidCloudProvider(provider: LlmProviderName): boolean {
+  return provider === 'GEMINI' || provider === 'OPENAI' || provider === 'ANTHROPIC' || provider === 'OPENROUTER';
+}
+
 export function computeRunFormValidation(p: {
   readonly provider: LlmProviderName;
   readonly temperature: string;
@@ -58,7 +74,7 @@ export function computeRunFormValidation(p: {
   const maxTokensNum = p.maxOutputTokens.trim() === '' ? NaN : Number(p.maxOutputTokens);
   const maxRecsNum = p.maxRecords.trim() === '' ? NaN : Number(p.maxRecords);
   const concurrencyNum = p.concurrency.trim() === '' ? NaN : Number(p.concurrency);
-  const tempError = p.provider === 'GEMINI' && (p.temperature.trim() === '' || Number.isNaN(tempNum) || tempNum < 0 || tempNum > 2)
+  const tempError = p.temperature.trim() === '' || Number.isNaN(tempNum) || tempNum < 0 || tempNum > 2
     ? 'Temperature must be a valid number between 0 and 2' : null;
   const maxTokensError = p.maxOutputTokens.trim() === '' || Number.isNaN(maxTokensNum) || maxTokensNum <= 0
     ? 'Max output tokens must be a positive number' : null;

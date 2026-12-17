@@ -3,6 +3,7 @@ import {
   listProjectRunsOverview,
   previewRetryFailedJobsForRun,
   previewStage1Run,
+  raiseRunBudgetCapAndResume,
   recoverNotAssessedFromStoredResponses,
   rederiveStage1Run,
   retryFailedJobsForRun,
@@ -145,6 +146,12 @@ export async function handlePostRunsAction(
         { status: mapStatusCode(res.code) }
       );
     }
+    return Response.json({ run: res.value });
+  }
+
+  if (data.action === 'raise_budget_and_resume') {
+    const res = raiseRunBudgetCapAndResume(container, projectId, data.runId, data.newBudgetCapUsd);
+    if (!res.ok) return Response.json({ error: res.error }, { status: mapStatusCode(res.code) });
     return Response.json({ run: res.value });
   }
 

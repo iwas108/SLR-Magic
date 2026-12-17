@@ -186,12 +186,13 @@ export class AnthropicAdapter implements LlmProviderPort {
         };
 
         const textParts: string[] = [];
+        const toolUseParts: string[] = [];
         const thinkingParts: string[] = [];
         for (const block of data.content ?? []) {
           if (block.type === 'thinking' && typeof block.thinking === 'string') {
             thinkingParts.push(block.thinking);
           } else if (block.type === 'tool_use' && block.input !== undefined) {
-            textParts.push(JSON.stringify(block.input));
+            toolUseParts.push(JSON.stringify(block.input));
           } else if (block.type === 'text' && typeof block.text === 'string') {
             textParts.push(block.text);
           }
@@ -199,7 +200,7 @@ export class AnthropicAdapter implements LlmProviderPort {
 
         return finalizeAdapterResponse({
           provider: 'ANTHROPIC',
-          rawContent: textParts.join('\n'),
+          rawContent: toolUseParts.length > 0 ? toolUseParts.join('\n') : textParts.join('\n'),
           nativeThinking: thinkingParts.join('\n\n'),
           inputTokens:
             typeof data.usage?.input_tokens === 'number' ? data.usage.input_tokens : null,

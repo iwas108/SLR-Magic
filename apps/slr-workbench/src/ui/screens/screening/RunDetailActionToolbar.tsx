@@ -23,7 +23,7 @@ export interface RunDetailActionToolbarProps {
   readonly onRederive: (runId: string) => void;
   readonly onRecoverNotAssessed?: (runId: string) => void;
   readonly onReconcile?: (runId: string) => void;
-  readonly onRetryFailed?: (runId: string, concurrency?: number) => Promise<RunRecord | null> | void;
+  readonly onRetryFailed?: (runId: string, concurrency?: number, maxOutputTokens?: number) => Promise<RunRecord | null> | void;
   readonly onPreviewRetry?: (runId: string) => Promise<RetryRunPreviewDto | null>;
   readonly onControl: (runId: string, action: 'PAUSE' | 'CANCEL' | 'RESUME') => void;
   readonly onReverifyComplete?: () => void;
@@ -65,7 +65,10 @@ export function RunDetailActionToolbar({
     setReverifyDialogOpen(false);
   };
 
-  const isStage2Or3 = selectedRun.stage === 'STAGE_2' || selectedRun.stage === 'STAGE_3';
+  const isReverifiableStage =
+    selectedRun.stage === 'STAGE_2' ||
+    selectedRun.stage === 'STAGE_3' ||
+    selectedRun.stage === 'STAGE_4';
   const isDisabled = busy || reverifying;
   const isTerminalRun =
     selectedRun.status === 'FAILED' ||
@@ -161,7 +164,7 @@ export function RunDetailActionToolbar({
           Re-derive from stored responses
         </button>
 
-        {isStage2Or3 && (
+        {isReverifiableStage && (
           <button type="button" id="btn-reverify-quotes" disabled={isDisabled} onClick={() => void handleOpenReverifyDialog()} className={themeTokens.classes.buttonSecondary}>
             {reverifying ? 'Re-verifying quotes…' : 'Re-verify quotes'}
           </button>
@@ -246,8 +249,8 @@ export function RunDetailActionToolbar({
           selectedRun={selectedRun}
           hasActiveRun={Boolean(hasActiveRun)}
           onPreviewRetry={onPreviewRetry}
-          onConfirmRetry={async (runId, concurrency) => {
-            return (await onRetryFailed(runId, concurrency)) ?? null;
+          onConfirmRetry={async (runId, concurrency, maxOutputTokens) => {
+            return (await onRetryFailed(runId, concurrency, maxOutputTokens)) ?? null;
           }}
         />
       )}
