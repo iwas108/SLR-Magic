@@ -1,0 +1,25 @@
+# SLR-Magic v2.1+ Birth-to-Death Researcher Lifecycle Plan & Tracker
+
+Branch: `v2-dev` (fast-forwarded from `main` `6894aa2`)
+Gate command per stage: `npm run check` (`node scripts/check-invariants.mjs && npm run typecheck && npm run lint && npm test`)
+
+## Stage Status Ledger
+
+| Stage | Lifecycle Phase | Status | Commit | Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| `Stage 0` | Birth: Landing, Installers, Shell, Vault, Backups, Hosting & Settings | `PENDING` | — | Dual-DB backup+restore, vault split-brain, restore confirm, `maxPdfSizeMb`, installers, `index.html` |
+| `Stage 1` | Projects: Create, Switch, Archive Import, Delete | `PENDING` | — | `app_settings` delete cascade, empty-workspace `.slr-archive` import, project summaries, clone protocol |
+| `Stage 2` | Protocol: Workflow, Criteria, QA, Codebook, Consistency, Freeze | `PENDING` | — | Dynamic Stage 1–3 schema regen, Stage 3 prompt preservation, `v1.1.0` parent, consistency rules editor, PRISMA-P |
+| `Stage 3` | Models & Providers + Prompt Lab | `PENDING` | — | Stage 4 `{{codebook_rendered}}` promotion, `LOCAL_OPENAI` key guard, Critic `bestCandidateId`, Train/Hold-out split |
+| `Stage 4` | Identification: Searches, Duplicates, Records, Study Grouping | `PENDING` | — | PRISMA accounting/PRISMA-S, RIS/BibTeX/TSV/semicolon, `MERGE_A_INTO_B`, Records filters/CSV, Batch DOI lookup |
+| `Stage 5` | Full Texts & PDF Acquisition | `PENDING` | — | PDFish crash/DTO, Unpaywall SQLite cache, single-download OA, v3 extraction default, drag-drop upload |
+| `Stage 6` | Automated Screening & Extraction Runs + Worker | `PENDING` | — | `PAUSED_CALIBRATION` resume, non-Gemini cost/budget, Gemini Batch thought strip, Flex stale recovery, 3-tier sharding |
+| `Stage 7` | Human-in-the-Loop Review & PDF Proofing | `PENDING` | — | Backward cursor `Prev 50`, dynamic protocol criteria/QA, PDF highlight/page reset, auto-advance, Pin Edge Case |
+| `Stage 8` | Scientific Validation & Offline `apps/inter-rater` | `PENDING` | — | Track A/B bugs & reveal workbench, custom QA scale validation, `PdfViewer` TextLayer/cancel, `QuotaExceededError` safety |
+| `Stage 9` | Consistency & QC (`ConsistencyQcScreen`) | `PENDING` | — | Real `quote-grounding-v3` & `model_consistency_runs`, Blind Rolling QC + CI drift gate, Trap Finder batching, CSV exports |
+| `Stage 10` | Deep Data Extraction & Codebook Coding | `PENDING` | — | `boolean`/`numeric` save & quote-before-value, 6-type CSV exports, `not (A and B)` DSL, targeted amendment, select-to-cite |
+| `Stage 11` | Backward & Forward Snowballing | `PENDING` | — | PRISMA Arm-2 conservation, `Start Iteration N+1`, 0-citation chases, Stage 2-disabled seeds, OpenAlex source |
+| `Stage 12` | Record Journey & Viewer Hydration | `PENDING` | — | Stage 2-disabled detail parity, dynamic QA/exclusions/Stage 4, audit trail + descendants, Viewer hydration, Audit Dossier |
+| `Stage 13` | 3D & Visual Studio (`packages/slr-visual`) | `PENDING` | — | `false`/`0`/`12.5 ms` metrics, AI+HUMAN dedup, Funnel/Sankey/Histogram/Pareto/Grounding, WebGL stability, Vector SVG & drilldown |
+| `Stage 14` | Death: Reports, PRISMA 2020, Portability, `SLR-Viewer` & Launcher | `PENDING` | — | F5-safe Go launcher + embedded PDFs, lossless `.slr-archive`, sanitizer RQ fix, SHA-256 verify, PRISMA-2020 27-item, Table 1, RIS/CSL-JSON, FAIR |
+| `Final` | Full-Ecosystem Verification, Coverage, Builds & Live Browser QA | `PENDING` | — | `npm run check`, `test:coverage`, all builds, live browser QA, doc sync |
