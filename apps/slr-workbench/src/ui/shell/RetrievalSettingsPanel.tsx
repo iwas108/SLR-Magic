@@ -27,6 +27,9 @@ export function RetrievalSettingsPanel({
   const [pdfishBaseUrl, setPdfishBaseUrl] = useState(
     systemStatus.settings.pdfishBaseUrl ?? 'http://localhost:5000'
   );
+  const [maxPdfSizeMb, setMaxPdfSizeMb] = useState(
+    String(systemStatus.settings.maxPdfSizeMb ?? 50)
+  );
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null);
@@ -37,11 +40,13 @@ export function RetrievalSettingsPanel({
     setUnpaywallEmail(systemStatus.settings.unpaywallEmail);
     setPdfishEnabled(systemStatus.settings.pdfishEnabled ?? false);
     setPdfishBaseUrl(systemStatus.settings.pdfishBaseUrl ?? 'http://localhost:5000');
+    setMaxPdfSizeMb(String(systemStatus.settings.maxPdfSizeMb ?? 50));
   }, [
     systemStatus.settings.unpaywallEnabled,
     systemStatus.settings.unpaywallEmail,
     systemStatus.settings.pdfishEnabled,
     systemStatus.settings.pdfishBaseUrl,
+    systemStatus.settings.maxPdfSizeMb,
   ]);
 
   const handleSave = async (e: React.FormEvent): Promise<void> => {
@@ -55,6 +60,7 @@ export function RetrievalSettingsPanel({
         unpaywallEmail: unpaywallEmail.trim(),
         pdfishEnabled,
         pdfishBaseUrl: pdfishBaseUrl.trim() || 'http://localhost:5000',
+        maxPdfSizeMb: Math.max(5, Math.min(500, Math.round(Number(maxPdfSizeMb) || 50))),
       }),
     });
     if (res.ok) {
@@ -232,6 +238,27 @@ export function RetrievalSettingsPanel({
           {' · '}
           Semantic Scholar {systemStatus.vault.secrets.SEMANTIC_SCHOLAR_API_KEY?.configured ? 'configured' : 'unauthenticated'}
         </p>
+      </div>
+
+      <div className="flex flex-col gap-2 border-b border-[var(--border-default)] pb-4">
+        <label htmlFor="max-pdf-size-mb-input" className={themeTokens.classes.label}>
+          Oversized PDF threshold (MB, range 5–500)
+        </label>
+        <input
+          id="max-pdf-size-mb-input"
+          type="number"
+          min={5}
+          max={500}
+          value={maxPdfSizeMb}
+          onChange={(e) => {
+            isDirtyRef.current = true;
+            setMaxPdfSizeMb(e.target.value);
+          }}
+          className={`${themeTokens.classes.input} w-32 font-mono`}
+        />
+        <span className="text-xs text-[var(--text-secondary)]">
+          PDFs exceeding this size are flagged for optional image downsampling / preparation before LLM upload.
+        </span>
       </div>
 
       {savedNotice && (

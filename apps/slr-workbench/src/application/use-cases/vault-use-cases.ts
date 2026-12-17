@@ -25,6 +25,8 @@ export interface VaultUseCaseDeps {
 export interface VaultStatusDto {
   readonly initialized: boolean;
   readonly unlocked: boolean;
+  readonly webUnlocked?: boolean;
+  readonly workerUnlocked?: boolean;
   readonly updatedAt: string | null;
   readonly secrets: Record<
     VaultSecretKey,
@@ -35,9 +37,11 @@ export interface VaultStatusDto {
 export function getVaultStatus(deps: VaultUseCaseDeps): VaultStatusDto {
   const row = deps.vaultRepo.getRow();
   const unlockedSecrets = deps.vaultSession.getUnlockedSecrets();
+  const webUnlocked = row !== null && deps.vaultSession.isUnlocked();
   return {
     initialized: row !== null,
-    unlocked: row !== null && deps.vaultSession.isUnlocked(),
+    unlocked: webUnlocked,
+    webUnlocked,
     updatedAt: row?.updatedAt ?? null,
     secrets: summarizeSecrets(unlockedSecrets ?? {}),
   };

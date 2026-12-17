@@ -16,6 +16,7 @@ const UpdateSettingsSchema = z.object({
   automaticBackups: z
     .enum(['OFF', 'ONCE_PER_DAY', 'EVERY_PRODUCTION_RUN'])
     .optional(),
+  maxPdfSizeMb: z.number().min(5).max(500).optional(),
 });
 
 export async function handleGetSystemStatus(): Promise<Response> {

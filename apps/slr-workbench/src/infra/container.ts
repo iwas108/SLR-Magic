@@ -133,7 +133,11 @@ export async function createContainer(options?: CreateContainerOptions): Promise
   const backups = new SqliteBackupRepository(dbHandle.db);
   const vaultCrypto = new AesGcmVaultCrypto();
   const vaultSession = new InMemoryVaultSession();
-  const backupEngine = new SqliteBackupEngine(dbHandle.sqlite, backupDir);
+  const backupEngine = new SqliteBackupEngine(
+    dbHandle.sqlite,
+    backupDir,
+    textsDb !== dbHandle.sqlite ? textsDb : undefined
+  );
   const isWorker = options?.isWorker ?? true;
   const llmProvider = options?.llmProvider ?? (isWorker ? new CompositeLlmProvider(vaultSession, auditEvents) : new WebAppLlmProvider());
   const batchLlmProvider = options?.batchLlmProvider ?? (isWorker ? new CompositeBatchLlmProvider(vaultSession, isE2eMode()) : undefined);

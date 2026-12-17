@@ -7,6 +7,7 @@ export interface V2HostingAndRcloneSectionProps {
   readonly hostingMode: 'loopback' | 'lan';
   readonly hostingPort: string;
   readonly lanAck: boolean;
+  readonly launchCommand?: string | null;
   readonly rcloneEnabled: boolean;
   readonly remoteName: string;
   readonly remotePath: string;
@@ -53,6 +54,11 @@ export function V2HostingAndRcloneSection(props: V2HostingAndRcloneSectionProps)
             <input type="checkbox" checked={props.lanAck} onChange={(e) => props.onLanAckChange(e.target.checked)} />
             Acknowledge local network (0.0.0.0) exposure
           </label>
+        )}
+        {props.launchCommand && (
+          <div className="p-2 rounded border border-default bg-subtle font-mono text-[11px] break-all">
+            Launch CLI: {props.launchCommand}
+          </div>
         )}
       </div>
 

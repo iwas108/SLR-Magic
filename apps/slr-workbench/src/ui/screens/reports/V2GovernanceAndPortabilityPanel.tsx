@@ -133,6 +133,7 @@ export function V2GovernanceAndPortabilityPanel({
           hostingMode={g.hostingMode}
           hostingPort={g.hostingPort}
           lanAck={g.lanAck}
+          launchCommand={g.launchCommand}
           rcloneEnabled={g.rcloneEnabled}
           remoteName={g.remoteName}
           remotePath={g.remotePath}

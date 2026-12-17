@@ -104,6 +104,9 @@ export function VaultSettingsPanel({
     }
   };
 
+  const canEditSecrets = vault.webUnlocked ?? vault.unlocked;
+  const splitBrainLocked = Boolean(vault.initialized && !canEditSecrets && vault.workerUnlocked);
+
   return (
     <div className="flex flex-col gap-6">
       <div className="rounded border border-[var(--status-include-border)] bg-[var(--status-include-bg)]/15 p-3 text-xs text-[var(--text-secondary)]">
@@ -118,10 +121,16 @@ export function VaultSettingsPanel({
           </span>
         </div>
         <StatusBadge
-          status={!vault.initialized ? 'needs_review' : vault.unlocked ? 'include' : 'neutral'}
-          label={!vault.initialized ? 'Not initialized' : vault.unlocked ? 'Unlocked' : 'Locked'}
+          status={!vault.initialized ? 'needs_review' : canEditSecrets ? 'include' : splitBrainLocked ? 'needs_review' : 'neutral'}
+          label={!vault.initialized ? 'Not initialized' : canEditSecrets ? 'Unlocked' : splitBrainLocked ? 'Worker Unlocked (Web Locked)' : 'Locked'}
         />
       </div>
+
+      {splitBrainLocked && (
+        <div role="status" className="p-3 text-xs rounded border border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300">
+          The background worker still holds keys in memory, but this web server session is locked after a restart. Enter your vault password below to view or edit keys.
+        </div>
+      )}
 
       {error && (
         <div
@@ -140,7 +149,7 @@ export function VaultSettingsPanel({
         </div>
       )}
 
-      {vault.initialized && !vault.unlocked && (
+      {vault.initialized && !canEditSecrets && (
         <form onSubmit={handleUnlock} className="flex flex-col gap-3">
           <div>
             <label htmlFor="vault-unlock-password" className={themeTokens.classes.label}>
@@ -166,7 +175,7 @@ export function VaultSettingsPanel({
         </form>
       )}
 
-      {vault.unlocked && (
+      {canEditSecrets && (
         <VaultCloudKeysSection
           vault={vault}
           busy={busy}
@@ -178,7 +187,7 @@ export function VaultSettingsPanel({
         />
       )}
 
-      {vault.unlocked && (
+      {canEditSecrets && (
         <VaultOptionalCitationKeysSection vault={vault} busy={busy} setBusy={setBusy} setError={setError} setMessage={setMessage} onVaultUpdated={onVaultUpdated} />
       )}
 
@@ -186,7 +195,7 @@ export function VaultSettingsPanel({
         <h3 className="text-sm font-semibold">
           {vault.initialized ? 'Change vault password' : 'Set vault password'}
         </h3>
-        {vault.initialized && !vault.unlocked && (
+        {vault.initialized && !canEditSecrets && (
           <div>
             <label htmlFor="vault-current-password" className={themeTokens.classes.label}>
               Current vault password

@@ -87,43 +87,26 @@ export interface BackupDto {
   readonly createdAt: string;
 }
 
+export interface VaultSecretStatus {
+  readonly configured: boolean;
+  readonly maskedPreview: string;
+}
+
 export interface VaultStatusUiDto {
   readonly initialized: boolean;
   readonly unlocked: boolean;
+  readonly webUnlocked?: boolean;
+  readonly workerUnlocked?: boolean;
   readonly updatedAt: string | null;
   readonly secrets: {
-    readonly GEMINI_API_KEY: {
-      readonly configured: boolean;
-      readonly maskedPreview: string;
-    };
-    readonly OPENAI_API_KEY?: {
-      readonly configured: boolean;
-      readonly maskedPreview: string;
-    };
-    readonly ANTHROPIC_API_KEY?: {
-      readonly configured: boolean;
-      readonly maskedPreview: string;
-    };
-    readonly OPENROUTER_API_KEY?: {
-      readonly configured: boolean;
-      readonly maskedPreview: string;
-    };
-    readonly CUSTOM_OPENAI_API_KEY?: {
-      readonly configured: boolean;
-      readonly maskedPreview: string;
-    };
-    readonly UNPAYWALL_EMAIL: {
-      readonly configured: boolean;
-      readonly maskedPreview: string;
-    };
-    readonly OPENCITATIONS_TOKEN?: {
-      readonly configured: boolean;
-      readonly maskedPreview: string;
-    };
-    readonly SEMANTIC_SCHOLAR_API_KEY?: {
-      readonly configured: boolean;
-      readonly maskedPreview: string;
-    };
+    readonly GEMINI_API_KEY: VaultSecretStatus;
+    readonly OPENAI_API_KEY?: VaultSecretStatus;
+    readonly ANTHROPIC_API_KEY?: VaultSecretStatus;
+    readonly OPENROUTER_API_KEY?: VaultSecretStatus;
+    readonly CUSTOM_OPENAI_API_KEY?: VaultSecretStatus;
+    readonly UNPAYWALL_EMAIL: VaultSecretStatus;
+    readonly OPENCITATIONS_TOKEN?: VaultSecretStatus;
+    readonly SEMANTIC_SCHOLAR_API_KEY?: VaultSecretStatus;
   };
 }
 
@@ -156,6 +139,7 @@ export interface SystemStatusUiDto {
     readonly pdfishEnabled?: boolean;
     readonly pdfishBaseUrl?: string;
     readonly automaticBackups?: 'OFF' | 'ONCE_PER_DAY' | 'EVERY_PRODUCTION_RUN';
+    readonly maxPdfSizeMb?: number;
   };
 }
 

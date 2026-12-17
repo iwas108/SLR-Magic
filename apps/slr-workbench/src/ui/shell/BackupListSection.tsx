@@ -10,6 +10,7 @@ export interface BackupListSectionProps {
   readonly busy: boolean;
   readonly onVerify: (backupId: string) => void;
   readonly onRequestRestore: (backup: BackupDto) => void;
+  readonly onDelete?: (backupId: string) => void;
 }
 
 export function BackupListSection({
@@ -17,6 +18,7 @@ export function BackupListSection({
   busy,
   onVerify,
   onRequestRestore,
+  onDelete,
 }: BackupListSectionProps): React.ReactElement {
   return (
     <div className="flex flex-col gap-2">
@@ -56,6 +58,16 @@ export function BackupListSection({
                   >
                     Restore
                   </button>
+                  {onDelete && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => onDelete(b.id)}
+                      className={themeTokens.classes.buttonSecondary}
+                    >
+                      Delete
+                    </button>
+                  )}
                 </div>
               </div>
               {b.notes && <p className="text-xs">{b.notes}</p>}

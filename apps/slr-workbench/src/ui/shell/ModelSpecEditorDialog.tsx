@@ -131,6 +131,7 @@ export function ModelSpecEditorDialog({
                   onChange={(e) => setDefaultThinkingLevel(e.target.value)}
                   className="w-full rounded border border-[var(--border-default)] bg-[var(--bg-base)] p-1.5"
                 >
+                  <option value="minimal">Minimal</option>
                   <option value="low">Low</option>
                   <option value="medium">Medium</option>
                   <option value="high">High</option>

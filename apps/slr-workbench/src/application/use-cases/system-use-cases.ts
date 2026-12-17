@@ -27,6 +27,7 @@ export interface SystemSettingsDto {
   readonly pdfishEnabled: boolean;
   readonly pdfishBaseUrl: string;
   readonly automaticBackups: AutomaticBackupPolicy;
+  readonly maxPdfSizeMb: number;
 }
 
 export interface E2eProviderOptionDto {
@@ -61,7 +62,14 @@ const DEFAULT_SETTINGS: SystemSettingsDto = {
   pdfishEnabled: false,
   pdfishBaseUrl: 'http://localhost:5000',
   automaticBackups: DEFAULT_AUTOMATIC_BACKUP_POLICY,
+  maxPdfSizeMb: 50,
 };
+
+function clampPdfSizeMb(value: unknown): number {
+  const n = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(n)) return DEFAULT_SETTINGS.maxPdfSizeMb;
+  return Math.max(5, Math.min(500, Math.round(n)));
+}
 
 const UNPAYWALL_CONFIG_KEY = 'unpaywall_config';
 const PDFISH_CONFIG_KEY = 'pdfish_config';
@@ -114,6 +122,8 @@ export function getSystemStatus(deps: SystemUseCaseDeps): SystemStatusDto {
   const vault: VaultStatusDto = {
     ...rawVault,
     unlocked: vaultUnlocked,
+    webUnlocked: rawVault.unlocked,
+    workerUnlocked: workerVaultUnlocked,
     secrets: {
       ...rawVault.secrets,
       GEMINI_API_KEY: mergeKey(rawVault.secrets.GEMINI_API_KEY, worker.geminiKeyAvailable),
@@ -144,6 +154,7 @@ export function getSystemStatus(deps: SystemUseCaseDeps): SystemStatusDto {
       automaticBackups: resolveAutomaticBackupPolicy(
         savedSettings.automaticBackups
       ),
+      maxPdfSizeMb: clampPdfSizeMb(savedSettings.maxPdfSizeMb),
     },
   };
 }
@@ -169,6 +180,10 @@ export function updateSystemSettings(
       patch.automaticBackups !== undefined
         ? resolveAutomaticBackupPolicy(patch.automaticBackups)
         : current.automaticBackups,
+    maxPdfSizeMb:
+      patch.maxPdfSizeMb !== undefined
+        ? clampPdfSizeMb(patch.maxPdfSizeMb)
+        : current.maxPdfSizeMb,
   };
   deps.appSettings.set('ui.settings', updated, deps.clock.nowIso());
   deps.appSettings.set(UNPAYWALL_CONFIG_KEY, {

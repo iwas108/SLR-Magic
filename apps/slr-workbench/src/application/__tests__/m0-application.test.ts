@@ -281,6 +281,7 @@ describe('M0 application use cases and SQLite migrations', () => {
       pdfishEnabled: false,
       pdfishBaseUrl: 'http://localhost:5000',
       automaticBackups: 'OFF',
+      maxPdfSizeMb: 50,
     });
 
     const partialUpdate = updateSystemSettings(container, {

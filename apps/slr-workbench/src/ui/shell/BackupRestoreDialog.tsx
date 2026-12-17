@@ -23,6 +23,9 @@ export function BackupRestoreDialog({
   onCancel,
   onConfirm,
 }: BackupRestoreDialogProps): React.ReactElement {
+  const requiredPhrase = activeProjectName?.trim() || 'RESTORE';
+  const phraseMatches = confirmProjectName.trim() === requiredPhrase;
+
   return (
     <div
       role="alertdialog"
@@ -36,25 +39,24 @@ export function BackupRestoreDialog({
           <strong className="font-mono text-xs">{pendingRestore.id}</strong> (
           {pendingRestore.createdAt})? All uncommitted data will be overwritten.
         </p>
-        {activeProjectName && (
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="restore-confirm-name"
-              className="text-xs font-medium"
-            >
-              To confirm restore, type the active project name &ldquo;
-              <strong>{activeProjectName}</strong>&rdquo;:
-            </label>
-            <input
-              id="restore-confirm-name"
-              type="text"
-              value={confirmProjectName}
-              onChange={(e) => onChangeConfirmProjectName(e.target.value)}
-              placeholder={activeProjectName}
-              className={themeTokens.classes.input}
-            />
-          </div>
-        )}
+        <div className="flex flex-col gap-1.5">
+          <label
+            htmlFor="restore-confirm-name"
+            className="text-xs font-medium"
+          >
+            {activeProjectName?.trim()
+              ? <>To confirm restore, type the active project name &ldquo;<strong>{requiredPhrase}</strong>&rdquo;:</>
+              : <>To confirm restore, type &ldquo;<strong>RESTORE</strong>&rdquo;:</>}
+          </label>
+          <input
+            id="restore-confirm-name"
+            type="text"
+            value={confirmProjectName}
+            onChange={(e) => onChangeConfirmProjectName(e.target.value)}
+            placeholder={requiredPhrase}
+            className={themeTokens.classes.input}
+          />
+        </div>
         <div className="flex justify-end gap-2 pt-2">
           <button
             type="button"
@@ -65,13 +67,7 @@ export function BackupRestoreDialog({
           </button>
           <button
             type="button"
-            disabled={
-              busy ||
-              Boolean(
-                activeProjectName &&
-                  confirmProjectName.trim() !== activeProjectName.trim()
-              )
-            }
+            disabled={busy || !phraseMatches}
             onClick={onConfirm}
             className={`${themeTokens.classes.buttonPrimary} bg-[var(--status-error-border)] hover:opacity-90`}
           >

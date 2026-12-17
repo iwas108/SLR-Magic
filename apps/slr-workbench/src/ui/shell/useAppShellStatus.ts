@@ -27,6 +27,8 @@ const INITIAL_STATUS: SystemStatusUiDto = {
     unpaywallEmail: '',
     pdfishEnabled: false,
     pdfishBaseUrl: 'http://localhost:5000',
+    automaticBackups: 'OFF',
+    maxPdfSizeMb: 50,
   },
 };
 
@@ -56,7 +58,9 @@ export function useAppShellStatus(isReadOnly: boolean) {
             prev.settings.unpaywallEnabled === data.settings.unpaywallEnabled &&
             prev.settings.unpaywallEmail === data.settings.unpaywallEmail &&
             prev.settings.pdfishEnabled === data.settings.pdfishEnabled &&
-            prev.settings.pdfishBaseUrl === data.settings.pdfishBaseUrl;
+            prev.settings.pdfishBaseUrl === data.settings.pdfishBaseUrl &&
+            prev.settings.automaticBackups === data.settings.automaticBackups &&
+            prev.settings.maxPdfSizeMb === data.settings.maxPdfSizeMb;
           return sameSettings ? { ...data, settings: prev.settings } : data;
         });
         const currentAttrTheme = document.documentElement.getAttribute('data-theme');

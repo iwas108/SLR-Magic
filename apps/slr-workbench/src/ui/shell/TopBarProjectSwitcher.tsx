@@ -10,7 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/ui/components/DropdownMenu';
-import { safeStorageSet, WorkbenchLink } from '@/ui/lib/workbench-mode';
+import { safeStorageGet, safeStorageSet, WorkbenchLink } from '@/ui/lib/workbench-mode';
 
 interface SwitcherProjectSummary {
   readonly id: string;
@@ -28,6 +28,7 @@ export function TopBarProjectSwitcher({
   readonly onSelectProject?: (projectId: string) => void;
 }): React.ReactElement {
   const [projects, setProjects] = React.useState<readonly SwitcherProjectSummary[]>([]);
+  const activeProjectId = isReadOnly ? null : safeStorageGet('slr.activeProjectId');
 
   React.useEffect(() => {
     if (isReadOnly) return;
@@ -85,7 +86,7 @@ export function TopBarProjectSwitcher({
         </DropdownMenuItem>
         {projects.length > 0 && <DropdownMenuSeparator />}
         {projects.slice(0, 8).map((p) => {
-          const isCurrent = p.name === activeProjectName;
+          const isCurrent = activeProjectId ? p.id === activeProjectId : p.name === activeProjectName;
           return (
             <DropdownMenuItem
               key={p.id}
@@ -107,6 +108,16 @@ export function TopBarProjectSwitcher({
             </DropdownMenuItem>
           );
         })}
+        {projects.length > 8 && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <WorkbenchLink href="/" className="text-xs text-muted cursor-pointer">
+                + {projects.length - 8} more projects…
+              </WorkbenchLink>
+            </DropdownMenuItem>
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

@@ -91,3 +91,17 @@ export async function restoreBackupById(backupId: string): Promise<{
   const data = (await res.json()) as { backups?: BackupDto[]; error?: string };
   return { ok: res.ok, ...data };
 }
+
+export async function deleteBackupById(backupId: string): Promise<{
+  readonly ok: boolean;
+  readonly backups?: BackupDto[];
+  readonly error?: string;
+}> {
+  const res = await fetch('/api/backups', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'DELETE', backupId }),
+  });
+  const data = (await res.json()) as { backups?: BackupDto[]; error?: string };
+  return { ok: res.ok, ...data };
+}

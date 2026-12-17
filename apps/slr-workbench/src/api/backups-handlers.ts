@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { getDefaultContainer } from '@/infra/container';
 import {
   createAndVerifyBackup,
+  deleteBackup,
   listBackups,
   restoreBackup,
   verifyBackup,
@@ -67,6 +68,10 @@ const BackupActionSchema = z.discriminatedUnion('action', [
   }),
   z.object({
     action: z.literal('VERIFY'),
+    backupId: z.string().min(1),
+  }),
+  z.object({
+    action: z.literal('DELETE'),
     backupId: z.string().min(1),
   }),
 ]);
@@ -235,6 +240,17 @@ export async function handleBackupAction(request: Request): Promise<Response> {
     }
     return Response.json({
       verification: res.value,
+      backups: listBackups(container),
+    });
+  }
+
+  if (payload.action === 'DELETE') {
+    const res = await deleteBackup(container, payload.backupId);
+    if (!res.ok) {
+      return Response.json({ error: res.error }, { status: 404 });
+    }
+    return Response.json({
+      deleted: res.value,
       backups: listBackups(container),
     });
   }

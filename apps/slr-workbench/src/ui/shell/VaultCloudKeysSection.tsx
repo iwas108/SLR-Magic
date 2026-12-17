@@ -114,6 +114,32 @@ export function VaultCloudKeysSection({
     }
   };
 
+  const handleClearCloudKey = async (
+    key: CloudKeyName,
+    label: string
+  ): Promise<void> => {
+    setBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const res = await fetch('/api/vault', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'SAVE_SECRET', key, value: '' }),
+      });
+      const data = (await res.json()) as { vault?: VaultStatusUiDto; error?: string };
+      if (!res.ok || !data.vault) {
+        setError(data.error ?? `Failed to clear ${label}.`);
+        return;
+      }
+      onVaultUpdated(data.vault);
+      setValues((prev) => ({ ...prev, [key]: '' }));
+      setMessage(`${label} cleared from local vault.`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div className="flex flex-col gap-3 border-t border-[var(--border-default)] pt-4">
       <div className="flex items-center justify-between">
@@ -165,6 +191,16 @@ export function VaultCloudKeysSection({
                 >
                   Save
                 </button>
+                {info?.configured && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void handleClearCloudKey(field.key, field.label)}
+                    className={themeTokens.classes.buttonSecondary}
+                  >
+                    Clear
+                  </button>
+                )}
               </div>
             </div>
           );

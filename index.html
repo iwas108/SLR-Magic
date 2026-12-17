@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SLR-Magic v2.0 | Local-First Systematic Literature Review Toolkit</title>
-    <meta name="description" content="SLR-Magic v2.0.0: open-source, local-first toolkit for human-audited, AI-assisted systematic literature reviews with frozen protocols, dynamic codebooks, blinded human review, and PRISMA 2020 reporting.">
+    <title>SLR-Magic v2.1+ | Local-First Systematic Literature Review Toolkit</title>
+    <meta name="description" content="SLR-Magic v2.1+: open-source, local-first toolkit for human-audited, AI-assisted systematic literature reviews with frozen protocols, dynamic codebooks, blinded human review, and PRISMA 2020 reporting.">
     <meta name="google-site-verification" content="o61hJFPHjDjZrlpnlt_UpGqmh0dE_iqd4dBTXVkQp2s" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -80,7 +80,7 @@
                 </div>
                 <div>
                     <span class="text-lg font-bold tracking-tight font-mono text-slate-900 dark:text-white">SLR<span class="gradient-text">Magic</span></span>
-                    <span class="hidden sm:inline-block ml-2 px-2 py-0.5 text-xs font-medium rounded-full bg-brand-500/10 text-brand-700 dark:text-brand-300 border border-brand-500/20">v2.0.0</span>
+                    <span class="hidden sm:inline-block ml-2 px-2 py-0.5 text-xs font-medium rounded-full bg-brand-500/10 text-brand-700 dark:text-brand-300 border border-brand-500/20">v2.1+</span>
                 </div>
             </div>
 
@@ -113,7 +113,7 @@
             <div class="max-w-3xl">
                 <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-brand-500/10 text-brand-700 dark:text-brand-300 border border-brand-500/20 mb-4">
                     <i data-lucide="flask-conical" class="w-3 h-3"></i>
-                    <span>Release v2.0.0 — Clean-break local-first monorepo</span>
+                    <span>Release v2.1+ — Local-first monorepo with embedded-PDF portability</span>
                 </div>
                 <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight mb-4">
                     Local-first toolkit for <span class="gradient-text">human-audited</span> systematic literature reviews
@@ -549,8 +549,8 @@ npm run build:all</code></pre>
     <!-- Footer -->
     <footer class="border-t border-slate-200 dark:border-slate-800 py-8 text-center text-xs text-slate-500 dark:text-slate-400">
         <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-            <span>SLR-Magic v2.0.0 (MIT License)</span>
-            <span>Documentation: <a href="README.md" class="underline hover:text-brand-600">README.md</a> &middot; <a href="architecture.md" class="underline hover:text-brand-600">architecture.md</a> &middot; <a href="methodology.md" class="underline hover:text-brand-600">methodology.md</a></span>
+            <span>SLR-Magic v2.1+ (MIT License)</span>
+            <span>Documentation: <a href="https://github.com/iwas108/SLR-Magic/blob/main/README.md" target="_blank" rel="noopener" class="underline hover:text-brand-600">README.md</a> &middot; <a href="https://github.com/iwas108/SLR-Magic/blob/main/architecture.md" target="_blank" rel="noopener" class="underline hover:text-brand-600">architecture.md</a> &middot; <a href="https://github.com/iwas108/SLR-Magic/blob/main/methodology.md" target="_blank" rel="noopener" class="underline hover:text-brand-600">methodology.md</a></span>
         </div>
     </footer>
 
@@ -576,16 +576,21 @@ npm run build:all</code></pre>
             lucide.createIcons();
         }
 
-        // Theme Toggle (defaults to Light)
+        // Theme Toggle (defaults to Light, persisted in localStorage)
         const htmlEl = document.documentElement;
         const themeBtn = document.getElementById('theme-toggle');
         const themeLabel = document.getElementById('theme-label');
+        const savedTheme = localStorage.getItem('slr-magic-landing-theme');
+        if (savedTheme === 'dark') {
+            htmlEl.classList.add('dark');
+        }
         const syncThemeLabel = () => {
             themeLabel.textContent = htmlEl.classList.contains('dark') ? 'Light' : 'Dark';
         };
         syncThemeLabel();
         themeBtn.addEventListener('click', () => {
-            htmlEl.classList.toggle('dark');
+            const isDark = htmlEl.classList.toggle('dark');
+            localStorage.setItem('slr-magic-landing-theme', isDark ? 'dark' : 'light');
             syncThemeLabel();
         });
 

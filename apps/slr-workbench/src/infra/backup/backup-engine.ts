@@ -27,7 +27,8 @@ const IMMUTABLE_RUN_TABLES = [
 export class SqliteBackupEngine implements BackupEnginePort {
   constructor(
     private readonly sqlite: BetterSqliteDatabase,
-    private readonly backupDir: string
+    private readonly backupDir: string,
+    private readonly textsSqlite?: BetterSqliteDatabase
   ) {}
 
   async createDatabaseBackupFile(
@@ -44,6 +45,7 @@ export class SqliteBackupEngine implements BackupEnginePort {
       os.tmpdir(),
       `slr-backup-tmp-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}.db`
     );
+    const textsTempPath = `${tempPath}.texts.db`;
 
     try {
       await this.sqlite.backup(tempPath, {
@@ -52,6 +54,9 @@ export class SqliteBackupEngine implements BackupEnginePort {
           return 100;
         },
       });
+      if (this.textsSqlite) {
+        await this.textsSqlite.backup(textsTempPath);
+      }
 
       const hash = crypto.createHash('sha256');
       const stream = fs.createReadStream(tempPath);
@@ -67,6 +72,9 @@ export class SqliteBackupEngine implements BackupEnginePort {
       const fileSha256 = hash.digest('hex');
 
       moveFileAtomically(tempPath, targetPath);
+      if (this.textsSqlite && fs.existsSync(textsTempPath)) {
+        moveFileAtomically(textsTempPath, `${targetPath}.texts.db`);
+      }
 
       return {
         filePath: targetPath,
@@ -75,18 +83,21 @@ export class SqliteBackupEngine implements BackupEnginePort {
       };
     } finally {
       cleanupTempDbFiles(tempPath);
+      cleanupTempDbFiles(textsTempPath);
     }
   }
 
   async deleteBackupFile(filePath: string): Promise<void> {
-    try {
-      if (fs.existsSync(filePath)) {
-        fs.unlinkSync(filePath);
-      }
-    } catch (err) {
-      const code = (err as NodeJS.ErrnoException).code;
-      if (code !== 'ENOENT') {
-        throw err;
+    for (const candidate of [filePath, `${filePath}.texts.db`]) {
+      try {
+        if (fs.existsSync(candidate)) {
+          fs.unlinkSync(candidate);
+        }
+      } catch (err) {
+        const code = (err as NodeJS.ErrnoException).code;
+        if (code !== 'ENOENT') {
+          throw err;
+        }
       }
     }
   }
@@ -96,30 +107,10 @@ export class SqliteBackupEngine implements BackupEnginePort {
       throw new Error(`Backup file does not exist on disk: ${sourceFilePath}`);
     }
 
-    this.sqlite.pragma('foreign_keys = OFF');
-    this.sqlite.prepare('ATTACH DATABASE ? AS restore_source').run(sourceFilePath);
-    try {
-      const tables = this.sqlite
-        .prepare(
-          "SELECT name FROM restore_source.sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name != '__drizzle_migrations'"
-        )
-        .all() as Array<{ name: string }>;
-
-      const tx = this.sqlite.transaction(() => {
-        for (const { name } of tables) {
-          const safeIdent = `"${name.replace(/"/g, '""')}"`;
-          this.sqlite.prepare(`DELETE FROM main.${safeIdent}`).run();
-          this.sqlite
-            .prepare(
-              `INSERT INTO main.${safeIdent} SELECT * FROM restore_source.${safeIdent}`
-            )
-            .run();
-        }
-      });
-      tx();
-    } finally {
-      this.sqlite.prepare('DETACH DATABASE restore_source').run();
-      this.sqlite.pragma('foreign_keys = ON');
+    restoreSqliteTables(this.sqlite, sourceFilePath);
+    const pairedTextsPath = `${sourceFilePath}.texts.db`;
+    if (this.textsSqlite && fs.existsSync(pairedTextsPath)) {
+      restoreSqliteTables(this.textsSqlite, pairedTextsPath);
     }
   }
 
@@ -229,6 +220,58 @@ export function moveFileAtomically(sourcePath: string, targetPath: string): void
       cleanupTempDbFiles(stagingPath);
       throw copyErr;
     }
+  }
+}
+
+function restoreSqliteTables(
+  targetDb: BetterSqliteDatabase,
+  sourceFilePath: string
+): void {
+  targetDb.pragma('foreign_keys = OFF');
+  targetDb.prepare('ATTACH DATABASE ? AS restore_source').run(sourceFilePath);
+  try {
+    const liveTables = targetDb
+      .prepare(
+        "SELECT name FROM main.sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name != '__drizzle_migrations'"
+      )
+      .all() as Array<{ name: string }>;
+    const backupTables = new Set(
+      (
+        targetDb
+          .prepare(
+            "SELECT name FROM restore_source.sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name != '__drizzle_migrations'"
+          )
+          .all() as Array<{ name: string }>
+      ).map((t) => t.name)
+    );
+    const tx = targetDb.transaction(() => {
+      for (const { name } of [...liveTables].reverse()) {
+        const safeIdent = `"${name.replace(/"/g, '""')}"`;
+        targetDb.prepare(`DELETE FROM main.${safeIdent}`).run();
+      }
+      for (const { name } of liveTables) {
+        if (!backupTables.has(name)) continue;
+        const safeIdent = `"${name.replace(/"/g, '""')}"`;
+        const mainCols = (
+          targetDb.prepare(`PRAGMA main.table_info(${safeIdent})`).all() as Array<{ name: string }>
+        ).map((c) => c.name);
+        const srcCols = new Set(
+          (
+            targetDb.prepare(`PRAGMA restore_source.table_info(${safeIdent})`).all() as Array<{ name: string }>
+          ).map((c) => c.name)
+        );
+        const common = mainCols.filter((c) => srcCols.has(c));
+        if (common.length === 0) continue;
+        const colList = common.map((c) => `"${c.replace(/"/g, '""')}"`).join(', ');
+        targetDb
+          .prepare(`INSERT INTO main.${safeIdent} (${colList}) SELECT ${colList} FROM restore_source.${safeIdent}`)
+          .run();
+      }
+    });
+    tx();
+  } finally {
+    targetDb.prepare('DETACH DATABASE restore_source').run();
+    targetDb.pragma('foreign_keys = ON');
   }
 }
 

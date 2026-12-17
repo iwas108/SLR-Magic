@@ -10,6 +10,7 @@ import {
 import { BackupListSection } from './BackupListSection';
 import { BackupRestoreDialog } from './BackupRestoreDialog';
 import {
+  deleteBackupById,
   fetchBackupsWithProgress,
   restoreBackupById,
   saveAutomaticBackupPolicy,
@@ -183,6 +184,24 @@ export function BackupSettingsPanel({
     }
   };
 
+  const handleDeleteBackup = async (backupId: string): Promise<void> => {
+    setBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const data = await deleteBackupById(backupId);
+      if (!data.ok || !data.backups) {
+        setError(data.error ?? `Failed to delete backup (id: ${backupId}).`);
+        return;
+      }
+      setBackups(data.backups);
+      setMessage(`Deleted backup ${backupId}.`);
+      onBackupChanged();
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const isSnapshotRunning = Boolean(progress && ACTIVE_PHASES.has(progress.phase));
 
   return (
@@ -240,18 +259,12 @@ export function BackupSettingsPanel({
       )}
 
       {message && (
-        <div
-          role="status"
-          className="p-3 rounded border border-[var(--status-include-fg)] bg-[var(--status-include-bg)] text-[var(--status-include-fg)] text-xs"
-        >
+        <div role="status" className="p-3 rounded border border-[var(--status-include-fg)] bg-[var(--status-include-bg)] text-[var(--status-include-fg)] text-xs">
           {message}
         </div>
       )}
       {error && (
-        <div
-          role="alert"
-          className="p-3 rounded border border-[var(--status-exclude-fg)] bg-[var(--status-exclude-bg)] text-[var(--status-exclude-fg)] text-xs"
-        >
+        <div role="alert" className="p-3 rounded border border-[var(--status-exclude-fg)] bg-[var(--status-exclude-bg)] text-[var(--status-exclude-fg)] text-xs">
           {error}
         </div>
       )}
@@ -262,10 +275,8 @@ export function BackupSettingsPanel({
         backups={backups}
         busy={busy}
         onVerify={(id) => void handleVerify(id)}
-        onRequestRestore={(b) => {
-          setPendingRestore(b);
-          setConfirmProjectName('');
-        }}
+        onRequestRestore={(b) => { setPendingRestore(b); setConfirmProjectName(''); }}
+        onDelete={(id) => void handleDeleteBackup(id)}
       />
 
       {pendingRestore && (
@@ -275,10 +286,7 @@ export function BackupSettingsPanel({
           confirmProjectName={confirmProjectName}
           busy={busy}
           onChangeConfirmProjectName={setConfirmProjectName}
-          onCancel={() => {
-            setPendingRestore(null);
-            setConfirmProjectName('');
-          }}
+          onCancel={() => { setPendingRestore(null); setConfirmProjectName(''); }}
           onConfirm={() => void handleConfirmRestore()}
         />
       )}

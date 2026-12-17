@@ -17,7 +17,7 @@ export function formatStageGroupHeading(grp: StageGroupKey): string {
   return 'Stages 2–3 (Full Text & Appraisal)';
 }
 
-export function useStageSettings(projectId = 'default') {
+export function useStageSettings(projectId = '') {
   const [state, dispatch] = useReducer(stageSettingsReducer, projectId, createInitialStageSettingsState);
 
   const getGroupSettings = (g: StageGroupKey) =>
@@ -27,7 +27,7 @@ export function useStageSettings(projectId = 'default') {
     const syncProject = () =>
       dispatch({
         type: 'SET_PROJECT_ID',
-        projectId: projectId !== 'default' ? projectId : safeStorageGet('slr.activeProjectId') || 'default',
+        projectId: projectId && projectId !== 'default' ? projectId : safeStorageGet('slr.activeProjectId') || '',
       });
     syncProject();
     window.addEventListener('slr:project-changed', syncProject);
@@ -35,6 +35,10 @@ export function useStageSettings(projectId = 'default') {
   }, [projectId]);
 
   const loadSettings = useCallback(async (targetId: string): Promise<void> => {
+    if (!targetId) {
+      dispatch({ type: 'SET_LOADING', loading: false });
+      return;
+    }
     try {
       const { stageData, profiles } = await fetchStageSettingsAndProfiles(targetId);
       dispatch({ type: 'SET_LOADED', stageData, profiles });
@@ -75,16 +79,24 @@ export function useStageSettings(projectId = 'default') {
   };
 
   const handleInitDefaults = async (): Promise<void> => {
+    if (!state.resolvedProjectId) {
+      dispatch({ type: 'SET_ERROR', error: 'Select or create a project before initializing stage defaults.' });
+      return;
+    }
     dispatch({ type: 'SET_SAVING', saving: true });
+    dispatch({ type: 'SET_ERROR', error: null });
     try {
       await initStageSettingsDefaults(state.resolvedProjectId);
       await loadSettings(state.resolvedProjectId);
+    } catch (err: unknown) {
+      dispatch({ type: 'SET_ERROR', error: err instanceof Error ? err.message : String(err) });
     } finally {
       dispatch({ type: 'SET_SAVING', saving: false });
     }
   };
 
   return {
+    resolvedProjectId: state.resolvedProjectId,
     projectName: state.projectName,
     savedNotice: state.savedNotice,
     stage1: state.stage1,

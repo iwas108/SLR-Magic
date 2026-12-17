@@ -53,9 +53,13 @@ export async function saveStageGroupSettings(
 }
 
 export async function initStageSettingsDefaults(projectId: string): Promise<void> {
-  await fetch(`/api/projects/${encodeURIComponent(projectId)}/stage-settings`, {
+  const res = await fetch(`/api/projects/${encodeURIComponent(projectId)}/stage-settings`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ action: 'init' }),
   });
+  if (!res.ok) {
+    const data = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(data.error || `Failed to initialize stage settings (${res.status})`);
+  }
 }

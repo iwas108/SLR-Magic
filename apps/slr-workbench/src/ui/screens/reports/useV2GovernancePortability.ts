@@ -6,6 +6,7 @@ import {
   exportViewerSnapshotV2,
   fetchHitlProvenance,
   fetchPdfPackagingEstimate,
+  fetchProjectHostingConfig,
   importArchiveV2,
   runProjectRcloneSync,
   saveProjectHostingConfig,
@@ -30,6 +31,19 @@ export function useV2GovernancePortability({
   const [hostingMode, setHostingMode] = useState<'loopback' | 'lan'>('loopback');
   const [hostingPort, setHostingPort] = useState('3000');
   const [lanAck, setLanAck] = useState(false);
+  const [launchCommand, setLaunchCommand] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!projectId) return;
+    let active = true;
+    void fetchProjectHostingConfig(projectId).then((res) => {
+      if (!active || !res?.binding) return;
+      setHostingMode(res.binding.mode);
+      setHostingPort(String(res.binding.port));
+      setLaunchCommand(res.launchCommand ?? null);
+    });
+    return () => { active = false; };
+  }, [projectId]);
 
   const [rcloneEnabled, setRcloneEnabled] = useState(false);
   const [remoteName, setRemoteName] = useState('');
@@ -123,6 +137,7 @@ export function useV2GovernancePortability({
         port: Number(hostingPort),
         lanWarningAcknowledged: lanAck,
       });
+      if (binding?.launchCommand) setLaunchCommand(binding.launchCommand);
       setStatusMessage(`Saved hosting binding: ${binding?.host}:${binding?.port}.`);
     });
 
@@ -150,7 +165,7 @@ export function useV2GovernancePortability({
 
   return {
     statusMessage, errorMessage, busy,
-    hostingMode, setHostingMode, hostingPort, setHostingPort, lanAck, setLanAck,
+    hostingMode, setHostingMode, hostingPort, setHostingPort, lanAck, setLanAck, launchCommand,
     rcloneEnabled, setRcloneEnabled, remoteName, setRemoteName, remotePath, setRemotePath, rcloneMode, setRcloneMode,
     snapshotStage, setSnapshotStage, compressSnapshot, setCompressSnapshot, embedPdfs, setEmbedPdfs, pdfEstimate,
     snapshotVariant, setSnapshotVariant,

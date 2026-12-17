@@ -1,3 +1,5 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
 import {
   formatBackupFileName,
   type BackupRecord,
@@ -87,6 +89,19 @@ export async function restoreBackup(
     };
   }
 
+  if (fs.existsSync(existing.filePath)) {
+    const actualSha = crypto
+      .createHash('sha256')
+      .update(fs.readFileSync(existing.filePath))
+      .digest('hex');
+    if (actualSha !== existing.fileSha256) {
+      return {
+        ok: false,
+        error: `Backup integrity SHA-256 mismatch (expected ${existing.fileSha256.slice(0, 12)}…, got ${actualSha.slice(0, 12)}…). Restore aborted.`,
+      };
+    }
+  }
+
   await deps.backupEngine.restoreDatabaseFromFile(existing.filePath);
 
   const nowMs = deps.clock.nowMs();
@@ -114,6 +129,33 @@ export async function restoreBackup(
       filePath: existing.filePath,
     },
   };
+}
+
+export async function deleteBackup(
+  deps: BackupUseCaseDeps,
+  backupId: string
+): Promise<ValidationResult<{ readonly deletedBackupId: string }>> {
+  const existing = deps.backups.findById(backupId);
+  if (!existing) {
+    return { ok: false, error: `Backup not found (id: ${backupId}).` };
+  }
+  await deps.backupEngine.deleteBackupFile(existing.filePath);
+  deps.backups.deleteById(existing.id);
+  const nowMs = deps.clock.nowMs();
+  const nowIso = deps.clock.nowIso();
+  deps.auditEvents.insertGlobal({
+    id: generateUlid(nowMs, deps.clock.randomBytes(10)),
+    eventType: 'BACKUP_DELETED',
+    entityType: 'backup',
+    entityId: existing.id,
+    payloadJson: JSON.stringify({
+      trigger: existing.trigger,
+      filePath: existing.filePath,
+      reason: 'MANUAL_DELETE',
+    }),
+    createdAt: nowIso,
+  });
+  return { ok: true, value: { deletedBackupId: existing.id } };
 }
 
 export interface BackupVerificationReport {

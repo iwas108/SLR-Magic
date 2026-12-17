@@ -143,18 +143,33 @@ export async function stripPdfsViaApi(
   };
 }
 
+export async function fetchProjectHostingConfig(
+  projectId: string
+): Promise<{ binding?: { mode: 'loopback' | 'lan'; host: string; port: number }; launchCommand?: string } | null> {
+  const res = await fetch(`/api/projects/${encodeURIComponent(projectId)}/hosting`);
+  if (!res.ok) return null;
+  return (await res.json()) as {
+    binding?: { mode: 'loopback' | 'lan'; host: string; port: number };
+    launchCommand?: string;
+  };
+}
+
 export async function saveProjectHostingConfig(
   projectId: string,
   payload: { mode: 'loopback' | 'lan'; port: number; lanWarningAcknowledged: boolean }
-): Promise<{ host?: string; port?: number } | undefined> {
+): Promise<{ host?: string; port?: number; launchCommand?: string } | undefined> {
   const res = await fetch(`/api/projects/${encodeURIComponent(projectId)}/hosting`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(payload),
   });
-  const body = (await res.json()) as { error?: string; binding?: { host: string; port: number } };
+  const body = (await res.json()) as {
+    error?: string;
+    binding?: { host: string; port: number };
+    launchCommand?: string;
+  };
   if (!res.ok) throw new Error(body.error ?? `Hosting update failed (${res.status})`);
-  return body.binding;
+  return body.binding ? { ...body.binding, launchCommand: body.launchCommand } : undefined;
 }
 
 export async function runProjectRcloneSync(

@@ -108,6 +108,7 @@ export function AppShell({
         <SettingsDrawer
           open={settingsOpen}
           onClose={() => setSettingsOpen(false)}
+          activeProjectName={activeProjectName}
           systemStatus={systemStatus}
           onSystemUpdated={() => {
             void refreshSystemStatus();

@@ -1,6 +1,11 @@
 import path from 'node:path';
 import { z } from 'zod';
-import { configureProjectHosting, runProjectRcloneSync } from '@/application/use-cases/hosting-and-sync-use-cases';
+import {
+  buildHostingLaunchCommand,
+  configureProjectHosting,
+  getProjectHosting,
+  runProjectRcloneSync,
+} from '@/application/use-cases/hosting-and-sync-use-cases';
 import { getDefaultContainer } from '@/infra/container';
 import { getBackupRoot, getDataRoot } from '@/infra/paths/workspace-paths';
 import { defaultRcloneExec } from '@/infra/sync/rclone-runner';
@@ -11,6 +16,14 @@ const HostingBodySchema = z.object({
   port: z.number().int().default(3000),
   lanWarningAcknowledged: z.boolean().default(false),
 });
+
+/** GET: returns saved per-project hosting mode, port, and startup launch command. */
+export async function handleGetHosting(projectId: string): Promise<Response> {
+  const container = await getDefaultContainer();
+  const result = getProjectHosting(container, projectId);
+  if (!result.ok) return failureResponse(result);
+  return Response.json(result.value);
+}
 
 /** POST: persists per-project hosting mode. LAN (`0.0.0.0`) requires explicit acknowledgment. */
 export async function handleConfigureHosting(
@@ -30,7 +43,8 @@ export async function handleConfigureHosting(
   if (!result.ok) return failureResponse(result);
   return Response.json({
     binding: result.value,
-    note: 'Hosting mode is persisted per project and applies the next time the IDE server is launched.',
+    launchCommand: buildHostingLaunchCommand(result.value),
+    note: 'Hosting mode is persisted per project and applies when launching Workbench with the CLI command below.',
   });
 }
 

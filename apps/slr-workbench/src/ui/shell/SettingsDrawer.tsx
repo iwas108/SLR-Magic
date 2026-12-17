@@ -13,6 +13,8 @@ import type { SystemStatusUiDto, VaultStatusUiDto } from '@/ui/types';
 export interface SettingsDrawerProps {
   readonly open: boolean;
   readonly onClose: () => void;
+  readonly activeProjectName?: string | null;
+  readonly activeProjectId?: string | null;
   readonly systemStatus: SystemStatusUiDto;
   readonly onSystemUpdated: () => void;
   readonly onVaultUpdated: (vault: VaultStatusUiDto) => void;
@@ -22,6 +24,8 @@ export interface SettingsDrawerProps {
 export function SettingsDrawer({
   open,
   onClose,
+  activeProjectName,
+  activeProjectId,
   systemStatus,
   onSystemUpdated,
   onVaultUpdated,
@@ -93,12 +97,13 @@ export function SettingsDrawer({
           />
         )}
 
-        {activeTab === 'stages' && <StageSettingsPanel />}
+        {activeTab === 'stages' && <StageSettingsPanel projectId={activeProjectId ?? undefined} />}
 
         {activeTab === 'models' && <ModelsSettingsPanel />}
 
         {activeTab === 'backups' && (
           <BackupSettingsPanel
+            activeProjectName={activeProjectName}
             automaticBackups={systemStatus.settings.automaticBackups ?? 'OFF'}
             onSystemUpdated={onSystemUpdated}
             onBackupChanged={onSystemUpdated}

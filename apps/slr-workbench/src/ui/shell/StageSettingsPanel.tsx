@@ -8,7 +8,7 @@ import { formatStageGroupHeading, useStageSettings } from './useStageSettings';
 import type { StageGroupKey } from './stageSettingsApi';
 
 export function StageSettingsPanel({
-  projectId = 'default',
+  projectId,
 }: {
   readonly projectId?: string;
 }): React.ReactElement {
@@ -16,6 +16,14 @@ export function StageSettingsPanel({
 
   if (s.loading) {
     return <div className="p-4 text-xs text-[var(--text-secondary)]">Loading stage group settings...</div>;
+  }
+
+  if (!s.resolvedProjectId) {
+    return (
+      <div className="p-4 text-xs text-[var(--text-secondary)] border border-[var(--border-default)] rounded bg-[var(--bg-subtle)]">
+        Select or create a project first to view and customize per-stage model defaults.
+      </div>
+    );
   }
 
   return (

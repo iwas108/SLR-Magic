@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { toast } from '@/ui/components/Sonner';
 import type {
   ApiModelSnapshot,
   ConnectionTestRecord,
@@ -54,7 +55,7 @@ export function useModelsSettings() {
     try {
       const res = await refreshGoogleModels();
       if (res.ok) await loadData();
-      else alert(`Failed to refresh models: ${res.error ?? 'Unknown error'}`);
+      else toast.error(`Failed to refresh models: ${res.error ?? 'Unknown error'}`);
     } finally {
       setRefreshBusy(false);
     }
