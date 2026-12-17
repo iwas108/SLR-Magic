@@ -4,7 +4,7 @@ import { runFileAndSizeGuards } from './invariants/file-and-size-guards.mjs';
 import { runSecurityAndDocGuards } from './invariants/security-and-doc-guards.mjs';
 
 const rootDir = process.cwd();
-const ideDir = path.join(rootDir, 'apps', 'slr-ide');
+const ideDir = path.join(rootDir, 'apps', 'slr-workbench');
 const errors = [];
 const warnings = [];
 

@@ -13,7 +13,7 @@ export type SnapshotImportResult =
   | { ok: false; error: SnapshotRejection };
 
 const CLEAN_BREAK_NOTE =
-  'SLR-Magic v2.0 is a clean break: this viewer only opens .slr-viewer v2.0 snapshots (gzip or JSON, schemaVersion "2.0.0") exported from SLR-Magic IDE v2.0. Legacy v1.x snapshots are not supported.';
+  'SLR-Magic v2.0 is a clean break: this viewer only opens .slr-viewer v2.0 snapshots (gzip or JSON, schemaVersion "2.0.0") exported from SLR Workbench v2.0. Legacy v1.x snapshots are not supported.';
 
 function describeFound(raw: unknown): string {
   if (!raw || typeof raw !== 'object') return 'The file is not a JSON object.';

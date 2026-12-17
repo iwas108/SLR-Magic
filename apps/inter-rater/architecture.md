@@ -16,7 +16,7 @@ The application is built on the following principles:
 
 ```mermaid
 graph TD
-    A[slr-ide: Export Blinded .slr] -->|Generates .slr JSON File| B[Client: ImportWorkflow.jsx]
+    A[slr-workbench: Export Blinded .slr] -->|Generates .slr JSON File| B[Client: ImportWorkflow.jsx]
     B -->|Create Relational Records| C[StorageService.js]
     C -->|Save State| D[(Browser IndexedDB)]
     D -->|Load Session| E[PreScreen.jsx]
@@ -24,7 +24,7 @@ graph TD
     F -->|Render Split-Screen Details & Dynamic Form| G[BlindedReviewForm.jsx]
     G -->|Autosave on Input Change| C
     F -->|Navigate & Complete| H[Dashboard.jsx]
-    H -->|Export .slr JSON| I[slr-ide: Import Blinded .slr]
+    H -->|Export .slr JSON| I[slr-workbench: Import Blinded .slr]
 ```
 
 ---
@@ -50,7 +50,7 @@ The `inter-rater` project is structured as follows:
 ## 3. Data Flow & Session Lifecycles
 
 ### Step 1: Session Ingestion
-1. The user uploads a `.slr` file (JSON formatting) exported from `slr-ide` via `ImportWorkflow.jsx`.
+1. The user uploads a `.slr` file (JSON formatting) exported from `slr-workbench` via `ImportWorkflow.jsx`.
 2. The file is validated for structural components:
    - A `papers` array must exist and contain at least one element.
    - Each paper must contain a `Paper_ID` attribute.
@@ -102,13 +102,13 @@ The `inter-rater` project is structured as follows:
     ]
   }
   ```
-- **Transparent GZIP Binary Download**: A GZIP-compressed binary Blob is generated via native Web Streams (`CompressionStream('gzip')`) and downloaded with a `.slr` file extension. The file is imported directly back into the local `slr-ide` application. Importers across `inter-rater` automatically detect GZIP magic bytes (`0x1F, 0x8B`) via `DecompressionStream('gzip')` while retaining seamless fallback for legacy plain JSON `.slr` files.
+- **Transparent GZIP Binary Download**: A GZIP-compressed binary Blob is generated via native Web Streams (`CompressionStream('gzip')`) and downloaded with a `.slr` file extension. The file is imported directly back into the local `slr-workbench` application. Importers across `inter-rater` automatically detect GZIP magic bytes (`0x1F, 0x8B`) via `DecompressionStream('gzip')` while retaining seamless fallback for legacy plain JSON `.slr` files.
 
 ---
 
 ## 4. SLR Schema Definitions
 
-The data contract between the `slr-ide` desktop workspace and the React SPA is defined by the `.slr` (JSON) format. 
+The data contract between the `slr-workbench` desktop workspace and the React SPA is defined by the `.slr` (JSON) format. 
 
 ### 4.1 Standardized Pool A Schema (CAL_Pool_A)
 For reviews under **CAL_Pool_A**, the `.slr` file schema is standardized to ensure strict blinding and metadata-only reviews:
@@ -160,7 +160,7 @@ Other calibration pools are currently not migrated to this restricted format. Th
 
 The application features a modern styling system and native Vite build toolchain using **Tailwind CSS v4**:
 - **Native Vite Integration (`@tailwindcss/vite`)**: Utilizes `@tailwindcss/vite` plugin registered in `vite.config.js` for zero-PostCSS bundling and instant hot-module replacement (HMR).
-- **Platform Design System Synchronization**: Shared `:root`, `.light`, and `@theme` design tokens mapping HSL CSS variables (`--color-background`, `--color-foreground`, `--color-card`, `--color-border`, `--color-primary`, `--color-muted`, etc.) aligned 1:1 with `slr-ide/src/app/globals.css`.
+- **Platform Design System Synchronization**: Shared `:root`, `.light`, and `@theme` design tokens mapping HSL CSS variables (`--color-background`, `--color-foreground`, `--color-card`, `--color-border`, `--color-primary`, `--color-muted`, etc.) aligned 1:1 with `slr-workbench/src/app/globals.css`.
 - **Unified Navigation Header**: The active review header (including project details, save indicators, Cookbook reference toggles, paper counters, and theme dropdowns) is merged directly into the top navigation bar to save vertical space.
 - **Viewport-Locked Full-Width Layout**: The review page uses a viewport-locked layout where the main reader takes up 100% of the horizontal space. Navigation is moved into a left-aligned vertical tabs sidebar (`w-48`), maximizing the vertical height for the PDF reader. PDF reader utility headers ("Viewer Mode" / "Open in Browser") are removed so that the PDF reader iframe occupies 100% of the panel content viewport. Paper details and metadata are consolidated in a dedicated Details tab alongside Abstract and PDF content. Special for `CAL_Pool_A`, the Paper Details tab link is hidden, and all metadata is rendered directly inside the Abstract tab.
 - **Sliding Evaluation Drawer**: The Blinded Evaluation form is contained inside an overlay sliding side drawer from the right, toggled by a Floating Action Button or key shortcuts (`Space`/`V`/`I`/`E`), allowing the reviewer to check PDF text while writing appraisal rationale. Special for `CAL_Pool_C` and `QC_Batch`, it dynamically renders dedicated Quality Assessment (QA) scoring lists and Data Extraction input fields mapping to the custom rules defined in the session's exported schema.

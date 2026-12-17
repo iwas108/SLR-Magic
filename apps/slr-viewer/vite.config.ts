@@ -85,12 +85,12 @@ export default defineConfig(({ mode }) => {
     plugins,
     resolve: {
       alias: {
-        '@/ui/components/pdfjs-runtime': path.resolve(__dirname, '../slr-ide/src/explorer/stubs/pdfjs-inline-runtime.ts'),
-        'next/dynamic': path.resolve(__dirname, '../slr-ide/src/explorer/stubs/next-dynamic.tsx'),
-        'next/link': path.resolve(__dirname, '../slr-ide/src/explorer/stubs/next-link.tsx'),
-        'next/navigation': path.resolve(__dirname, '../slr-ide/src/explorer/stubs/next-navigation.ts'),
+        '@/ui/components/pdfjs-runtime': path.resolve(__dirname, '../slr-workbench/src/explorer/stubs/pdfjs-inline-runtime.ts'),
+        'next/dynamic': path.resolve(__dirname, '../slr-workbench/src/explorer/stubs/next-dynamic.tsx'),
+        'next/link': path.resolve(__dirname, '../slr-workbench/src/explorer/stubs/next-link.tsx'),
+        'next/navigation': path.resolve(__dirname, '../slr-workbench/src/explorer/stubs/next-navigation.ts'),
         '@viewer': path.resolve(__dirname, './src'),
-        '@': path.resolve(__dirname, '../slr-ide/src'),
+        '@': path.resolve(__dirname, '../slr-workbench/src'),
         '@slr-magic/contracts': path.resolve(__dirname, '../../packages/slr-contracts/src/index.ts'),
         '@slr-magic/visual': path.resolve(__dirname, '../../packages/slr-visual/src/index.ts'),
       },

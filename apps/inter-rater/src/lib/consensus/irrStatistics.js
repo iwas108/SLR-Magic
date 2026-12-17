@@ -38,7 +38,7 @@ export function computeCohenKappa(pairs) {
 }
 
 /**
- * Exact Fleiss' kappa across N subjects rated by k >= 2 raters (matches @slr-magic/ide).
+ * Exact Fleiss' kappa across N subjects rated by k >= 2 raters (matches @slr-magic/workbench).
  */
 export function computeFleissKappa(matrix) {
   const n = matrix.length;
@@ -77,7 +77,7 @@ export function computeFleissKappa(matrix) {
 }
 
 /**
- * Exact nominal Krippendorff's alpha supporting missing (null) ratings (matches @slr-magic/ide).
+ * Exact nominal Krippendorff's alpha supporting missing (null) ratings (matches @slr-magic/workbench).
  */
 export function computeKrippendorffAlphaNominal(units) {
   let pairableTokens = 0;

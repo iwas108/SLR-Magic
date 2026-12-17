@@ -1,13 +1,13 @@
 # SLR Viewer Sub-module Blueprint (`architecture.md`)
 
-The **SLR Viewer** (`slr-viewer/`) is a standalone, 100% pure TypeScript React 19 SPA designed to visualize, present, and evaluate `.slr-viewer` snapshot datasets exported from `slr-ide`. It deploys seamlessly as a static web application on GitHub Pages.
+The **SLR Viewer** (`slr-viewer/`) is a standalone, 100% pure TypeScript React 19 SPA designed to visualize, present, and evaluate `.slr-viewer` snapshot datasets exported from `slr-workbench`. It deploys seamlessly as a static web application on GitHub Pages.
 
 ---
 
 ## 1. High-Level Architecture Flow
 
 ```
-slr-ide (Export .slr-viewer with Gzip / JSON >= v1.1.0)
+slr-workbench (Export .slr-viewer with Gzip / JSON >= v1.1.0)
          │
          ▼
 [Automated Code Mirroring Pipeline: scripts/mirror-to-viewer.mjs]

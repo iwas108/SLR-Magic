@@ -2,7 +2,7 @@
 
 @variant dark (&:where(.dark, .dark *));
 
-/* Light-first neutral slate + academic cobalt palette aligned with SLR-IDE & SLR-Viewer */
+/* Light-first neutral slate + academic cobalt palette aligned with SLR Workbench & SLR-Viewer */
 :root,
 .light {
   --background: 220 20% 97%;

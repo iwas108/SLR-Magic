@@ -14,7 +14,7 @@ The **Inter-Rater SPA** is a standalone, offline-capable React Single-Page Appli
 
 | Blinded Review Workspace | Cohen's Kappa Agreement Dashboard |
 | :---: | :---: |
-| ![Blinded Review](../docs/ss/32-inter-rater-blinded-inter-rater-review-workspace-1.jpg) | ![Inter-Rater Agreement](../docs/ss/08-slr-ide-pre-calibration-inter-rater-dashboard-pool-a.jpg) |
+| ![Blinded Review](../docs/ss/32-inter-rater-blinded-inter-rater-review-workspace-1.jpg) | ![Inter-Rater Agreement](../docs/ss/08-slr-workbench-pre-calibration-inter-rater-dashboard-pool-a.jpg) |
 | *Figure 1: Blinded paper review interface.* | *Figure 2: Statistical inter-rater agreement matrix.* |
 
 ---
@@ -24,7 +24,7 @@ The **Inter-Rater SPA** is a standalone, offline-capable React Single-Page Appli
 - **Blinded Review Mode:** Evaluates paper abstracts and full-text PDFs without displaying AI screening decisions or peer choices.
 - **Inter-Rater Calibration Metrics:** Automatically computes **Cohen's Kappa ($\kappa$)**, percentage agreement, and Quality Assessment (QA) score discrepancies.
 - **Offline Session Persistence:** Automatically syncs review state to browser `localStorage`.
-- **Native `.slr` File Protocol:** Imports assigned pools from `slr-ide` and exports completed human review files.
+- **Native `.slr` File Protocol:** Imports assigned pools from `slr-workbench` and exports completed human review files.
 
 ---
 

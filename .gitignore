@@ -7,8 +7,8 @@ node_modules/
 # Next.js & Build Outputs
 .next/
 .next*/
-apps/slr-ide/.next*
-apps/slr-ide/coverage/
+apps/slr-workbench/.next*
+apps/slr-workbench/coverage/
 coverage/
 packages/*/dist/
 apps/*/dist/

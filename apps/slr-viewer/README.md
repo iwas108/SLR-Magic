@@ -10,9 +10,9 @@
 
 ## 📊 Overview
 
-**SLR Viewer** is a standalone, read-only React 19 Single-Page Application (SPA) designed to visualize, analyze, and publish `.slr-viewer` snapshot datasets exported from `slr-ide`.
+**SLR Viewer** is a standalone, read-only React 19 Single-Page Application (SPA) designed to visualize, analyze, and publish `.slr-viewer` snapshot datasets exported from `slr-workbench`.
 
-Operating 100% offline via **Dexie.js (IndexedDB)**, it provides researchers, peer reviewers, and stakeholders with an interactive environment to explore calibration, agreement, and reporting metrics, PRISMA 2020 flowcharts, cohort synthesis tables, multi-panel ECharts visualizations, and LLM spend breakdowns without needing access to `slr-ide` or a backend server.
+Operating 100% offline via **Dexie.js (IndexedDB)**, it provides researchers, peer reviewers, and stakeholders with an interactive environment to explore calibration, agreement, and reporting metrics, PRISMA 2020 flowcharts, cohort synthesis tables, multi-panel ECharts visualizations, and LLM spend breakdowns without needing access to `slr-workbench` or a backend server.
 
 | 2D PRISMA 2020 Canvas | Multi-Panel ECharts Visualizations |
 | :---: | :---: |
@@ -80,7 +80,7 @@ Run the root automated installer to install all workspace dependencies and sync 
 cd slr-viewer
 npm install
 
-# 2. Sync shared components from slr-ide
+# 2. Sync shared components from slr-workbench
 npm --prefix .. run mirror:viewer
 
 # 3. Start dev server

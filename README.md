@@ -28,7 +28,7 @@ LLM output is probabilistic and can be wrong. SLR-Magic is meant to help you mea
 | :--- | :--- | :--- |
 | [`packages/slr-contracts`](./packages/slr-contracts) | `@slr-magic/contracts` | Zero-framework, clean-break **Zod v2.0 schemas**: `.slr-archive`, `.slr-review`, `.slr-viewer`, `ProtocolDefinition`, `CodebookDefinition`, `protocol_amendments`, HITL `PROPOSAL` / `HumanDecision` contracts, and opt-in external `PDFish` HTTP DTOs. |
 | [`packages/slr-visual`](./packages/slr-visual) | `@slr-magic/visual` | Dynamic-codebook metrics (**Unique Paper Prevalence** vs. **Hare-Hamilton Tag Share**), a **19-chart ECharts Studio** option builder, a **13-invariant PRISMA 2020** validator + SVG renderer, and a template-driven 3D scene compiler with a 2D SVG fallback. |
-| [`apps/slr-ide`](./apps/slr-ide) | `@slr-magic/ide` | Local-first **Next.js 16** + **Drizzle ORM** + dual SQLite (`slr.db` + `slr_texts.db`) + TypeScript worker, with DDD layering (`domain/`, `application/`, `infra/`, `api/`, `ui/`, `worker/`). |
+| [`apps/slr-workbench`](./apps/slr-workbench) | `@slr-magic/workbench` | Local-first **Next.js 16** + **Drizzle ORM** + dual SQLite (`slr.db` + `slr_texts.db`) + TypeScript worker, with DDD layering (`domain/`, `application/`, `infra/`, `api/`, `ui/`, `worker/`). |
 | [`apps/slr-viewer`](./apps/slr-viewer) + [`launcher/`](./launcher) | `@slr-magic/viewer` | Offline, read-only snapshot visualizer. A multi-chunk Vite build is embedded in a Go launcher that serves on loopback (`127.0.0.1:0`); a standalone single-file HTML build runs from `file:///`. |
 | [`apps/inter-rater`](./apps/inter-rater) | `@slr-magic/inter-rater` | Offline React SPA for **Track A** blinded multi-human review (`.slr-review` v2.0). |
 
@@ -104,8 +104,8 @@ npm run check                # invariants + typecheck + lint + tests
 ### Run the applications (development)
 
 ```bash
-npm --workspace=@slr-magic/ide run dev   # SLR IDE on http://127.0.0.1:3000 (same as: npm run dev:ide)
-npm run worker:ide                       # TypeScript worker for background jobs
+npm --workspace=@slr-magic/workbench run dev   # SLR Workbench on http://127.0.0.1:3000 (same as: npm run dev:workbench)
+npm run worker:workbench                       # TypeScript worker for background jobs
 npm run dev:inter-rater                  # Inter-rater SPA (default port 3001)
 npm run dev:viewer                       # Viewer (default port 3002)
 ```
@@ -115,7 +115,7 @@ The viewer and inter-rater dev servers read host/port from `slr-magic.config.jso
 ### Build
 
 ```bash
-npm run build:ide                 # production build of the IDE
+npm run build:workbench                 # production build of the IDE
 npm run build:viewer              # viewer (hosted-path build)
 npm run build:inter-rater
 npm run build:launcher-assets     # multi-chunk viewer assets -> launcher/dist/ for Go embed
@@ -150,34 +150,34 @@ Hosted copies (base path `/SLR-Magic/<app>/dist/`) are published on GitHub Pages
 
 Captured at `1440×900` from live local runs across Clinical PICO, Scoping Review, and 1,050-record benchmark projects:
 
-| SLR-IDE: Frozen Protocol & Codebook | SLR-IDE: Ingestion & Deduplication |
+| SLR Workbench: Frozen Protocol & Codebook | SLR Workbench: Ingestion & Deduplication |
 | :---: | :---: |
-| ![Frozen protocol and dynamic codebook](./docs/ss/v2/02-ide-protocol-codebook.png) | ![PRISMA-S search log and DOI deduplication](./docs/ss/v2/03-ide-ingestion-dedupe.png) |
+| ![Frozen protocol and dynamic codebook](./docs/ss/v2/02-workbench-protocol-codebook.png) | ![PRISMA-S search log and DOI deduplication](./docs/ss/v2/03-workbench-ingestion-dedupe.png) |
 | *Content-hashed frozen protocol (`v1.0.0`) and typed Stage 4 codebook.* | *PRISMA 2020 identification accounting and DOI duplicate removal.* |
 
-| SLR-IDE: Local-First Model Hub | SLR-IDE: Full-Text Screening & PDF |
+| SLR Workbench: Local-First Model Hub | SLR Workbench: Full-Text Screening & PDF |
 | :---: | :---: |
-| ![Local Ollama model hub](./docs/ss/v2/04-ide-model-hub-local.png) | ![Stage 2 full-text screening with PDF preview](./docs/ss/v2/06-ide-screening-pdf-highlight.png) |
+| ![Local Ollama model hub](./docs/ss/v2/04-workbench-model-hub-local.png) | ![Stage 2 full-text screening with PDF preview](./docs/ss/v2/06-workbench-screening-pdf-highlight.png) |
 | *Local Ollama endpoint (`gemma4:12b`) and direct prompt test.* | *Stage 2 queue with embedded local PDF preview and criteria.* |
 
-| SLR-IDE: Stage 4 Coding Studio | SLR-IDE: PRISMA 2020 Flow Diagram |
+| SLR Workbench: Stage 4 Coding Studio | SLR Workbench: PRISMA 2020 Flow Diagram |
 | :---: | :---: |
-| ![Stage 4 coding studio with page-tagged text](./docs/ss/v2/07-ide-coding-studio.png) | ![Count-conserved PRISMA 2020 flow diagram](./docs/ss/v2/08-ide-prisma-2020.png) |
+| ![Stage 4 coding studio with page-tagged text](./docs/ss/v2/07-workbench-coding-studio.png) | ![Count-conserved PRISMA 2020 flow diagram](./docs/ss/v2/08-workbench-prisma-2020.png) |
 | *Side-by-side `[Page N]` full text and structured extraction fields.* | *Count-conserved PRISMA 2020 SVG/PDF diagram (`diff = 0`).* |
 
-| SLR-IDE: 19-Chart Analytics Studio | SLR-IDE: Three.js 3D Projection |
+| SLR Workbench: 19-Chart Analytics Studio | SLR Workbench: Three.js 3D Projection |
 | :---: | :---: |
-| ![19-Chart ECharts Studio](./docs/ss/v2/09-ide-analytics-studio.png) | ![Three.js 3D scene projection](./docs/ss/v2/10-ide-3d-visualizer.png) |
+| ![19-Chart ECharts Studio](./docs/ss/v2/09-workbench-analytics-studio.png) | ![Three.js 3D scene projection](./docs/ss/v2/10-workbench-3d-visualizer.png) |
 | *Unique Paper Prevalence vs. Hare-Hamilton Tag Share metrics.* | *Interactive Three.js 3D projection with 2D SVG fallback.* |
 
 | SLR-Inter-Rater: Track A Blinded Review | SLR-Viewer: Offline Read-Only Explorer |
 | :---: | :---: |
 | ![Inter-Rater Track A blinded pre-screen](./docs/ss/v2/11-inter-rater-blinded.png) | ![SLR-Viewer read-only coding explorer](./docs/ss/v2/12-slr-viewer-explorer.png) |
-| *SHA-256-verified blinded bundle without AI outputs.* | *Read-only snapshot explorer mirroring SLR-IDE.* |
+| *SHA-256-verified blinded bundle without AI outputs.* | *Read-only snapshot explorer mirroring SLR Workbench.* |
 
-| Dark Theme: SLR-IDE Screening | Dark Theme: SLR-Viewer Analytics |
+| Dark Theme: SLR Workbench Screening | Dark Theme: SLR-Viewer Analytics |
 | :---: | :---: |
-| ![SLR-IDE dark mode screening](./docs/ss/v2/13-ide-dark-screening.png) | ![SLR-Viewer dark mode 19-Chart Studio](./docs/ss/v2/14-viewer-dark-analytics.png) |
+| ![SLR Workbench dark mode screening](./docs/ss/v2/13-workbench-dark-screening.png) | ![SLR-Viewer dark mode 19-Chart Studio](./docs/ss/v2/14-viewer-dark-analytics.png) |
 | *Dark-theme full-text screening with PDF preview.* | *Dark-theme ECharts Studio stacked by HITL provenance.* |
 
 All 14 v2.0 screenshots are stored in [`docs/ss/v2/`](./docs/ss/v2) and showcased in the [landing page gallery](https://iwas108.github.io/SLR-Magic/#gallery).

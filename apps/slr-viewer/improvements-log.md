@@ -6,10 +6,10 @@ All notable changes, refactoring milestones, and feature additions to `slr-viewe
 
 ### Offline PDF Proof Highlighting & Zero-Persistence Local Linking
 - **Legacy Offline PDF.js Worker Runtime (`package.json`, `src/vite-env.d.ts`, `src/index.css`, `src/components/features/pdf-viewer/pdfjs-runtime.ts`)**:
-  - Added `pdfjs-dist` (`^6.5.438`) to `slr-viewer` and copied `.textLayer` CSS from `slr-ide` into `src/index.css`.
+  - Added `pdfjs-dist` (`^6.5.438`) to `slr-viewer` and copied `.textLayer` CSS from `slr-workbench` into `src/index.css`.
   - Implemented `pdfjs-runtime.ts` attaching `globalThis.pdfjsWorker` from `pdfjs-dist/legacy/build/pdf.worker.min.mjs` before importing `pdfjs-dist/legacy/build/pdf.mjs` for full offline and `file:///` single-file compatibility.
 - **Mirrored PDF Engine & Preserved Runtime (`scripts/mirror-to-viewer.mjs`)**:
-  - Extended `copyDir` with exclusion support and mirrored `slr-ide/src/lib/pdf` (excluding `__tests__`), `slr-ide/src/hooks/pdf-viewer`, and `slr-ide/src/components/features/pdf-viewer` (excluding `pdfjs-runtime.ts`).
+  - Extended `copyDir` with exclusion support and mirrored `slr-workbench/src/lib/pdf` (excluding `__tests__`), `slr-workbench/src/hooks/pdf-viewer`, and `slr-workbench/src/components/features/pdf-viewer` (excluding `pdfjs-runtime.ts`).
   - Updated canonical `CohortPaperDetailsModal.tsx` with `hasExternalPdfViewer` so `viewer` mode defaults to Abstract unless a local PDF is loaded and surfaces a `Local PDF` tab and `Load PDF to locate` / `Locate in PDF` buttons.
 - **In-Memory Local PDF Matching & Inspection Wiring (`local-pdf-matcher.ts`, `LocalPdfContext.tsx`, `LocalPdfFolderButton.tsx`, `ViewerLocalPdfPane.tsx`, `FinalCohortPanel.tsx`, `PaperInspectionModal.tsx`)**:
   - Added pure matching utility (`manual` override -> `Local_PDF_Path` basename -> exact/delimited `Paper_ID` without prefix collisions -> normalized `DOI`) plus `%PDF-` magic-byte header validation.
@@ -19,7 +19,7 @@ All notable changes, refactoring milestones, and feature additions to `slr-viewe
   - `npm --prefix slr-viewer run typecheck`: Passed (0 errors).
   - `npx vite build --outDir "<scratch>/viewer-dist" --emptyOutDir` (run from `slr-viewer/`): Passed (2727 modules, emitted JS/CSS + PDF.js chunks in 1.56s; tracked `slr-viewer/dist/` and `version` left untouched).
   - Node 24 assertions on `src/lib/local-pdf-matcher.ts` and `pdfjs-dist/legacy` inline worker smoke test: Both passed.
-  - `npm --prefix slr-ide run typecheck` and `npm --prefix slr-ide run test`: Passed (3 files, 19/19 tests).
+  - `npm --prefix slr-workbench run typecheck` and `npm --prefix slr-workbench run test`: Passed (3 files, 19/19 tests).
 
 ---
 
@@ -64,7 +64,7 @@ All notable changes, refactoring milestones, and feature additions to `slr-viewe
 
 ### Feature Additions & Cross-Module Connectivity
 - **Cross-Module Ecosystem Architecture Modal (`src/components/modals/EcosystemModal.tsx`)**:
-  - Implemented standalone interactive modal displaying the complete SLR Magic architecture across all sub-modules (`slr-ide`, `inter-rater`, `slr-viewer`, `worker-server`).
+  - Implemented standalone interactive modal displaying the complete SLR Magic architecture across all sub-modules (`slr-workbench`, `inter-rater`, `slr-viewer`, `worker-server`).
   - Added 3 interactive tabs: `Sub-Modules & Capabilities` (with active node indicator, capabilities checklist, direct "Open App" links, and clipboard URL copying), `Inter-Module Lifecycle Workflow` (5-step data trajectory with route pills and privacy guarantees), and `Data Exchange File Formats` (.slr, .slr-viewer, .csv, .bib).
 - **Shared Ecosystem Service & Network URL Resolver (`src/lib/services/ecosystem-data.ts`)**:
   - Master domain dictionary defining module specs, roles, tech stacks, and dynamic URL port resolution matching the current hostname.
@@ -345,7 +345,7 @@ All notable changes, refactoring milestones, and feature additions to `slr-viewe
 
 ### Added & Enhanced
 - **Raw Extracted Value Display in Value Popover (`ClickableCell.tsx`)**:
-  - Brought `ClickableCell` in `slr-viewer` into 100% parity with `slr-ide` by rendering the unmapped `originalValue` inside the "Copy Cell Value" popover whenever it is present and differs from `valueToCopy`.
+  - Brought `ClickableCell` in `slr-viewer` into 100% parity with `slr-workbench` by rendering the unmapped `originalValue` inside the "Copy Cell Value" popover whenever it is present and differs from `valueToCopy`.
   - Added dedicated "Original Value" sub-header, pre-wrapped scrollable content box, and 1-click copy button with animated confirmation state (`copiedType === 'original'`).
   - Restored full transparency for researchers to inspect and copy both post-Umbrellanizer canonical terms and original raw LLM extractions directly from final cohort tables.
 - **Verification**:
@@ -395,7 +395,7 @@ All notable changes, refactoring milestones, and feature additions to `slr-viewe
   - Added 1-click "Copy All" button allowing researchers and auditors to copy all documented search strategies with repository headers and filter notes in one click for PRISMA appendices.
   - Provided clean formatted syntax code blocks (`font-mono text-xs max-h-52 select-all`) with filter notes and parameters.
   - Maintained graceful backward compatibility: if only legacy strings (`scopus_search_string`, `manual_search_string`) exist, they automatically normalize into the new query card structure.
-- **Enhanced SLR Viewer Snapshot Export (`slr-ide/src/app/api/export/slr-viewer/route.ts`)**:
+- **Enhanced SLR Viewer Snapshot Export (`slr-workbench/src/app/api/export/slr-viewer/route.ts`)**:
   - Guaranteed `parsedSearchQueries` are exported into `project.search_queries` and embedded `systematic_search_strategies` at the top level and in `scientific_rigor`.
 - **Automated Verification Suite**:
   - Added dedicated test suite `scripts/test-literature-ingestion-hub.mjs` (`npm run test:ingestion`) verifying repository extraction, dynamic rendering, PRISMA Item 7 compliance, and live SQLite `slr.db` data presence for IEEE Xplore.
@@ -430,7 +430,7 @@ All notable changes, refactoring milestones, and feature additions to `slr-viewe
     - Miner extraction view displaying entity keys, rater values, evidence quotes, and adjudicated values.
   - Modal includes keyboard navigation (Left/Right arrows for item cycling, Escape to close) and signed consensus commit footer.
 - **Centralized Service & Calculator Mirroring (`scripts/mirror-to-viewer.mjs`)**:
-  - Registered `adjudication-calculations.ts` and `AdjudicationInspectionModal.tsx` in `scripts/mirror-to-viewer.mjs` ensuring 100% sync between `slr-ide` and `slr-viewer`.
+  - Registered `adjudication-calculations.ts` and `AdjudicationInspectionModal.tsx` in `scripts/mirror-to-viewer.mjs` ensuring 100% sync between `slr-workbench` and `slr-viewer`.
   - Upgraded `renderPoolCReviewerSummary` to accept both serialized JSON strings and parsed object payloads.
 - **Verification**:
   - TypeScript check passed with 0 errors (`npm --prefix slr-viewer run typecheck`).
@@ -573,7 +573,7 @@ All notable changes, refactoring milestones, and feature additions to `slr-viewe
 
 ### Added
 - **Self-Hosted WOFF2 Publication Assets (`public/fonts/`)**:
-  - Mirrored full publication font suite (20 optimized `.woff2` files) from `slr-ide` via `scripts/mirror-to-viewer.mjs`.
+  - Mirrored full publication font suite (20 optimized `.woff2` files) from `slr-workbench` via `scripts/mirror-to-viewer.mjs`.
   - Guarantees 100% offline rendering parity across Windows, macOS, and Linux without depending on local OS font availability or external network CDNs.
   - Bundled families: `Computer Modern`, `STIX Two Text`, `Carlito`, `EB Garamond`, and `Roboto`.
 - **Offline `@font-face` Declarations (`index.css`)**:
@@ -589,7 +589,7 @@ All notable changes, refactoring milestones, and feature additions to `slr-viewe
 
 ### Fixed
 - **Isomorphic Data Resolution Architecture (`taxonomy-resolver.ts`)**:
-  - Implemented multi-type inspector `isNonEmptyPayload` in `taxonomy-resolver.ts` that safely validates both raw SQLite JSON strings (from `slr-ide`) and parsed JavaScript objects (from exported `.slr-viewer` snapshot bundles).
+  - Implemented multi-type inspector `isNonEmptyPayload` in `taxonomy-resolver.ts` that safely validates both raw SQLite JSON strings (from `slr-workbench`) and parsed JavaScript objects (from exported `.slr-viewer` snapshot bundles).
   - Fixed root cause bug where `getStageDominantExtractedDataStr` checked `typeof str === 'string'`, erroneously returning `""` for object payloads and collapsing all Visualizer Studio charts (Sankey, Sunburst, Treemap, Clustered Bar, Radar, Cross-Tab Matrix) into `Unspecified (~100%)`.
   - Added centralized `getStageDominantQualityAssessmentStr` helper to provide symmetrical, stage-dominant QA score resolution for both string and object formats.
 - **Stage Dominance & Centralized Utility Enforcement (`AGENTS.md` §3.6 & §3.10)**:
@@ -603,7 +603,7 @@ All notable changes, refactoring milestones, and feature additions to `slr-viewe
 
 ---
 
-## [#005] [2026-09-08] - Full Feature & Service Parity with SLR IDE (PDF/SVG Vector Engine, Systematic Search Strategy, Scientific Rigor LLM Context Builder, Taxonomy Mappings Export & Study Prevalence Deduplication)
+## [#005] [2026-09-08] - Full Feature & Service Parity with SLR Workbench (PDF/SVG Vector Engine, Systematic Search Strategy, Scientific Rigor LLM Context Builder, Taxonomy Mappings Export & Study Prevalence Deduplication)
 
 ### Added
 - **Client-Side PDF & SVG Vector Export Engine**:
@@ -632,7 +632,7 @@ All notable changes, refactoring milestones, and feature additions to `slr-viewe
 
 ### Added
 - **Blinded Review & Adjudication Results (`BlindedAdjudicationPanel.tsx`)**:
-  - Mirrored `BlindedAdjudicationPanel.tsx` from `slr-ide` into `slr-viewer/src/components/scientific-rigor/`.
+  - Mirrored `BlindedAdjudicationPanel.tsx` from `slr-workbench` into `slr-viewer/src/components/scientific-rigor/`.
   - Integrated into `ScientificRigorPanel.tsx` directly under **Pre-Calibration Filling Status** and above **Gold Standard vs AI Stage Comparisons**.
   - Displays Cohen's Kappa, Observed Agreement, Expected Chance Agreement, Precision, Weighted Kappa, Schema Match %, and Adjudication Resolution progress complete with rich hover tooltips across all 3 pools.
 - **Snapshot Export/Import Parity (`schemaValidator.ts`)**:
@@ -663,7 +663,7 @@ All notable changes, refactoring milestones, and feature additions to `slr-viewe
 
 ### Fixed
 - **Project Selection & Scoping**:
-  - `slr-ide` export endpoint (`/api/export/slr-viewer`) now strictly respects `projectId` and `ACTIVE_PROJECT_ID` configs rather than defaulting to the first alphabetical project.
+  - `slr-workbench` export endpoint (`/api/export/slr-viewer`) now strictly respects `projectId` and `ACTIVE_PROJECT_ID` configs rather than defaulting to the first alphabetical project.
   - SQL queries for cohort papers, calibration papers, and rolling batches now enforce dual string/number matching (`WHERE Project_ID = ? OR CAST(Project_ID AS TEXT) = CAST(? AS TEXT)`).
 - **Viewer Hydration & Session State**:
   - Updated `ViewerContext.tsx` and `ImportWorkflow.tsx` to refresh the session list immediately and switch active workspace seamlessly upon importing `.slr-viewer` snapshot files.
@@ -677,18 +677,18 @@ All notable changes, refactoring milestones, and feature additions to `slr-viewe
 ### Added
 - **TypeScript Infrastructure**:
   - Upgraded the entire `slr-viewer` codebase to React 19 + TypeScript (`tsconfig.json`, `vite-env.d.ts`, `vite.config.ts`).
-  - Added `@/*` path aliasing matching `slr-ide` for 1:1 component import interoperability.
+  - Added `@/*` path aliasing matching `slr-workbench` for 1:1 component import interoperability.
 - **Automated Code Mirroring Pipeline (`scripts/mirror-to-viewer.mjs`)**:
-  - Automatic synchronization of 40+ files from `slr-ide` into `slr-viewer` before every dev and build run (`predev` and `prebuild` hooks).
+  - Automatic synchronization of 40+ files from `slr-workbench` into `slr-viewer` before every dev and build run (`predev` and `prebuild` hooks).
   - Synchronizes pure services (`cohort-metrics.ts`, `taxonomy-resolver.ts`, `trace-normalizer.ts`), data types (`types/index.ts`), complete visualizer module (18 chart generators, hooks, constants, utilities), and feature panels (`PrismaFlowDiagram.tsx`, `AccountingPanel.tsx`, `StageComparisonPanel.tsx`, `PoolMetricsPanel.tsx`).
 - **Dual-Mode Compressed Interchange**:
   - Browser-native transparent compression & decompression (`src/utils/compression.ts`) using `CompressionStream('gzip')` and `DecompressionStream('gzip')`.
   - Achieves ~90% file size reduction for `.slr-viewer` snapshot exchanges with graceful fallback to uncompressed JSON.
-  - Server export route in `slr-ide` (`src/app/api/export/slr-viewer/route.ts`) produces Gzip-compressed binary payloads by default with optional `?compressed=false` flag.
+  - Server export route in `slr-workbench` (`src/app/api/export/slr-viewer/route.ts`) produces Gzip-compressed binary payloads by default with optional `?compressed=false` flag.
 - **Online Presentation & Remote Loading**:
   - Added URL parameter ingestion (`?url=https://.../dataset.slr-viewer`) in `ViewerContext.tsx` to load remote datasets automatically upon landing on the GitHub Pages deployment.
 - **Root Monorepo Automation**:
-  - Added root `package.json` with scripts `npm run mirror:viewer`, `npm run build:viewer`, `npm run build:ide`, `npm run build:all`.
+  - Added root `package.json` with scripts `npm run mirror:viewer`, `npm run build:viewer`, `npm run build:workbench`, `npm run build:all`.
 
 ### Changed / Refactored
 - Converted all 16 UI components in `slr-viewer` from `.jsx`/`.js` to `.tsx`/`.ts`.

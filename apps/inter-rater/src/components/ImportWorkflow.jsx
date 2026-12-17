@@ -69,7 +69,7 @@ const ImportWorkflow = ({ onNavigate }) => {
         <div>
           <h2 className="text-2xl font-extrabold tracking-tight text-foreground">Import Blinded Review Bundle</h2>
           <p className="text-xs text-muted-foreground mt-1">
-            Load a Track A <code className="font-mono">.slr-review</code> v2.0 bundle exported from SLR-IDE.
+            Load a Track A <code className="font-mono">.slr-review</code> v2.0 bundle exported from SLR Workbench.
           </p>
         </div>
         <div className="flex items-center gap-2">

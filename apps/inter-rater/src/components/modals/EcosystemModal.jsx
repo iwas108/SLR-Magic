@@ -23,7 +23,7 @@ import {
 export default function EcosystemModal({
   isOpen,
   onClose,
-  currentModuleId = 'slr-ide',
+  currentModuleId = 'slr-workbench',
 }) {
   const [activeTab, setActiveTab] = useState('modules');
   const [copiedPort, setCopiedPort] = useState(null);

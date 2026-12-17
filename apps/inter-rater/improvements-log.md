@@ -31,7 +31,7 @@ This document tracks all changes, refactors, and feature additions applied to th
 ## [#030] Ecosystem Hub & Architecture Cross-Module Navigation - 2026-09-15
 
 - **Cross-Module Ecosystem Architecture Modal (`src/components/modals/EcosystemModal.jsx`)**:
-  - Implemented standalone interactive modal displaying the full SLR Magic architecture across all sub-modules (`slr-ide`, `inter-rater`, `slr-viewer`, `worker-server`).
+  - Implemented standalone interactive modal displaying the full SLR Magic architecture across all sub-modules (`slr-workbench`, `inter-rater`, `slr-viewer`, `worker-server`).
   - Added 3 interactive tabs: `Sub-Modules & Capabilities`, `Inter-Module Lifecycle Workflow` (5-step data trajectory), and `Data Exchange File Formats` (.slr, .slr-viewer, .csv, .bib).
   - Features active node badge (`YOU ARE HERE`), port display, URL copy buttons, and direct external launch links.
 - **Ecosystem Data Dictionary & Network Resolver (`src/lib/services/ecosystem-data.js`)**:
@@ -51,7 +51,7 @@ This document tracks all changes, refactors, and feature additions applied to th
   - Updated `handleConfirmExport` to compress completed review sessions into GZIP-compressed binary Blobs prior to triggering the `.slr` file download.
 - **Dual-Mode Import & Session Update (`ImportWorkflow.jsx` & `Dashboard.jsx`)**:
   - Updated `ImportWorkflow.jsx`, `Dashboard.jsx` (hero dropzone, quick dropzone, and Update SLR modal) to parse both compressed GZIP `.slr` packages and legacy plain JSON `.slr` files transparently.
-- **Verification**: Verified `npm run build` completed cleanly; verified cross-compatibility tests with `slr-ide`.
+- **Verification**: Verified `npm run build` completed cleanly; verified cross-compatibility tests with `slr-workbench`.
 
 ## [#028] Auto Incremental Versioning & Compilation Date-Time Injection - 2026-08-08
 
@@ -119,7 +119,7 @@ This document tracks all changes, refactors, and feature additions applied to th
 - **Goal**: Preserve `project_id` in Dexie session storage and include it in outgoing `.slr` export payloads so project ID scoping is not lost when independent raters perform offline reviews.
 - **Changes**:
   - Modified [StorageService.js](file:///c:/Users/Aditya%20Suranata/Downloads/github/SLR-Magic/inter-rater/src/StorageService.js): Updated `createSession` to save `project_id` from incoming `.slr` metadata into session metadata, preserved `project_id` during `updateSessionData`, and injected `project_id` into the metadata block of `exportSession` payloads for both `CAL_Pool_A` and legacy camelCase exports.
-- **Verification**: Verified cross-compatibility with `slr-ide` import validation.
+- **Verification**: Verified cross-compatibility with `slr-workbench` import validation.
 
 ## [#020] Class-Based Dark Mode Enforcer (@variant dark) - 2026-07-22
 
@@ -134,7 +134,7 @@ This document tracks all changes, refactors, and feature additions applied to th
   - Upgraded Tailwind CSS from v3 (`^3.4.19`) to v4 (`^4.0.0`) using the official `@tailwindcss/vite` plugin in `vite.config.js`.
   - Removed deprecated `tailwind.config.js`, `postcss.config.js`, `autoprefixer`, and `postcss` dependencies.
 - **Platform Design System & Token Synchronization**:
-  - Updated `src/index.css` to use `@import "tailwindcss";` and synchronized platform HSL theme variables (`:root`, `.light`) and `@theme` definitions 1:1 with `slr-ide/src/app/globals.css`.
+  - Updated `src/index.css` to use `@import "tailwindcss";` and synchronized platform HSL theme variables (`:root`, `.light`) and `@theme` definitions 1:1 with `slr-workbench/src/app/globals.css`.
   - Applied customized dark theme scrollbars and smooth body theme transitions.
 - **Verification**: Verified Vite build `npm run build` completed cleanly with zero warnings or errors.
 
@@ -148,9 +148,9 @@ This document tracks all changes, refactors, and feature additions applied to th
   - Fixed `isPaperValid` evaluation validator in `ReviewScreen.jsx` to correctly trigger for `pool_c` and `QC_Batch`, disabling the "Next Paper" and "Complete Review" buttons when form inputs are empty or invalid.
 - **Verification**: Verified Vite build `npm run build` completed successfully.
 
-## [#001] Giga-Refactor & SLR-IDE Integration - 2026-06-11
+## [#001] Giga-Refactor & SLR Workbench Integration - 2026-06-11
 
-- **Vite SPA Re-Route**: Migrated systematic review workflow connection from Google Apps Script (GAS) to local `slr-ide` Next.js desktop workspace.
+- **Vite SPA Re-Route**: Migrated systematic review workflow connection from Google Apps Script (GAS) to local `slr-workbench` Next.js desktop workspace.
 - **Project Name Schema Fix**: Added robust fallback checks inside the database layer to resolve and persist the project name regardless of formatting variables (`projectName`, `Project_Name`, `project_name`, `name`).
 - **Strict Blinded Review Blinding**:
   - Removed "Reviewer Name" input variables from the import wizard and the pre-screening page.
@@ -193,7 +193,7 @@ This document tracks all changes, refactors, and feature additions applied to th
 
 - **Module Redefinition**:
   - Formally integrated `inter-rater` as one of the three active modules of SLR Magic in `agents.md`.
-  - Documented the role of `slr-ide` as the comprehensive workflow hub and `app-script` strictly as a FAIR-compliant database storage sink.
+  - Documented the role of `slr-workbench` as the comprehensive workflow hub and `app-script` strictly as a FAIR-compliant database storage sink.
   - Specified deprecated legacy folders (`llm-proxy` and `pdfhelper`) for future removal.
 - **Architectural Update**:
   - Refactored architecture blueprints (`architecture.md`) to represent the new local-first, laptop-focused architecture using file-based synchronization (`.slr` and `.csv`) and dropping complex network infrastructures (VPN, HAProxy).
@@ -224,12 +224,12 @@ This document tracks all changes, refactors, and feature additions applied to th
   - Added new quick action shortcuts: `R` to toggle the Research Cookbook reference modal, `P` to focus the PDF viewer tab (Pool B/C), `A` to switch back to the Abstract tab, `Escape` to close active overlays, and `Ctrl+S` to simulate manual save comfort feedback.
   - Refactored shortcuts legend in the bottom action bar.
 - **Documentation**:
-  - Logged file index modifications in `slr-ide/files.md` and updated component list details in `architecture.md`.
+  - Logged file index modifications in `slr-workbench/files.md` and updated component list details in `architecture.md`.
 
 ## [#007] Embedded Offline PDF Integration & Blob URL Renderer - 2026-07-07
 
-- **Base64 PDF Export (`slr-ide`)**:
-  - Refactored Next.js inter-rater export API route in `slr-ide` to dynamically read local downloaded PDFs from disk and append their raw data encoded in Base64 under the `PDF_Base64` field.
+- **Base64 PDF Export (`slr-workbench`)**:
+  - Refactored Next.js inter-rater export API route in `slr-workbench` to dynamically read local downloaded PDFs from disk and append their raw data encoded in Base64 under the `PDF_Base64` field.
 - **IndexedDB Ingestion (`inter-rater`)**:
   - Added `PDF_Base64` to `STANDARD_METADATA_KEYS` in `StorageService.js` to ensure the Base64 field is safely stored in IndexedDB on SLR session imports.
 - **Offline Blob URL Rendering (`inter-rater`)**:

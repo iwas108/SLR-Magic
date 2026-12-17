@@ -14,7 +14,7 @@ SLR-Magic v2.0 is structured as an npm-workspaces monorepo (`packages/*`, `apps/
 
 1. **`packages/slr-contracts` (`@slr-magic/contracts`)**: Zero-framework Zod schemas for `.slr-archive` v2.0, `.slr-review` v2.0, `.slr-viewer` v2.0, dynamic `CodebookDefinition` / `ProtocolDefinition`, HITL `PROPOSAL` / `HumanDecision` contracts, and opt-in external `PDFish` HTTP DTOs.
 2. **`packages/slr-visual` (`@slr-magic/visual`)**: Shared dynamic-codebook 19-chart ECharts Studio, 13-invariant PRISMA 2020 SVG-to-PDF renderer, and template-driven Three.js 3D visualizer.
-3. **`apps/slr-ide` (`@slr-magic/ide`)**: Local-first Next.js 16 + Drizzle ORM + SQLite (`slr.db` + `slr_texts.db`) + TypeScript worker core with DDD layering (`domain/`, `application/`, `infra/`, `api/`, `ui/`, `worker/`).
+3. **`apps/slr-workbench` (`@slr-magic/workbench`)**: Local-first Next.js 16 + Drizzle ORM + SQLite (`slr.db` + `slr_texts.db`) + TypeScript worker core with DDD layering (`domain/`, `application/`, `infra/`, `api/`, `ui/`, `worker/`).
 4. **`apps/slr-viewer` (`@slr-magic/viewer`)** + **`launcher/`**: The sole read-only offline snapshot visualizer (multi-chunk Vite embedded in Go `launcher/` + lean `file:///` single-HTML fallback) with local PDF quote highlighting and interactive Three.js 3D canvas.
 5. **`apps/inter-rater` (`@slr-magic/inter-rater`)**: Offline React SPA for Track A blinded 4-stage multi-human review (`.slr-review` v2.0) and Consensus/IRR signing.
 
@@ -30,7 +30,7 @@ SLR-Magic v2.0 is structured as an npm-workspaces monorepo (`packages/*`, `apps/
 - **Local-First LLM Priority**: Top priority for local models via 2 pure-`fetch` adapters (`OllamaAdapter` `/api/chat` and `LocalOpenAiAdapter` for `llama-server`, LM Studio, vLLM) using `[Page N]` v3 text default and Phase 3B selective opt-in vision.
 - **Strict Multi-Project Isolation**: Every project-tied query and worker operation enforces strict foreign-key / `project_id` scoping.
 - **DDD & File Discipline**:
-  - `apps/slr-ide/src/domain/` must remain pure TypeScript with 100% unit test coverage.
+  - `apps/slr-workbench/src/domain/` must remain pure TypeScript with 100% unit test coverage.
   - Non-test files across all 5 workspaces (`apps/*/src/`, `packages/*/src/`, and `scripts/`) must stay `<= 300` lines.
   - Zero leaked databases (`*.db*`), PDFs (`pdfs/`, `pdf_library/`), backups (`backups/`), secrets (`.env*`), or archives (`*.slr*`).
 

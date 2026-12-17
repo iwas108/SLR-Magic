@@ -8,7 +8,7 @@ export const V2ProtocolDetails = ({ protocol, stage, qaRules }) => (
       </h3>
       <div className="space-y-1.5">
         {(protocol.researchQuestions || []).map((rq) => (
-          <div key={rq.id} className="p-2.5 bg-muted/40 rounded-lg border border-border flex gap-2 text-xs">
+          <div key={rq.id} className="p-3.5 bg-muted/40 rounded-lg border border-border flex gap-2 text-xs">
             <span className="font-mono font-bold text-primary shrink-0">{rq.id}</span>
             <span className="text-foreground">{rq.question}</span>
           </div>
@@ -23,7 +23,7 @@ export const V2ProtocolDetails = ({ protocol, stage, qaRules }) => (
         </h3>
         <div className="space-y-1.5">
           {(protocol.inclusionCriteria || []).map((ic) => (
-            <div key={ic.id} className="p-2.5 bg-emerald-50/40 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-900/40 rounded-lg text-xs">
+            <div key={ic.id} className="p-3.5 bg-emerald-50/40 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-900/40 rounded-lg text-xs">
               <span className="font-mono font-bold text-emerald-700 dark:text-emerald-300 mr-2">{ic.id}</span>
               <span className="text-foreground">{ic.text}</span>
             </div>
@@ -37,7 +37,7 @@ export const V2ProtocolDetails = ({ protocol, stage, qaRules }) => (
         </h3>
         <div className="space-y-1.5">
           {(protocol.exclusionCriteria || []).map((ec) => (
-            <div key={ec.id} className="p-2.5 bg-rose-50/40 dark:bg-rose-950/20 border border-rose-200/70 dark:border-rose-900/40 rounded-lg text-xs">
+            <div key={ec.id} className="p-3.5 bg-rose-50/40 dark:bg-rose-950/20 border border-rose-200/70 dark:border-rose-900/40 rounded-lg text-xs">
               <span className="font-mono font-bold text-rose-700 dark:text-rose-300 mr-2">{ec.id}</span>
               <span className="text-foreground">{ec.text}</span>
             </div>
@@ -131,7 +131,7 @@ export const V2ProtocolDetails = ({ protocol, stage, qaRules }) => (
         </h3>
         <div className="space-y-1.5">
           {protocol.consistencyRules.map((rule) => (
-            <div key={rule.id} className="p-2.5 bg-muted/40 border border-border rounded-lg text-xs flex flex-wrap items-center justify-between gap-2">
+            <div key={rule.id} className="p-3.5 bg-muted/40 border border-border rounded-lg text-xs flex flex-wrap items-center justify-between gap-2">
               <span>
                 <span className="font-mono font-semibold mr-2">{rule.id}</span>
                 {rule.description}

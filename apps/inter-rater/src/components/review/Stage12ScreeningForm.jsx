@@ -88,7 +88,7 @@ export function DecisionAndExclusionControls({
                   key={rule.code || idx}
                   type="button"
                   onClick={() => handleInputChange('Human_EC_Trigger', rule.code)}
-                  className={`w-full text-left p-2.5 rounded-lg border transition-all cursor-pointer ${
+                  className={`w-full text-left p-3.5 rounded-lg border transition-all cursor-pointer ${
                     isSelected
                       ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-500'
                       : 'bg-background border-border hover:border-rose-300'

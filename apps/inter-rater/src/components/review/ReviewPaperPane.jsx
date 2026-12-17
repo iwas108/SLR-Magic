@@ -111,7 +111,7 @@ export function ReviewPaperPane({
                     Inclusion Criteria
                   </h3>
                   {protocol.inclusionCriteria.map((ic) => (
-                    <div key={ic.id} className="p-2.5 bg-muted/30 border border-border rounded-lg text-xs">
+                    <div key={ic.id} className="p-3.5 bg-muted/30 border border-border rounded-lg text-xs">
                       <span className="font-mono font-bold mr-2">{ic.id}</span>
                       {ic.text}
                     </div>
@@ -126,7 +126,7 @@ export function ReviewPaperPane({
                   ? (protocol?.exclusionCriteria || []).map((c) => ({ code: c.id, description: c.text }))
                   : ecRules
                 ).map((rule, idx) => (
-                  <div key={idx} className="p-2.5 bg-muted/30 border border-border rounded-lg text-xs">
+                  <div key={idx} className="p-3.5 bg-muted/30 border border-border rounded-lg text-xs">
                     <span className="inline-block px-2 py-0.5 bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 font-mono font-bold rounded mr-2">
                       {rule.code}
                     </span>

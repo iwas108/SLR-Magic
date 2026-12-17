@@ -3,7 +3,7 @@ import { computeReviewBundleSha256 } from '../sha256.js';
 import { normalizeDecisionValue } from '../slrReviewV2.js';
 
 /**
- * Signs and exports a `SignedConsensusBundleV2` compatible with @slr-magic/ide `importSignedTrackAConsensus`.
+ * Signs and exports a `SignedConsensusBundleV2` compatible with @slr-magic/workbench `importSignedTrackAConsensus`.
  */
 export function buildSignedConsensusBundleV2({
   workspace,

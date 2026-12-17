@@ -18,7 +18,7 @@ export function runArchitectureGuards(rootDir, ideDir, errors) {
     });
   }
 
-  // 2. Check gemini-[0-9] in apps/slr-ide/src outside tests
+  // 2. Check gemini-[0-9] in apps/slr-workbench/src outside tests
   const codeFilesSrc = getFilesRecursively(path.join(ideDir, 'src'), isCodeFile);
 
   for (const file of codeFilesSrc) {
@@ -34,9 +34,9 @@ export function runArchitectureGuards(rootDir, ideDir, errors) {
   for (const file of codeFilesSrc) {
     const relPath = path.relative(rootDir, file).replace(/\\/g, '/');
     if (
-      relPath.startsWith('apps/slr-ide/src/worker/') ||
-      relPath.startsWith('apps/slr-ide/src/infra/llm/') ||
-      relPath === 'apps/slr-ide/src/infra/container.ts'
+      relPath.startsWith('apps/slr-workbench/src/worker/') ||
+      relPath.startsWith('apps/slr-workbench/src/infra/llm/') ||
+      relPath === 'apps/slr-workbench/src/infra/container.ts'
     ) {
       continue;
     }
@@ -74,10 +74,10 @@ export function runArchitectureGuards(rootDir, ideDir, errors) {
   for (const file of codeFilesSrc) {
     const relPath = path.relative(rootDir, file).replace(/\\/g, '/');
     if (
-      relPath === 'apps/slr-ide/src/infra/repositories/fulltext-repository.ts' ||
-      relPath === 'apps/slr-ide/src/infra/repositories/fulltext-mappers.ts' ||
-      relPath === 'apps/slr-ide/src/infra/db/schema-fulltext.ts' ||
-      relPath === 'apps/slr-ide/src/infra/db/schema.ts'
+      relPath === 'apps/slr-workbench/src/infra/repositories/fulltext-repository.ts' ||
+      relPath === 'apps/slr-workbench/src/infra/repositories/fulltext-mappers.ts' ||
+      relPath === 'apps/slr-workbench/src/infra/db/schema-fulltext.ts' ||
+      relPath === 'apps/slr-workbench/src/infra/db/schema.ts'
     ) {
       continue;
     }

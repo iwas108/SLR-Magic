@@ -1,8 +1,8 @@
 export const ECOSYSTEM_MODULES = [
   {
-    id: 'slr-ide',
-    name: 'SLR-IDE Desktop Hub',
-    shortName: 'SLR-IDE',
+    id: 'slr-workbench',
+    name: 'SLR Workbench',
+    shortName: 'SLR Workbench',
     role: 'Central Local-First Control Hub & AI Proposal Workbench',
     tagline: 'Coordinates SQLite storage, dynamic protocols, local-first LLMs, and HITL Track A/B workflows.',
     description:
@@ -108,7 +108,7 @@ export const ECOSYSTEM_MODULES = [
     role: 'External Opt-In Full-Text Retrieval Connector',
     tagline: 'Disabled-by-default HTTP connector for authorized full-text PDF retrieval outside SLR-Magic.',
     description:
-      'Runs completely outside the SLR-Magic repository. When explicitly enabled by the user, SLR-IDE verifies %PDF- magic headers, size limits, and SHA-256 checksums.',
+      'Runs completely outside the SLR-Magic repository. When explicitly enabled by the user, SLR Workbench verifies %PDF- magic headers, size limits, and SHA-256 checksums.',
     techStack: ['Opt-In HTTP DTOs', '%PDF- Header Guard', 'SHA-256 Verification'],
     defaultPort: 5000,
     badgeText: 'External Opt-In',
@@ -137,29 +137,29 @@ export const ECOSYSTEM_WORKFLOW_STEPS = [
     step: 1,
     name: 'Protocol & Literature Ingestion',
     fromModuleId: 'external',
-    toModuleId: 'slr-ide',
+    toModuleId: 'slr-workbench',
     exchangeType: 'Import',
     fileFormat: 'CSV / RIS / BibTeX',
     description:
-      'Configure dynamic research protocol and codebook in SLR-IDE, then ingest and deduplicate bibliographic records.',
+      'Configure dynamic research protocol and codebook in SLR Workbench, then ingest and deduplicate bibliographic records.',
     privacyGuarantee: 'Stored locally in project-isolated SQLite databases.',
   },
   {
     step: 2,
     name: 'Blinded Track A Bundle Export',
-    fromModuleId: 'slr-ide',
+    fromModuleId: 'slr-workbench',
     toModuleId: 'inter-rater',
     exchangeType: 'File Handoff',
     fileFormat: '.slr-review (v2.0)',
     description:
-      'SLR-IDE exports stage-specific blinded .slr-review v2.0 bundles with SHA-256 checksums and zero AI proposals.',
+      'SLR Workbench exports stage-specific blinded .slr-review v2.0 bundles with SHA-256 checksums and zero AI proposals.',
     privacyGuarantee: 'AI outputs and co-reviewer ratings are completely excluded.',
   },
   {
     step: 3,
     name: 'Blinded Review & Signed Consensus',
     fromModuleId: 'inter-rater',
-    toModuleId: 'slr-ide',
+    toModuleId: 'slr-workbench',
     exchangeType: 'Consensus Import',
     fileFormat: '.slr-review-consensus (v2.0)',
     description:
@@ -169,12 +169,12 @@ export const ECOSYSTEM_WORKFLOW_STEPS = [
   {
     step: 4,
     name: 'Offline Snapshot Visualization',
-    fromModuleId: 'slr-ide',
+    fromModuleId: 'slr-workbench',
     toModuleId: 'slr-viewer',
     exchangeType: 'Offline Snapshot',
     fileFormat: '.slr-viewer (v2.0)',
     description:
-      'SLR-IDE exports a self-contained v2.0 snapshot bundle for 19-chart ECharts Studio, PRISMA 2020, and 3D template scenes.',
+      'SLR Workbench exports a self-contained v2.0 snapshot bundle for 19-chart ECharts Studio, PRISMA 2020, and 3D template scenes.',
     privacyGuarantee: '100% offline read-only snapshot with zero API keys or local paths.',
   },
 ];
@@ -183,7 +183,7 @@ export const ECOSYSTEM_FILE_SPECS = [
   {
     extension: '.slr-review',
     fullName: 'SLR-Magic v2.0 Blinded Review Bundle',
-    primaryProducer: 'SLR-IDE (Track A Export) / Inter-Rater (Completed Export)',
+    primaryProducer: 'SLR Workbench (Track A Export) / Inter-Rater (Completed Export)',
     primaryConsumer: 'Inter-Rater (Import & Consensus Merge)',
     purpose: 'Facilitates double-blind multi-human review across Stages 1–4.',
     formatDescription: 'Zod-validated SlrReviewBundleV2 JSON with optional SHA-256 digest.',
@@ -193,15 +193,15 @@ export const ECOSYSTEM_FILE_SPECS = [
     extension: '.slr-review-consensus',
     fullName: 'SLR-Magic v2.0 Signed Track A Consensus Bundle',
     primaryProducer: 'Inter-Rater Consensus & IRR Workbench',
-    primaryConsumer: 'SLR-IDE (Track A Consensus Import)',
-    purpose: 'Delivers adjudicated HUMAN_VERIFIED decisions and quotes back into SLR-IDE.',
+    primaryConsumer: 'SLR Workbench (Track A Consensus Import)',
+    purpose: 'Delivers adjudicated HUMAN_VERIFIED decisions and quotes back into SLR Workbench.',
     formatDescription: 'Zod-validated SignedConsensusBundleV2 JSON with mandatory SHA-256 verification.',
     privacyNote: 'Verified by SHA-256 before authoritative persistence.',
   },
   {
     extension: '.slr-viewer',
     fullName: 'SLR-Magic v2.0 Snapshot Bundle',
-    primaryProducer: 'SLR-IDE (Export)',
+    primaryProducer: 'SLR Workbench (Export)',
     primaryConsumer: 'SLR-Viewer SPA & Go Launcher',
     purpose: 'Self-contained offline bundle for PRISMA 2020, ECharts Studio, and 3D scenes.',
     formatDescription: 'Zod-validated SlrViewerSnapshotV2 JSON (Schema v2.0.0).',
@@ -210,8 +210,8 @@ export const ECOSYSTEM_FILE_SPECS = [
   {
     extension: '.slr-archive',
     fullName: 'SLR-Magic v2.0 Portable Project Archive',
-    primaryProducer: 'SLR-IDE (Export)',
-    primaryConsumer: 'SLR-IDE (Import)',
+    primaryProducer: 'SLR Workbench (Export)',
+    primaryConsumer: 'SLR Workbench (Import)',
     purpose: 'Full portable backup of project protocols, records, decisions, and consistency runs.',
     formatDescription: 'Zod-validated SlrArchiveV2 JSON (Schema v2.0.0).',
     privacyNote: 'Project-isolated and free of vault secrets.',

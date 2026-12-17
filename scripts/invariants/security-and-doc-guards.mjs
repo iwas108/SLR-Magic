@@ -96,17 +96,17 @@ export function runSecurityAndDocGuards(rootDir, ideDir, errors) {
     const relPath = path.relative(rootDir, file).replace(/\\/g, '/');
     const content = fs.readFileSync(file, 'utf8');
     if (
-      relPath !== 'apps/slr-ide/src/infra/repositories/hitl-decision-repository.ts' &&
-      relPath !== 'apps/slr-ide/src/infra/db/schema-hitl.ts' &&
-      relPath !== 'apps/slr-ide/src/infra/db/schema.ts'
+      relPath !== 'apps/slr-workbench/src/infra/repositories/hitl-decision-repository.ts' &&
+      relPath !== 'apps/slr-workbench/src/infra/db/schema-hitl.ts' &&
+      relPath !== 'apps/slr-workbench/src/infra/db/schema.ts'
     ) {
       if (content.includes('hitlDecisionsTable') || /insert\s+into\s+hitl_decisions\b/i.test(content)) {
         errors.push(`[FORBIDDEN-AI-DECISION-BYPASS] ${relPath}: direct write/reference to hitlDecisionsTable or hitl_decisions is prohibited outside HitlDecisionRepository.`);
       }
     }
     if (
-      relPath.startsWith('apps/slr-ide/src/infra/llm/') ||
-      relPath.startsWith('apps/slr-ide/src/application/use-cases/model-consistency-')
+      relPath.startsWith('apps/slr-workbench/src/infra/llm/') ||
+      relPath.startsWith('apps/slr-workbench/src/application/use-cases/model-consistency-')
     ) {
       if (/hitl-decision-repository|hitl-track-/.test(content)) {
         errors.push(`[FORBIDDEN-AI-DECISION-BYPASS] ${relPath}: AI runner/consistency modules cannot import HITL decision writers.`);

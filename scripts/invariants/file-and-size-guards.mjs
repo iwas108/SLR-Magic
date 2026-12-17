@@ -21,7 +21,7 @@ export function runFileAndSizeGuards(rootDir, ideDir, errors, warnings) {
     }
   }
 
-  // 6. Check docs/INVARIANTS.md test references (only when apps/slr-ide exists)
+  // 6. Check docs/INVARIANTS.md test references (only when apps/slr-workbench exists)
   const invariantsDocPath = path.join(rootDir, 'docs', 'INVARIANTS.md');
   if (fs.existsSync(ideDir)) {
     if (!fs.existsSync(invariantsDocPath)) {

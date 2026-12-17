@@ -1,7 +1,7 @@
 {
   "name": "@slr-magic/viewer",
   "private": true,
-  "version": "1.1.60",
+  "version": "1.1.61",
   "type": "module",
   "scripts": {
     "dev": "vite",

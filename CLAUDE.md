@@ -10,7 +10,7 @@ This repository uses a synchronized dual-agent workflow (**Antigravity** via `ag
 ## Monorepo Layout (`v2-dev`)
 - `packages/slr-contracts` (`@slr-magic/contracts`) — Zod schemas for v2.0 portable formats, protocols/codebooks, HITL proposals/decisions, and opt-in external `PDFish` HTTP API.
 - `packages/slr-visual` (`@slr-magic/visual`) — Shared 19-chart dynamic-codebook ECharts Studio, 13-invariant PRISMA 2020 SVG engine, and template-driven Three.js visualizer.
-- `apps/slr-ide` (`@slr-magic/ide`) — Local-first Next.js 16 + Drizzle ORM + SQLite (`slr.db` + `slr_texts.db`) + TypeScript worker core.
+- `apps/slr-workbench` (`@slr-magic/workbench`) — Local-first Next.js 16 + Drizzle ORM + SQLite (`slr.db` + `slr_texts.db`) + TypeScript worker core.
 - `apps/slr-viewer` (`@slr-magic/viewer`) — Offline React + Dexie/IndexedDB snapshot visualizer with local PDF proof highlighting and interactive Three.js 3D canvas.
 - `apps/inter-rater` (`@slr-magic/inter-rater`) — Offline React SPA for Track A blinded 4-stage human review (`.slr-review` v2.0) and Consensus/IRR signing (`.slr-review-consensus`).
 - `launcher/` — Go binary embedding `apps/slr-viewer` assets.

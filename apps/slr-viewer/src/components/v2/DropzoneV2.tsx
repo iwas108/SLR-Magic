@@ -34,7 +34,7 @@ export function DropzoneV2({
     if (!SNAPSHOT_FILE_PATTERN.test(file.name)) {
       setRejection({
         title: 'Unsupported file extension',
-        message: 'Select a .slr-viewer, .slr-viewer.json, or .json snapshot exported from SLR-Magic IDE v2.0.',
+        message: 'Select a .slr-viewer, .slr-viewer.json, or .json snapshot exported from SLR Workbench v2.0.',
         details: [`Selected file: ${file.name}`],
       });
       return;
@@ -59,7 +59,7 @@ export function DropzoneV2({
           </h1>
           <p className="text-sm text-secondary max-w-2xl mx-auto">
             Open a <code className="font-mono">.slr-viewer</code> (gzip) or{' '}
-            <code className="font-mono">.slr-viewer.json</code> snapshot exported from SLR-Magic IDE
+            <code className="font-mono">.slr-viewer.json</code> snapshot exported from SLR Workbench
             to inspect the exact read-only PRISMA 2020 Flow Diagram, Record Journey, 19-Chart ECharts Studio, 3D Visual Studio, and Local PDF quote proofs.
           </p>
         </div>

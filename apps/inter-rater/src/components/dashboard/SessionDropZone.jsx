@@ -30,7 +30,7 @@ export function SessionDropZone({
             {isDragging ? 'Drop your .slr-review file here' : 'Import Blinded .slr-review v2.0 Bundle'}
           </h3>
           <p className="text-xs text-muted-foreground mb-5 max-w-md leading-relaxed">
-            Drag &amp; drop a <code className="bg-muted px-1.5 py-0.5 rounded font-mono text-xs">.slr-review</code> bundle exported from SLR-IDE, or browse from your computer.
+            Drag &amp; drop a <code className="bg-muted px-1.5 py-0.5 rounded font-mono text-xs">.slr-review</code> bundle exported from SLR Workbench, or browse from your computer.
           </p>
 
           {uploadError && (

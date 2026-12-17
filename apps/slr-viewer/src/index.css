@@ -1,6 +1,6 @@
-@import "../../../apps/slr-ide/src/app/globals.css";
-@source "../../../apps/slr-ide/src/ui";
-@source "../../../apps/slr-ide/src/explorer";
+@import "../../../apps/slr-workbench/src/app/globals.css";
+@source "../../../apps/slr-workbench/src/ui";
+@source "../../../apps/slr-workbench/src/explorer";
 
 /* Local Offline Computer Modern / Latin Modern Roman Typefaces */
 @font-face {
