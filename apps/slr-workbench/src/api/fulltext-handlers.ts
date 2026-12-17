@@ -204,6 +204,19 @@ export async function handlePostFullTextsAction(
       return handlePdfishAction(container, projectId, data);
     }
 
+    if (data.action === 'reextract_v3') {
+      return enqueueOrRunViaWorker(container, {
+        projectId, kind: 'RETRIEVAL_REEXTRACT_V3', payload: { limit: data.limit }, isAsync: data.async,
+      });
+    }
+
+    if (data.action === 'bulk_confirm_ok') {
+      const { bulkConfirmOkFiles } = await import('@/application/use-cases/fulltext-v3-and-bulk-use-cases');
+      const res = bulkConfirmOkFiles(container, projectId);
+      if (!res.ok) return Response.json({ error: res.error }, { status: mapStatusCode(res.code) });
+      return Response.json(res.value);
+    }
+
     if (data.action === 'update_record_doi') {
       const { updateRecordDoi } = await import('@/application/use-cases/record-doi-use-cases');
       const res = updateRecordDoi(container, projectId, data);

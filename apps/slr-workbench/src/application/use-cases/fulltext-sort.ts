@@ -84,6 +84,7 @@ export const ALL_FULLTEXT_QUEUE_FILTERS: readonly FullTextQueueFilter[] = [
   'NOT_RETRIEVED',
   'EMPTY_DOI',
   'NEEDS_V2',
+  'NEEDS_V3',
   'NO_TEXT',
   'NEEDS_CHECK',
   'HYGIENE_FLAGGED',
@@ -157,6 +158,8 @@ export function matchesFullTextQueueFilter(
       return isSought && (!item.record.doiNorm || item.record.doiNorm.trim().length === 0);
     case 'NEEDS_V2':
       return Boolean(item.needsV2);
+    case 'NEEDS_V3':
+      return Boolean(item.retrieval.activeFile && (item.extractorVersion === null || item.extractorVersion === undefined || item.extractorVersion < 3));
     case 'NO_TEXT':
       return item.retrieval.status === 'RETRIEVED' && (!item.extractorVersion || item.extractedPageCount === 0);
     case 'NEEDS_CHECK':
@@ -186,6 +189,7 @@ export function getFullTextFilterCount(
     case 'NOT_RETRIEVED': return counts.notRetrieved;
     case 'EMPTY_DOI': return counts.emptyDoi;
     case 'NEEDS_V2': return counts.needsV2;
+    case 'NEEDS_V3': return typeof counts.needsV3 === 'number' ? counts.needsV3 : 0;
     case 'NO_TEXT': return counts.noText;
     case 'NEEDS_CHECK': return counts.needsCheck;
     case 'HYGIENE_FLAGGED': return counts.hygieneFlagged;
@@ -214,6 +218,7 @@ export function computeFullTextFilterCounts(params: {
     NOT_RETRIEVED: 0,
     EMPTY_DOI: 0,
     NEEDS_V2: 0,
+    NEEDS_V3: 0,
     NO_TEXT: 0,
     NEEDS_CHECK: 0,
     HYGIENE_FLAGGED: 0,
@@ -239,6 +244,7 @@ export function computeFullTextFilterCounts(params: {
     notRetrieved: counts.NOT_RETRIEVED,
     emptyDoi: counts.EMPTY_DOI,
     needsV2: counts.NEEDS_V2,
+    needsV3: counts.NEEDS_V3,
     noText: counts.NO_TEXT,
     needsCheck: counts.NEEDS_CHECK,
     hygieneFlagged: counts.HYGIENE_FLAGGED,

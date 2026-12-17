@@ -68,7 +68,9 @@ export class CachingUnpaywallClient implements UnpaywallClientPort {
     const outcome = await this.fetchUnpaywallOutcome(doiNorm, email);
     if (outcome.status !== 'ERROR') {
       this.memoryCache.set(cacheKey, outcome);
-      this.writeSqliteCache(doiNorm, outcome);
+      if (outcome.status === 'NOT_FOUND') {
+        this.writeSqliteCache(doiNorm, outcome);
+      }
     }
     return outcome;
   }
@@ -160,8 +162,10 @@ export class CachingUnpaywallClient implements UnpaywallClientPort {
   private async fetchUnpaywallOutcome(doiNorm: string, email: string): Promise<UnpaywallLookupOutcome> {
     const base = this.baseUrl || process.env.UNPAYWALL_BASE_URL || 'https://api.unpaywall.org';
     const url = `${base}/v2/${encodeURIComponent(doiNorm)}?email=${encodeURIComponent(email)}`;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15_000);
     try {
-      const res = await fetch(url, { method: 'GET', headers: { Accept: 'application/json' } });
+      const res = await fetch(url, { method: 'GET', headers: { Accept: 'application/json' }, signal: controller.signal });
       if (res.status === 404) {
         return {
           isOpenAccess: false,
@@ -213,6 +217,8 @@ export class CachingUnpaywallClient implements UnpaywallClientPort {
         status: 'ERROR',
         reason: e instanceof Error ? e.message : 'Network error during Unpaywall lookup.',
       };
+    } finally {
+      clearTimeout(timer);
     }
   }
 

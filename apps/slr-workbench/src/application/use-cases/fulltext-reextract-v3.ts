@@ -110,6 +110,9 @@ export async function reextractFileToV3(
     V3_EXTRACTOR_VERSION
   );
   deps.fulltexts.insertFileTexts(input.projectId, rows);
+  if (extractedPages.length > 0 && extractedPages.length !== file.pageCount) {
+    deps.fulltexts.updateFilePageCount?.(input.projectId, input.fileId, extractedPages.length);
+  }
 
   const twoColumnPages = extractedPages.filter((p) => p.columns === 2).length;
   const tableCount = extractedPages.reduce((sum, p) => sum + p.tables.length, 0);

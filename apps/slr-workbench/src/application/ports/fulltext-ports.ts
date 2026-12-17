@@ -89,6 +89,7 @@ export interface FulltextRepositoryPort {
   listFileTextSummaries(projectId: string): Map<string, FileTextSummary>;
   listUnpaywallCacheEntries(projectId: string): Map<string, UnpaywallCacheEntry>;
   deleteTextsByProject(projectId: string): number;
+  updateFilePageCount?(projectId: string, fileId: string, pageCount: number): void;
 }
 
 export interface UnpaywallCacheEntry {

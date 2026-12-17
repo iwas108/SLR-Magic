@@ -41,7 +41,8 @@ export function useFullTextsAsyncOps(
             signal: ac.signal,
             intervalMs: 500,
             onProgress: (prog) => {
-              const partial = prog.partialResult?.summary;
+              const raw = prog.partialResult as { summary?: BatchUnpaywallSummaryState; partialResult?: { summary?: BatchUnpaywallSummaryState } } | undefined;
+              const partial = raw?.summary ?? raw?.partialResult?.summary;
               setBatchProgress({
                 running: true,
                 cancelling: ac.signal.aborted,
@@ -70,7 +71,8 @@ export function useFullTextsAsyncOps(
           }>(reextractReq.id, {
             intervalMs: 500,
             onProgress: (prog) => {
-              const partial = prog.partialResult?.result;
+              const raw = prog.partialResult as { result?: { reextractedCount: number; skippedCount: number; failedCount?: number; failures?: Array<{ fileId: string; recordId: string; fileName: string; reason: string }> }; partialResult?: { result?: { reextractedCount: number; skippedCount: number; failedCount?: number; failures?: Array<{ fileId: string; recordId: string; fileName: string; reason: string }> } } } | undefined;
+              const partial = raw?.result ?? raw?.partialResult?.result;
               if (partial) {
                 setReextractProgress({
                   running: true, done: prog.countedRecords ?? 0, total: prog.totalRecords ?? 0,
@@ -126,7 +128,8 @@ export function useFullTextsAsyncOps(
           signal: ac.signal,
           intervalMs: 500,
           onProgress: (prog) => {
-            const partial = prog.partialResult?.summary;
+            const raw = prog.partialResult as { summary?: BatchUnpaywallSummaryState; partialResult?: { summary?: BatchUnpaywallSummaryState } } | undefined;
+            const partial = raw?.summary ?? raw?.partialResult?.summary;
             setBatchProgress({
               running: true,
               cancelling: ac.signal.aborted,
@@ -145,7 +148,8 @@ export function useFullTextsAsyncOps(
         }
         summaryData = poll.result?.summary ?? null;
       } else {
-        const syncRes = (await res.json()) as { summary?: BatchUnpaywallSummaryState };
+        const syncRes = (await res.json().catch(() => ({}))) as { summary?: BatchUnpaywallSummaryState; error?: string };
+        if (!res.ok) throw new Error(syncRes.error || 'Batch Unpaywall failed');
         summaryData = syncRes.summary ?? null;
       }
 

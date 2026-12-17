@@ -142,6 +142,14 @@ export const PostFullTextsActionSchema = z.discriminatedUnion('action', [
     baseUrl: z.string().optional(),
     async: z.boolean().optional(),
   }),
+  z.object({
+    action: z.literal('reextract_v3'),
+    limit: z.number().int().positive().optional(),
+    async: z.boolean().optional(),
+  }),
+  z.object({
+    action: z.literal('bulk_confirm_ok'),
+  }),
 ]);
 
 export type PostFullTextsAction = z.infer<typeof PostFullTextsActionSchema>;

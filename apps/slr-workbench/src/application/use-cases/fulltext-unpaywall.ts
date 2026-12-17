@@ -106,7 +106,8 @@ export async function lookupUnpaywallForRecord(
       }
 
       if (pdfBytes) {
-        const fileName = `${record.doiNorm.replace(/\//g, '_')}_oa.pdf`;
+        const safeDoi = record.doiNorm.replace(/[<>:"/\\|?*]+/g, '_');
+        const fileName = `${safeDoi}_oa.pdf`;
         const storeRes = await storeFullTextFile(deps, {
           projectId, recordId: record.id, fileName,
           relativePath: path.posix.join('pdfs', projectId, fileName),
@@ -216,7 +217,7 @@ export async function batchLookupUnpaywall(
         success += 1; foundAndAttached += 1;
       } else if (res.value.outcome === 'OA_LANDING_ONLY') {
         recordSuccess('api.unpaywall.org');
-        oaLandingOnly += 1; paywalled += 1;
+        oaLandingOnly += 1;
       } else if (res.value.outcome === 'OA_PREPRINT_ONLY') {
         recordSuccess('api.unpaywall.org');
         oaPreprintOnly += 1;

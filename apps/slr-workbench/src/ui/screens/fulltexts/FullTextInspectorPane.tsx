@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { UploadCloud, FileText, CheckCircle, Trash2 } from 'lucide-react';
 import type { FilePageText, NotRetrievedReason } from '@/domain/fulltext/fulltext-rules';
 import { StatusBadge } from '@/ui/primitives/StatusBadge';
@@ -47,6 +47,13 @@ export function FullTextInspectorPane(props: FullTextInspectorPaneProps): React.
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [dragOver, setDragOver] = useState(false);
   const [selectedFile, setSelectedFile] = useState<{ name: string; size: number; content: string } | null>(null);
+
+  useEffect(() => {
+    setSelectedFile(null);
+  }, [record.id]);
+
+  const totalExtractedChars = pages.reduce((sum, p) => sum + p.textRaw.trim().length, 0);
+  const isScannedZeroText = Boolean(retrieval.activeFile) && totalExtractedChars < 80;
 
   const processFile = (file: File) => {
     const reader = new FileReader();
@@ -104,6 +111,11 @@ export function FullTextInspectorPane(props: FullTextInspectorPaneProps): React.
       {/* PDF Verification & Checks Status */}
       {retrieval.activeFile && (
         <div className="space-y-2">
+          {isScannedZeroText && (
+            <div className="rounded border border-status-review-border bg-status-review-bg px-2.5 py-1.5 text-xs font-medium text-status-review-fg">
+              Scanned / Zero-Text PDF ({totalExtractedChars} chars extracted) — OCR or vision-page screening recommended.
+            </div>
+          )}
           <FullTextVerificationCard
             activeFile={retrieval.activeFile}
             fileCheck={fileCheck}

@@ -220,6 +220,9 @@ export async function reextractFullTextsV2(
       }));
 
       deps.fulltexts.insertFileTexts(projectId, pageTexts);
+      if (extracted.pages.length > 0 && extracted.pages.length !== file.pageCount) {
+        deps.fulltexts.updateFilePageCount?.(projectId, file.id, extracted.pages.length);
+      }
       reextractedCount += 1;
       fileReports.push(buildFileTokenReport(file.id, file.fileName, v1Pages, pageTexts));
     } catch {

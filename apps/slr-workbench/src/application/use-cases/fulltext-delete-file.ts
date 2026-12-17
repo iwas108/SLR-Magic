@@ -50,6 +50,23 @@ export function deleteFullTextFile(
   // 1. Soft-delete file (conditional file_texts removal) and insert audit event in ONE transaction
   deps.fulltexts.softDeleteFileWithEvent(projectId, fileId, deleteEvent, nowIso);
 
+  const removedDerivatives = deps.fileDerivatives?.deleteByOriginalFileId?.(projectId, fileId) ?? [];
+  for (const deriv of removedDerivatives) {
+    if (!deriv.derivedRelPath) continue;
+    const normDeriv = deriv.derivedRelPath.replace(/\\/g, '/');
+    if (normDeriv.startsWith(`pdfs/${projectId}/`)) {
+      const absDeriv = path.resolve(getResolvedPdfRoot(), normDeriv);
+      const relDeriv = path.relative(getResolvedPdfRoot(), absDeriv);
+      if (!relDeriv.startsWith('..') && !path.isAbsolute(relDeriv)) {
+        try {
+          if (fs.existsSync(absDeriv)) fs.unlinkSync(absDeriv);
+        } catch {
+          // best-effort derived cleanup
+        }
+      }
+    }
+  }
+
   // 2. Unlink file from disk if stored in project's managed pdfs folder (pdfs/<projectId>/...)
   // Strictly prevent path traversal and never unlink from researcher folders like pdf_library/
   const normalizedRel = file.relativePath.replace(/\\/g, '/');

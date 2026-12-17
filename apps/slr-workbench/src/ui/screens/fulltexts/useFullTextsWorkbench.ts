@@ -86,7 +86,11 @@ export function useFullTextsWorkbench(options?: { readonly initialView?: string;
       if (fData) {
         setWorkbench(fData); setUnpaywallEnabled(fData.unpaywallConfig.enabled); setUnpaywallEmail(fData.unpaywallConfig.contactEmail);
         if (urlRecord && fData.selectedRecordId && fData.selectedRecordId !== selectedRecordIdRef.current) setSelectedRecordId(fData.selectedRecordId);
-        if (fData.prismaCounts.reportsSought === 0 && (fData.totalAttachedFiles ?? 0) > 0 && f === 'ALL_SOUGHT') setFilter('ALL_ATTACHED');
+        if (fData.prismaCounts.reportsSought === 0 && (fData.totalAttachedFiles ?? 0) > 0 && f === 'ALL_SOUGHT') {
+          setFilter('ALL_ATTACHED');
+          filterRef.current = 'ALL_ATTACHED';
+          void loadProjectData(projectId, recordId, 'ALL_ATTACHED', nextReason, nextCursor, nextQuery, nextSorting);
+        }
       }
     },
     []
@@ -247,6 +251,20 @@ export function useFullTextsWorkbench(options?: { readonly initialView?: string;
   const handleNextPage = async () => { if (activeProjectId && workbench?.nextCursor) { setCursor(workbench.nextCursor); await loadProjectData(activeProjectId, null, filter, reasonFilter, workbench.nextCursor, searchQuery, sorting); } };
   const handlePrevPage = async () => { if (activeProjectId && workbench?.prevCursor) { setCursor(workbench.prevCursor); await loadProjectData(activeProjectId, null, filter, reasonFilter, workbench.prevCursor, searchQuery, sorting); } };
   const handleRerunAllChecks = async () => { const res = await postAction<{ result: { checkedCount: number } }>({ action: 'rerun_all_checks' }, undefined, selectedRecordId); if (res?.result) toast.success(`Re-ran checks: ${res.result.checkedCount} files checked.`); };
+  const handleReextractV3 = async () => {
+    const res = await postAction<{ result?: { upgradedCount?: number; skippedCount?: number; failedCount?: number } }>(
+      { action: 'reextract_v3', async: true },
+      undefined,
+      selectedRecordId
+    );
+    if (res?.result) {
+      toast.success(`v3 Layout upgrade: ${res.result.upgradedCount ?? 0} upgraded, ${res.result.skippedCount ?? 0} already v3.`);
+    }
+  };
+  const handleBulkConfirmOk = async () => {
+    const res = await postAction<{ confirmedCount?: number }>({ action: 'bulk_confirm_ok' }, undefined, selectedRecordId);
+    if (res) toast.success(`Bulk confirmed ${res.confirmedCount ?? 0} OK file(s).`);
+  };
   const handleDoiUpdated = async (_newDoi: string | null): Promise<void> => { if (activeProjectId) await loadProjectData(activeProjectId, selectedRecordId, filter, reasonFilter, cursor, searchQuery, sorting); };
 
   return {
@@ -256,7 +274,7 @@ export function useFullTextsWorkbench(options?: { readonly initialView?: string;
     filterCounts: workbench?.filterCounts, sorting, handleSortingChange,
     searchQuery, handleSearchChange, currentView, setCurrentView, handleSelectRecord, handleCloseRecord, folderPath, setFolderPath,
     lastBulkSummary, handleBulkMatchFolder, handleAcceptProposals, handleAcceptSingleProposal, handleAttachFile,
-    handleConfirmFile, handleRejectFile, handleDeleteFile, handleRescanRecord, handleRunChecks, handleRerunAllChecks, handleReextractV2,
+    handleConfirmFile, handleRejectFile, handleDeleteFile, handleRescanRecord, handleRunChecks, handleRerunAllChecks, handleReextractV2, handleReextractV3, handleBulkConfirmOk,
     notRetrievedReason, setNotRetrievedReason, notRetrievedNote, setNotRetrievedNote, handleMarkNotRetrieved,
     unpaywallEnabled, setUnpaywallEnabled, unpaywallEmail, setUnpaywallEmail, lastUnpaywallLookup, handleLookupUnpaywall,
     handleSaveUnpaywallConfig, handleRunBatchUnpaywall, handleCancelBatchUnpaywall, batchProgress, reextractProgress,

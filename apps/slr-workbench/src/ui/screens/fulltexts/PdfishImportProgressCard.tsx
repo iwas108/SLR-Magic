@@ -52,10 +52,10 @@ export function PdfishImportProgressCard({
         </div>
       )}
       {importProgress.errors.length > 0 && (
-        <div className="text-[11px] text-[var(--status-exclude-text)] space-y-0.5 pt-1 border-t border-border">
+        <div className="text-xs text-[var(--status-exclude-text)] space-y-0.5 pt-1 border-t border-border">
           {importProgress.errors.slice(-3).map((err, i) => (
             <div key={i} className="truncate">
-              • {err}
+              • {typeof err === 'string' ? err : `${(err as { recordId?: string }).recordId ?? ''}: ${(err as { reason?: string }).reason ?? 'Error'}`}
             </div>
           ))}
         </div>

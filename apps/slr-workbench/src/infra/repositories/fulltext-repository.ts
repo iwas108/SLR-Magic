@@ -39,6 +39,10 @@ export class SqliteFulltextRepository implements FulltextRepositoryPort {
     return row ? mapStoredFileRow(row) : null;
   }
 
+  updateFilePageCount(projectId: string, fileId: string, pageCount: number): void {
+    this.sqlite.prepare('UPDATE files SET page_count = ? WHERE project_id = ? AND id = ?').run(pageCount, projectId, fileId);
+  }
+
   deleteFile(projectId: string, fileId: string, deletedAt?: string): void {
     const file = this.findFileById(projectId, fileId);
     if (!file) return;

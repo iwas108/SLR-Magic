@@ -41,6 +41,9 @@ export interface FulltextUseCaseDeps {
   readonly pdfLibraryDir?: string;
   readonly appSettings: AppSettingsRepositoryPort;
   readonly auditEvents: AuditEventRepositoryPort;
+  readonly fileDerivatives?: {
+    deleteByOriginalFileId?(projectId: string, originalFileId: string): ReadonlyArray<{ readonly derivedRelPath: string | null }>;
+  };
 }
 
 export type FullTextSortField =
@@ -62,6 +65,7 @@ export type FullTextQueueFilter =
   | 'NOT_RETRIEVED'
   | 'EMPTY_DOI'
   | 'NEEDS_V2'
+  | 'NEEDS_V3'
   | 'NO_TEXT'
   | 'NEEDS_CHECK'
   | 'HYGIENE_FLAGGED'
@@ -78,6 +82,7 @@ export interface FullTextFilterCounts {
   readonly notRetrieved: number;
   readonly emptyDoi: number;
   readonly needsV2: number;
+  readonly needsV3?: number;
   readonly noText: number;
   readonly needsCheck: number;
   readonly hygieneFlagged: number;

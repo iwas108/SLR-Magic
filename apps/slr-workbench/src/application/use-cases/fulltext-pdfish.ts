@@ -155,9 +155,17 @@ export async function importPdfishRecords(
       continue;
     }
 
+    let expectedSha256: string | null = null;
+    try {
+      const lookup = await deps.pdfishClient.getRecord({ baseUrl, recordId, batchId });
+      expectedSha256 = lookup.record?.sha256 ?? null;
+    } catch {
+      // proceed without pre-lookup SHA if endpoint unavailable
+    }
+
     let pdfBytes: Buffer;
     try {
-      pdfBytes = await deps.pdfishClient.downloadPdf({ baseUrl, recordId, batchId });
+      pdfBytes = await deps.pdfishClient.downloadPdf({ baseUrl, recordId, batchId, expectedSha256 });
     } catch (e) {
       errors.push({ recordId, reason: e instanceof Error ? e.message : 'Download failed' });
       options?.onProgress?.(i + 1, total, { attachedCount, skippedCount: 0, failedChecksCount: failedChecks.length, failedChecks, errors });

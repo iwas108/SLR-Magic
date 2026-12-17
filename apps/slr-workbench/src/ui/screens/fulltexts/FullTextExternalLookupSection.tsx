@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Download, FolderSearch, Globe, Loader2, Server } from 'lucide-react';
 import { Button } from '@/ui/components/Button';
 import { toast } from '@/ui/components/Sonner';
@@ -43,6 +43,10 @@ export function FullTextExternalLookupSection({
   const [pdfishInfo, setPdfishInfo] = useState<PdfishRecordInfo | null>(null);
   const [importingFromPdfish, setImportingFromPdfish] = useState(false);
 
+  useEffect(() => {
+    setPdfishInfo(null);
+  }, [record.id]);
+
   const handleRescan = async (): Promise<void> => {
     if (!onRescanRecord) return;
     setRescanningFolder(true);
@@ -68,20 +72,21 @@ export function FullTextExternalLookupSection({
           async: true,
         }),
       });
-      let data: { error?: string; record?: PdfishRecordInfo };
+      let data: { error?: string; record?: PdfishRecordInfo; recordId?: string };
       if (res.status === 202) {
         const acc = (await res.json()) as { requestId: string };
-        const poll = await pollGeminiRequest<{ record?: PdfishRecordInfo }>(acc.requestId);
+        const poll = await pollGeminiRequest<typeof data>(acc.requestId);
         if (!poll.ok) throw new Error(poll.error || 'PDFish lookup failed');
         data = poll.result ?? {};
       } else {
         data = (await res.json()) as typeof data;
       }
-      if (!data.record) {
+      const resolvedRecord = data.record ?? (data.recordId ? (data as unknown as PdfishRecordInfo) : null);
+      if (!resolvedRecord) {
         toast.error(data.error ?? 'PDFish lookup failed');
         return;
       }
-      setPdfishInfo(data.record);
+      setPdfishInfo(resolvedRecord);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Failed to query PDFish');
     } finally {
@@ -102,7 +107,7 @@ export function FullTextExternalLookupSection({
           async: true,
         }),
       });
-      let data: { attachedCount?: number; errors?: string[] };
+      let data: { attachedCount?: number; errors?: Array<string | { recordId?: string; reason?: string }> };
       if (res.status === 202) {
         const acc = (await res.json()) as { requestId: string };
         const poll = await pollGeminiRequest<typeof data>(acc.requestId);
@@ -112,7 +117,11 @@ export function FullTextExternalLookupSection({
         data = (await res.json()) as typeof data;
       }
       if (data.errors && data.errors.length > 0) {
-        toast.error(data.errors[0] ?? 'Failed to import from PDFish');
+        const firstErr = data.errors[0];
+        const msg = typeof firstErr === 'string'
+          ? firstErr
+          : `${firstErr?.recordId ?? 'record'}: ${firstErr?.reason ?? 'Failed to import from PDFish'}`;
+        toast.error(msg);
         return;
       }
       toast.success('Successfully imported and verified PDF from PDFish');
@@ -138,7 +147,23 @@ export function FullTextExternalLookupSection({
             <span className="font-mono text-secondary">{record.doi}</span>
             {lastUnpaywallLookup && lastUnpaywallLookup.recordId === record.id && (
               <span className="ml-1 font-mono text-muted">
-                ({lastUnpaywallLookup.retrieved ? `OA: ${lastUnpaywallLookup.oaUrl ?? 'Retrieved'}` : lastUnpaywallLookup.reason})
+                {lastUnpaywallLookup.oaUrl ? (
+                  <>
+                    (
+                    <a
+                      href={lastUnpaywallLookup.oaUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline text-accent hover:text-primary"
+                    >
+                      {lastUnpaywallLookup.retrieved ? 'OA PDF' : 'Open OA Link'}
+                    </a>
+                    {' — '}
+                    {lastUnpaywallLookup.reason})
+                  </>
+                ) : (
+                  `(${lastUnpaywallLookup.reason})`
+                )}
               </span>
             )}
           </div>

@@ -13,6 +13,7 @@ import {
   rerunAllFileChecks,
 } from '@/application/use-cases/fulltext-ingest';
 import { reextractFullTextsV2 } from '@/application/use-cases/fulltext-reextract-use-cases';
+import { reextractProjectToV3 } from '@/application/use-cases/fulltext-v3-and-bulk-use-cases';
 import { extractPdfWithWorker } from '@/infra/fulltext/pdf-text-extractor';
 
 export async function processFilesRetrieval(
@@ -160,7 +161,7 @@ export async function processFilesRetrieval(
           offset: typeof payload.offset === 'number' ? payload.offset : undefined,
           limit: typeof payload.limit === 'number' ? payload.limit : undefined,
           shouldCancel: isCancelled,
-          onProgress: (done, total) => reportProgress(done, total),
+          onProgress: (done, total) => reportProgress(done, total, { result: { reextractedCount: done, skippedCount: 0, failedCount: 0, failures: [] } }),
         }
       );
       const finishIso = container.clock.nowIso();
@@ -172,6 +173,29 @@ export async function processFilesRetrieval(
         container.geminiRequests.completeRequest(request.id, JSON.stringify({ result: res.value }), finishIso);
       } else {
         container.geminiRequests.failRequest(request.id, 'REEXTRACT_FAILED', res.error, finishIso);
+      }
+      return true;
+    }
+
+    case 'RETRIEVAL_REEXTRACT_V3': {
+      if (!projectId) {
+        container.geminiRequests.failRequest(request.id, 'MISSING_PROJECT', 'Project ID is required', container.clock.nowIso());
+        return true;
+      }
+      const res = await reextractProjectToV3(container, projectId, {
+        limit: typeof payload.limit === 'number' ? payload.limit : undefined,
+        shouldCancel: isCancelled,
+        onProgress: (done, total, summary) => reportProgress(done, total, { result: summary }),
+      });
+      const finishIso = container.clock.nowIso();
+      if (isCancelled()) {
+        container.geminiRequests.cancelRequest(request.id, finishIso);
+        return true;
+      }
+      if (res.ok) {
+        container.geminiRequests.completeRequest(request.id, JSON.stringify({ result: res.value }), finishIso);
+      } else {
+        container.geminiRequests.failRequest(request.id, 'REEXTRACT_V3_FAILED', res.error, finishIso);
       }
       return true;
     }

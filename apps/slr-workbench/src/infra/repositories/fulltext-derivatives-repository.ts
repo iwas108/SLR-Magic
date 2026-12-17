@@ -153,4 +153,30 @@ export class SqliteFileDerivativesRepository implements FileDerivativesRepositor
       )
       .run();
   }
+
+  deleteByOriginalFileId(projectId: string, originalFileId: string): FileDerivativeRecord[] {
+    const rows = this.db
+      .select()
+      .from(fileDerivativesTable)
+      .where(
+        and(
+          eq(fileDerivativesTable.projectId, projectId),
+          eq(fileDerivativesTable.originalFileId, originalFileId)
+        )
+      )
+      .all()
+      .map(mapRow);
+    if (rows.length > 0) {
+      this.db
+        .delete(fileDerivativesTable)
+        .where(
+          and(
+            eq(fileDerivativesTable.projectId, projectId),
+            eq(fileDerivativesTable.originalFileId, originalFileId)
+          )
+        )
+        .run();
+    }
+    return rows;
+  }
 }

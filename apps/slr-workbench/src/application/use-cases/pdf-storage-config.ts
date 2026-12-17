@@ -121,7 +121,9 @@ export function getResolvedPdfRoot(): string {
  * ('pdfs/' or 'pdf_library/'). Refuses anything else (e.g. 'data/', '.env').
  */
 export function isAllowedPdfSubpath(normalizedRelPath: string): boolean {
-  return normalizedRelPath.startsWith('pdfs/') || normalizedRelPath.startsWith('pdf_library/');
+  const norm = normalizedRelPath.replace(/\\/g, '/');
+  if (norm.startsWith('/') || norm.split('/').includes('..')) return false;
+  return norm.startsWith('pdfs/') || norm.startsWith('pdf_library/');
 }
 
 /**

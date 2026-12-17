@@ -11,6 +11,8 @@ import { MultiSourceOaClient } from './oa/multi-source-oa-client';
 import { CachingUnpaywallClient } from './unpaywall/unpaywall-client';
 
 class FallbackOaUnpaywallClient implements UnpaywallClientPort {
+  private readonly prefetchedPdfs = new Map<string, Buffer>();
+
   constructor(
     private readonly primary: CachingUnpaywallClient,
     private readonly oaFallback: MultiSourceOaClient
@@ -21,6 +23,11 @@ class FallbackOaUnpaywallClient implements UnpaywallClientPort {
   }
 
   async downloadOpenAccessPdf(url: string): Promise<Buffer> {
+    const cached = this.prefetchedPdfs.get(url);
+    if (cached) {
+      this.prefetchedPdfs.delete(url);
+      return cached;
+    }
     return this.primary.downloadOpenAccessPdf(url);
   }
 
@@ -31,8 +38,18 @@ class FallbackOaUnpaywallClient implements UnpaywallClientPort {
     const res = await this.primary.lookupOpenAccessByDoi(params);
     if (res.isOpenAccess && res.pdfUrl) return res;
     try {
-      const oa = await this.oaFallback.acquireOfficialOaPdf({ doi: params.doi });
+      const oaClient = params.contactEmail
+        ? new MultiSourceOaClient({ contactEmail: params.contactEmail })
+        : this.oaFallback;
+      const oa = await oaClient.acquireOfficialOaPdf({ doi: params.doi });
       if (oa.ok && oa.pdfUrl) {
+        if (oa.bytes) {
+          if (this.prefetchedPdfs.size >= 32) {
+            const firstKey = this.prefetchedPdfs.keys().next().value;
+            if (firstKey) this.prefetchedPdfs.delete(firstKey);
+          }
+          this.prefetchedPdfs.set(oa.pdfUrl, oa.bytes);
+        }
         return {
           ...res,
           isOpenAccess: true,

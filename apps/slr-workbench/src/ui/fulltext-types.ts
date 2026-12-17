@@ -29,6 +29,7 @@ export type FullTextQueueFilterUi =
   | 'NOT_RETRIEVED'
   | 'EMPTY_DOI'
   | 'NEEDS_V2'
+  | 'NEEDS_V3'
   | 'NO_TEXT'
   | 'NEEDS_CHECK'
   | 'HYGIENE_FLAGGED'
@@ -45,6 +46,7 @@ export interface FullTextFilterCountsUi {
   readonly notRetrieved: number;
   readonly emptyDoi: number;
   readonly needsV2: number;
+  readonly needsV3?: number;
   readonly noText: number;
   readonly needsCheck: number;
   readonly hygieneFlagged: number;

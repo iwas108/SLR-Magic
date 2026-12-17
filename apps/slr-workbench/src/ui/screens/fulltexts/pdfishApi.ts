@@ -57,27 +57,31 @@ export async function importPdfishRecords(params: {
 
   if (res.status === 202) {
     const acc = (await res.json()) as { requestId: string };
-    const poll = await pollGeminiRequest<{ attachedCount: number; errors: string[] }>(acc.requestId, {
+    const poll = await pollGeminiRequest<{ attachedCount: number; errors: Array<string | { recordId: string; reason: string }> }>(acc.requestId, {
       signal,
       intervalMs: 500,
       onProgress: (prog) => {
-        const partial = prog.partialResult;
+        const raw = prog.partialResult as { attachedCount?: number; errors?: Array<string | { recordId: string; reason: string }>; partialResult?: { attachedCount?: number; errors?: Array<string | { recordId: string; reason: string }> } } | undefined;
+        const partial = raw?.partialResult ?? raw;
         onProgress({
           done: prog.countedRecords ?? 0,
           total: prog.totalRecords ?? recordIds.length,
           attached: partial?.attachedCount ?? prog.countedRecords ?? 0,
-          errors: partial?.errors ?? [],
+          errors: (partial?.errors ?? []).map((e) => (typeof e === 'string' ? e : `${e.recordId}: ${e.reason}`)),
         });
       },
     });
     if (!poll.ok) throw new Error(poll.error ?? 'Import failed');
     return {
       attachedCount: poll.result?.attachedCount ?? 0,
-      errors: poll.result?.errors ?? [],
+      errors: (poll.result?.errors ?? []).map((e) => (typeof e === 'string' ? e : `${e.recordId}: ${e.reason}`)),
     };
   }
 
-  const data = (await res.json()) as { attachedCount?: number; errors?: string[] };
-  if (!res.ok) throw new Error('Import failed');
-  return { attachedCount: data.attachedCount ?? 0, errors: data.errors ?? [] };
+  const data = (await res.json().catch(() => ({}))) as { attachedCount?: number; errors?: Array<string | { recordId: string; reason: string }>; error?: string };
+  if (!res.ok) throw new Error(data.error ?? 'Import failed');
+  return {
+    attachedCount: data.attachedCount ?? 0,
+    errors: (data.errors ?? []).map((e) => (typeof e === 'string' ? e : `${e.recordId}: ${e.reason}`)),
+  };
 }

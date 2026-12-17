@@ -12,6 +12,7 @@ import { ScreenLayout, type BreadcrumbItem } from '@/ui/layout/ScreenLayout';
 import type { FullTextQueueFilterUi } from '@/ui/types';
 import { FullTextRecordFullView } from './fulltexts/FullTextRecordFullView';
 import { FullTextToolbarForms } from './fulltexts/FullTextToolbarForms';
+import { BatchPdfDropzoneBar } from './fulltexts/BatchPdfDropzoneBar';
 import { RetrievalProgressView } from './fulltexts/RetrievalProgressView';
 import { UnpaywallStatusChip } from './fulltexts/UnpaywallStatusChip';
 import { AddPdfsDropdown } from './fulltexts/AddPdfsDropdown';
@@ -152,6 +153,7 @@ export function FullTextsScreen(props?: {
               <option value="ALL_SOUGHT">All Sought ({wb.filterCounts?.allSought ?? counts?.reportsSought ?? 0})</option>
               <option value="ALL_ATTACHED">All Attached Files ({wb.filterCounts?.allAttached ?? 0})</option>
               <option value="NEEDS_V2">Needs v2 ({wb.filterCounts?.needsV2 ?? 0})</option>
+              <option value="NEEDS_V3">Needs v3 ({wb.filterCounts?.needsV3 ?? 0})</option>
               <option value="NO_TEXT">No Extracted Text ({wb.filterCounts?.noText ?? 0})</option>
               <option value="PENDING">Pending Retrieval ({wb.filterCounts?.pending ?? counts?.reportsPendingRetrieval ?? 0})</option>
               <option value="RETRIEVED">Retrieved ({wb.filterCounts?.retrieved ?? counts?.reportsAssessed ?? 0})</option>
@@ -164,13 +166,7 @@ export function FullTextsScreen(props?: {
               <option value="CHECK_INVALID">Check: Invalid ({wb.filterCounts?.checkInvalid ?? 0})</option>
               <option value="CONFIRMED_WITH_WARNINGS">Confirmed despite warnings ({wb.filterCounts?.confirmedWithWarnings ?? 0})</option>
             </select>,
-            <select
-              key="reason-filter"
-              aria-label="Filter by check reason"
-              value={wb.reasonFilter}
-              onChange={(e) => void wb.handleReasonFilterChange(e.target.value)}
-              className="h-8 text-xs rounded border border-default bg-surface px-2 text-primary max-w-[180px]"
-            >
+            <select key="reason-filter" aria-label="Filter by check reason" value={wb.reasonFilter} onChange={(e) => void wb.handleReasonFilterChange(e.target.value)} className="h-8 text-xs rounded border border-default bg-surface px-2 text-primary max-w-[180px]">
               <option value="">All Reasons</option>
               {wb.availableReasons.map((r) => (<option key={r} value={r}>{r}</option>))}
             </select>,
@@ -181,24 +177,21 @@ export function FullTextsScreen(props?: {
             { label: 'Export PDFish queue (CSV)', icon: <Download className="h-3.5 w-3.5" />, onSelect: () => { if (wb.activeProjectId) window.location.href = `/api/projects/${wb.activeProjectId}/fulltexts?export=retrieval_queue`; } },
             { label: 'Run checks', icon: <PlayCircle className="h-3.5 w-3.5" />, onSelect: () => void wb.handleRunChecks() },
             { label: 'Re-run all checks', icon: <RefreshCw className="h-3.5 w-3.5" />, onSelect: () => void wb.handleRerunAllChecks() },
+            { label: 'Bulk Confirm OK', icon: <RefreshCw className="h-3.5 w-3.5" />, onSelect: () => void wb.handleBulkConfirmOk() },
             { label: 'Re-extract full texts (v2)', icon: <RefreshCw className="h-3.5 w-3.5" />, onSelect: () => void wb.handleReextractV2() },
+            { label: 'Upgrade to v3 Layout', icon: <RefreshCw className="h-3.5 w-3.5" />, onSelect: () => void wb.handleReextractV3() },
           ] : undefined
         }
       >
         {wb.currentView === 'progress' ? (
           <div className="flex-1 overflow-y-auto">
-            <RetrievalProgressView
-              projectId={wb.activeProjectId}
-              projectName={wb.activeProject?.name ?? null}
-              configuredBatchId={wb.workbench?.pdfishConfig?.batchId ?? null}
-              onBackToWorkbench={(recordId) => {
-                wb.setCurrentView('workbench');
-                if (recordId) void wb.handleSelectRecord(recordId);
-              }}
-            />
+            <RetrievalProgressView projectId={wb.activeProjectId} projectName={wb.activeProject?.name ?? null} configuredBatchId={wb.workbench?.pdfishConfig?.batchId ?? null} onBackToWorkbench={(recordId) => { wb.setCurrentView('workbench'); if (recordId) void wb.handleSelectRecord(recordId); }} />
           </div>
         ) : (
           <div className="flex flex-col flex-1 min-h-0 w-full overflow-hidden">
+            {wb.activeProjectId && (
+              <BatchPdfDropzoneBar projectId={wb.activeProjectId} items={wb.items} busy={wb.busy} onUploaded={async () => { await wb.loadAll(); }} />
+            )}
             <FullTextToolbarForms
               showBulkFolder={false}
               showUnpaywall={false}

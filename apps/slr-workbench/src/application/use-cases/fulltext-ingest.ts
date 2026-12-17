@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import path from 'node:path';
 import type { ExtractedDocumentContent } from '@/application/ports';
 import {
   assessFullTextHygiene, type FileMatchMethod, type FilePageText,
@@ -12,7 +13,7 @@ import {
 import { normalizeTextForQuoteMatch } from '@/domain/screening/quote-verifier';
 import { err, ok, type Result } from '@/domain/shared/result';
 import { generateUlid } from '@/domain/shared/ulid';
-import { isAllowedPdfSubpath, persistRawContent } from './pdf-storage-config';
+import { getResolvedPdfRoot, isAllowedPdfSubpath, persistRawContent } from './pdf-storage-config';
 import type { FulltextUseCaseDeps } from './fulltext-dto';
 
 export { persistRawContent };
@@ -96,6 +97,13 @@ export async function storeFullTextFile(
 
   const hygiene = assessFullTextHygiene(extracted.pages);
 
+  const configuredMaxMb = deps.appSettings.get<number>('system.max_pdf_size_mb');
+  const maxPdfBytes = (typeof configuredMaxMb === 'number' && configuredMaxMb >= 5 ? configuredMaxMb : 50) * 1024 * 1024;
+  const checkSettings = {
+    ...DEFAULT_PDF_CHECK_SETTINGS,
+    maxFileSizeBytes: maxPdfBytes,
+  };
+
   const checkResult = evaluatePdfChecks(
     {
       fileSizeBytes: sizeBytes,
@@ -106,7 +114,7 @@ export async function storeFullTextFile(
       recordTitle: record.title ?? null,
       extractionFailed: extracted.extractionFailed ?? false,
     },
-    DEFAULT_PDF_CHECK_SETTINGS
+    checkSettings
   );
 
   const nowMs = deps.clock.nowMs();
@@ -211,17 +219,18 @@ export function runFileCheckForStoredFile(
   if (!record) return err('NOT_FOUND', `Record not found (${file.recordId}).`);
 
   const pages = deps.fulltexts.listFileTextsByFile(projectId, file.id);
-  let rawHeaderBytes = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d]);
-  if (file.relativePath && fs.existsSync(file.relativePath)) {
+  let rawHeaderBytes = pages.length > 0 ? new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d]) : new Uint8Array(0);
+  const relNorm = file.relativePath ? file.relativePath.replace(/\\/g, '/') : '';
+  const absCandidate = relNorm ? (path.isAbsolute(relNorm) ? relNorm : path.resolve(getResolvedPdfRoot(), relNorm)) : '';
+  const diskTarget = absCandidate && fs.existsSync(absCandidate) ? absCandidate : (file.relativePath && fs.existsSync(file.relativePath) ? file.relativePath : '');
+  if (diskTarget) {
     try {
       const b = Buffer.alloc(5);
-      const fd = fs.openSync(file.relativePath, 'r');
-      fs.readSync(fd, b, 0, 5, 0);
+      const fd = fs.openSync(diskTarget, 'r');
+      const readLen = fs.readSync(fd, b, 0, 5, 0);
       fs.closeSync(fd);
-      rawHeaderBytes = new Uint8Array(b);
-    } catch {
-      // ignore read error
-    }
+      rawHeaderBytes = new Uint8Array(b.subarray(0, readLen));
+    } catch { rawHeaderBytes = new Uint8Array(0); }
   }
 
   const checkResult = evaluatePdfChecks(
