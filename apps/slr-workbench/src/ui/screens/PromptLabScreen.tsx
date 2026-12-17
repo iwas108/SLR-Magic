@@ -97,11 +97,13 @@ export function PromptLabScreen(): React.ReactElement {
                   activeCandidate={wb.activeCandidate}
                   modelProfiles={wb.modelProfiles}
                   protocolVersions={wb.protocolVersions}
+                  lastCriticRun={wb.lastCriticRun}
                   busy={wb.busy}
                   evalBusy={wb.evalBusy}
                   onSelectExperiment={wb.selectExperiment}
                   onSelectCandidate={wb.setSelectedCandidateId}
                   onCreateExperiment={wb.createExperiment}
+                  onDeleteExperiment={wb.deleteExperiment}
                   onAddCandidate={wb.addCandidate}
                   onEvaluate={wb.evaluateCandidate}
                   onRunCriticLoop={wb.runCriticLoop}

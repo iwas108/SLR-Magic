@@ -39,6 +39,7 @@ const PostBodySchema = z.discriminatedUnion('action', [
     candidateId: z.string().min(1),
     modelProfileId: z.string().min(1),
     maxItems: z.number().int().positive().optional(),
+    splitMode: z.enum(['ALL', 'TRAIN', 'HOLDOUT']).optional(),
   }),
   z.object({
     action: z.literal('critic_loop'),
@@ -48,6 +49,7 @@ const PostBodySchema = z.discriminatedUnion('action', [
     criticProfileId: z.string().optional(),
     config: z.unknown().optional(),
     maxItems: z.number().int().positive().optional(),
+    splitMode: z.enum(['ALL', 'TRAIN', 'HOLDOUT']).optional(),
   }),
   z.object({
     action: z.literal('promote'),

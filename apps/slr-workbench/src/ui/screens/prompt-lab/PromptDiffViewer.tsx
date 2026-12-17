@@ -24,13 +24,17 @@ export function PromptDiffViewer({
     defaultCompareId || candidates[candidates.length - 1]?.versionId || ''
   );
 
+  const [diffTarget, setDiffTarget] = useState<'system' | 'user'>('system');
+
   const baseCand = candidates.find((c) => c.versionId === baseId) ?? candidates[0] ?? null;
   const compareCand = candidates.find((c) => c.versionId === compareId) ?? candidates[candidates.length - 1] ?? null;
 
-  const systemDiff = useMemo(
-    () => (baseCand && compareCand ? computePromptLineDiff(baseCand.systemPrompt, compareCand.systemPrompt) : []),
-    [baseCand, compareCand]
-  );
+  const activeDiff = useMemo(() => {
+    if (!baseCand || !compareCand) return [];
+    return diffTarget === 'system'
+      ? computePromptLineDiff(baseCand.systemPrompt, compareCand.systemPrompt)
+      : computePromptLineDiff(baseCand.userPrompt, compareCand.userPrompt);
+  }, [baseCand, compareCand, diffTarget]);
 
   if (!baseCand || !compareCand) {
     return (
@@ -73,6 +77,22 @@ export function PromptDiffViewer({
             ))}
           </select>
         </label>
+        <div className="flex items-center gap-1 ml-auto">
+          <button
+            type="button"
+            onClick={() => setDiffTarget('system')}
+            className={`px-2.5 py-1 rounded border text-xs ${diffTarget === 'system' ? 'border-[var(--primary)] bg-[var(--primary)] text-white' : 'border-[var(--border-default)] bg-[var(--bg-subtle)]'}`}
+          >
+            System Prompt
+          </button>
+          <button
+            type="button"
+            onClick={() => setDiffTarget('user')}
+            className={`px-2.5 py-1 rounded border text-xs ${diffTarget === 'user' ? 'border-[var(--primary)] bg-[var(--primary)] text-white' : 'border-[var(--border-default)] bg-[var(--bg-subtle)]'}`}
+          >
+            User Prompt
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -95,21 +115,24 @@ export function PromptDiffViewer({
       </div>
 
       <div className="rounded border border-[var(--border-default)] bg-[var(--bg-base)] overflow-x-auto font-mono text-xs">
-        {systemDiff.map((line, idx) => (
+        {activeDiff.map((line, idx) => (
           <div
             key={`${idx}-${line.type}`}
-            className={`px-3 py-0.5 whitespace-pre-wrap border-b border-[var(--border-default)]/40 ${
+            className={`px-3 py-0.5 whitespace-pre-wrap border-b border-[var(--border-default)]/40 flex gap-2 ${
               line.type === 'added'
-                ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                ? 'bg-[var(--status-include-bg)]/20 text-[var(--status-include-fg)]'
                 : line.type === 'removed'
-                  ? 'bg-rose-500/10 text-rose-700 dark:text-rose-300'
+                  ? 'bg-[var(--status-error-bg)] text-[var(--status-error-text)]'
                   : 'text-[var(--text-secondary)]'
             }`}
           >
-            <span className="inline-block w-5 select-none font-bold">
+            <span className="inline-block w-14 shrink-0 select-none text-[var(--text-tertiary)] text-right">
+              {line.lineNumberOld ?? '·'}:{line.lineNumberNew ?? '·'}
+            </span>
+            <span className="inline-block w-4 shrink-0 select-none font-bold">
               {line.type === 'added' ? '+' : line.type === 'removed' ? '-' : ' '}
             </span>
-            {line.text || ' '}
+            <span className="flex-1">{line.text || ' '}</span>
           </div>
         ))}
       </div>

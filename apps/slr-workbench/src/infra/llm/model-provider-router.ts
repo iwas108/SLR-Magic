@@ -54,9 +54,13 @@ export class ModelProviderRouter {
     provider: LlmBackendKind,
     explicitVaultKey?: string
   ): { readonly vaultKey: VaultSecretKey | null; readonly value?: string } {
+    const trimmedExplicit = explicitVaultKey?.trim();
+    if ((provider === 'LOCAL_OPENAI' || provider === 'OLLAMA') && !trimmedExplicit) {
+      return { vaultKey: null };
+    }
     const chosen =
-      explicitVaultKey && isSupportedSecretKey(explicitVaultKey)
-        ? explicitVaultKey
+      trimmedExplicit && isSupportedSecretKey(trimmedExplicit)
+        ? trimmedExplicit
         : getDefaultVaultKeyForProvider(provider);
     if (!chosen) return { vaultKey: null };
     const secrets = this.vaultSession.isUnlocked()
@@ -168,6 +172,7 @@ export class ModelProviderRouter {
     readonly profile: ModelProfile;
     readonly samplePrompt?: string;
     readonly systemPrompt?: string;
+    readonly responseSchema?: Record<string, unknown>;
   }): Promise<ModelProfileTestResult> {
     return this.generateWithProfile({
       profile: input.profile,
@@ -177,6 +182,7 @@ export class ModelProviderRouter {
       userPrompt:
         input.samplePrompt?.trim() ||
         'Reply with a short confirmation sentence stating you are ready for systematic literature review screening.',
+      responseSchema: input.responseSchema,
       maxOutputTokens: Math.min(input.profile.maxOutputTokens, 512),
       recordId: `ping-${input.profile.id}`,
       timeoutMs: isLocalLlmProvider(input.profile.provider) ? 180_000 : 45_000,

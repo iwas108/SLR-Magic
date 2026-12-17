@@ -75,10 +75,10 @@ export function PromptFailureInspector({
                 </td>
                 <td className="py-2 px-3">
                   <span
-                    className={`px-2 py-0.5 rounded font-medium ${
+                    className={`px-2 py-0.5 rounded font-medium border ${
                       p.matched
-                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                        : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                        ? 'border-[var(--status-include-border)] bg-[var(--status-include-bg)]/20 text-[var(--status-include-fg)]'
+                        : 'border-[var(--status-error-border)] bg-[var(--status-error-bg)] text-[var(--status-error-text)]'
                     }`}
                   >
                     {p.errorType === 'NONE' ? 'Matched' : p.errorType === 'FALSE_NEGATIVE' ? 'False negative' : p.errorType === 'FALSE_POSITIVE' ? 'False positive' : 'Parse error'}

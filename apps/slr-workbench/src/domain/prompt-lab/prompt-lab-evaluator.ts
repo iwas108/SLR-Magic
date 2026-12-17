@@ -2,6 +2,12 @@ import { computeBinaryAgreement, round4 } from '@/domain/validation/agreement-st
 import type { BinaryDecisionPair } from '@/domain/validation/types';
 import type { GroundTruthBinaryLabel } from './ground-truth-types';
 import { normalizeBinaryDecisionLabel } from './ground-truth-types';
+export {
+  buildStageEvaluationSchema,
+  CRITIC_RESPONSE_SCHEMA,
+  splitGroundTruthItems,
+  type GroundTruthSplitMode,
+} from './prompt-lab-split';
 
 export interface PromptLabPredictionItem {
   readonly itemId: string;
@@ -101,7 +107,16 @@ export function parseModelDecisionOutput(rawText: string): {
   if (jsonObj) {
     const rawDecision =
       jsonObj.decision ?? jsonObj.stage1_decision ?? jsonObj.stage2_decision ?? jsonObj.eligibility ?? jsonObj.verdict ?? jsonObj.include;
-    const decision = normalizeBinaryDecisionLabel(rawDecision) ?? 'UNPARSEABLE';
+    let decision: GroundTruthBinaryLabel | 'UNPARSEABLE' = normalizeBinaryDecisionLabel(rawDecision) ?? 'UNPARSEABLE';
+    if (decision === 'UNPARSEABLE') {
+      const coded = jsonObj.extracted_fields ?? jsonObj.fields ?? jsonObj.coding;
+      if (coded && typeof coded === 'object' && !Array.isArray(coded) && Object.keys(coded).length > 0) {
+        decision = 'INCLUDE';
+      } else if (typeof jsonObj.qa_total === 'number' || typeof jsonObj.qa_score === 'number') {
+        const qaVal = Number(jsonObj.qa_total ?? jsonObj.qa_score);
+        decision = qaVal > 0 ? 'INCLUDE' : 'EXCLUDE';
+      }
+    }
     const rationaleRaw = jsonObj.rationale ?? jsonObj.reasoning ?? jsonObj.explanation ?? jsonObj.reason ?? '';
     return {
       decision,
@@ -160,6 +175,13 @@ export function scorePromptLabPredictions(
     totalCostUsd: Math.round(totalCostUsd * 1_000_000) / 1_000_000,
     totalDurationMs: Math.round(totalDurationMs),
   };
+}
+
+export interface PromptDiffLine {
+  readonly type: 'same' | 'added' | 'removed';
+  readonly lineNumberOld: number | null;
+  readonly lineNumberNew: number | null;
+  readonly text: string;
 }
 
 export function computePromptLineDiff(oldText: string, newText: string): readonly PromptDiffLine[] {

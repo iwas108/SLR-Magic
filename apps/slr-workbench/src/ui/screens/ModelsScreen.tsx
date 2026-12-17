@@ -12,20 +12,23 @@ export function ModelsScreen(): React.ReactElement {
   const [activeProjectName, setActiveProjectName] = useState<string | null>(null);
 
   useEffect(() => {
-    const storedId = safeStorageGet('slr.activeProjectId');
-    fetch('/api/projects')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { projects?: Array<{ id: string; name: string }> } | null) => {
-        const list = data?.projects ?? [];
-        const match = (storedId ? list.find((p) => p.id === storedId) : null) ?? list[0] ?? null;
-        if (match) {
-          setActiveProjectId(match.id);
-          setActiveProjectName(match.name);
-        }
-      })
-      .catch(() => {
-        // Ignore offline/test fetch errors
-      });
+    const syncProject = () => {
+      const storedId = safeStorageGet('slr.activeProjectId');
+      fetch('/api/projects')
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: { projects?: Array<{ id: string; name: string }> } | null) => {
+          const list = data?.projects ?? [];
+          const match = (storedId ? list.find((p) => p.id === storedId) : null) ?? list[0] ?? null;
+          setActiveProjectId(match?.id ?? null);
+          setActiveProjectName(match?.name ?? null);
+        })
+        .catch(() => {
+          // Ignore offline/test fetch errors
+        });
+    };
+    syncProject();
+    window.addEventListener('slr:project-changed', syncProject);
+    return () => window.removeEventListener('slr:project-changed', syncProject);
   }, []);
 
   return (
@@ -66,7 +69,15 @@ export function ModelsScreen(): React.ReactElement {
           </div>
         </div>
 
-        {tab === 'providers' ? <ModelsSettingsPanel /> : <StageSettingsPanel projectId={activeProjectId ?? 'default'} />}
+        {tab === 'providers' ? (
+          <ModelsSettingsPanel />
+        ) : activeProjectId ? (
+          <StageSettingsPanel projectId={activeProjectId} />
+        ) : (
+          <div className="rounded border border-dashed border-[var(--border-default)] p-6 text-xs text-[var(--text-secondary)]">
+            No project selected yet. Create or select a project on the Projects screen before configuring per-project stage assignments.
+          </div>
+        )}
       </div>
     </AppShell>
   );

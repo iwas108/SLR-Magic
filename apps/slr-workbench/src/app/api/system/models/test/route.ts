@@ -8,6 +8,7 @@ const TestModelRequestSchema = z.object({
   profile: z.record(z.string(), z.unknown()).optional(),
   samplePrompt: z.string().optional(),
   systemPrompt: z.string().optional(),
+  responseSchema: z.record(z.string(), z.unknown()).optional(),
 });
 
 export async function POST(request: Request): Promise<Response> {
@@ -44,6 +45,7 @@ export async function POST(request: Request): Promise<Response> {
     profile: resolvedProfile,
     samplePrompt: parsed.data.samplePrompt,
     systemPrompt: parsed.data.systemPrompt,
+    responseSchema: parsed.data.responseSchema,
   });
 
   return Response.json({ ok: result.ok, result });

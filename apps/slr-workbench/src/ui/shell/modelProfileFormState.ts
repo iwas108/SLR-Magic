@@ -18,6 +18,7 @@ export interface ModelProfileFormState {
   customApiKeyHeader: string;
   inputUsdPerMtok: string;
   outputUsdPerMtok: string;
+  notes: string;
   discoverBusy: boolean;
   discoverError: string | null;
   discoveredModels: DiscoveredModelSummary[];
@@ -40,6 +41,7 @@ export function createInitialModelProfileState(initialProfile?: ModelProfile | n
     customApiKeyHeader: initialProfile?.customApiKeyHeader ?? '',
     inputUsdPerMtok: String(initialProfile?.inputUsdPerMtok ?? 0),
     outputUsdPerMtok: String(initialProfile?.outputUsdPerMtok ?? 0),
+    notes: initialProfile?.notes ?? '',
     discoverBusy: false,
     discoverError: null,
     discoveredModels: [],
@@ -48,7 +50,17 @@ export function createInitialModelProfileState(initialProfile?: ModelProfile | n
 
 export type ModelProfileFormAction =
   | { type: 'PATCH'; patch: Partial<ModelProfileFormState> }
+  | { type: 'SWITCH_PROVIDER'; provider: LlmBackendKind }
   | { type: 'APPLY_PRESET'; preset: ProviderPreset };
+
+const PROVIDER_DEFAULT_ENDPOINTS: Record<LlmBackendKind, { baseUrl: string; localFlavor: LocalEngineFlavor | ''; apiKeyVaultKey: string }> = {
+  OLLAMA: { baseUrl: 'http://127.0.0.1:11434', localFlavor: 'ollama', apiKeyVaultKey: '' },
+  LOCAL_OPENAI: { baseUrl: 'http://127.0.0.1:8080/v1', localFlavor: 'llama_server', apiKeyVaultKey: '' },
+  OPENAI: { baseUrl: 'https://api.openai.com/v1', localFlavor: '', apiKeyVaultKey: 'OPENAI_API_KEY' },
+  ANTHROPIC: { baseUrl: 'https://api.anthropic.com', localFlavor: '', apiKeyVaultKey: 'ANTHROPIC_API_KEY' },
+  OPENROUTER: { baseUrl: 'https://openrouter.ai/api/v1', localFlavor: '', apiKeyVaultKey: 'OPENROUTER_API_KEY' },
+  GEMINI: { baseUrl: '', localFlavor: '', apiKeyVaultKey: 'GEMINI_API_KEY' },
+};
 
 export function modelProfileFormReducer(
   state: ModelProfileFormState,
@@ -56,6 +68,18 @@ export function modelProfileFormReducer(
 ): ModelProfileFormState {
   if (action.type === 'PATCH') {
     return { ...state, ...action.patch };
+  }
+  if (action.type === 'SWITCH_PROVIDER') {
+    const defaults = PROVIDER_DEFAULT_ENDPOINTS[action.provider];
+    return {
+      ...state,
+      provider: action.provider,
+      baseUrl: defaults.baseUrl,
+      localFlavor: defaults.localFlavor,
+      apiKeyVaultKey: defaults.apiKeyVaultKey,
+      discoveredModels: [],
+      discoverError: null,
+    };
   }
   const { preset } = action;
   return {
@@ -94,6 +118,7 @@ export function buildModelProfileDraftPayload(
     ...(state.customApiKeyHeader.trim() ? { customApiKeyHeader: state.customApiKeyHeader.trim() } : {}),
     inputUsdPerMtok: Number(state.inputUsdPerMtok),
     outputUsdPerMtok: Number(state.outputUsdPerMtok),
+    ...(state.notes.trim() ? { notes: state.notes.trim() } : {}),
   };
 }
 

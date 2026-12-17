@@ -3,7 +3,6 @@ import type {
   PromptLabCandidateVersion,
   PromptLabExperiment,
 } from '@/domain/prompt-lab/critic-loop-policy';
-import { renderStage4SystemPrompt } from '@/domain/protocol/codebook-renderer';
 import type { SemverBumpKind } from '@/domain/protocol/protocol-lifecycle';
 import type { ProtocolPrompts, ProtocolVersion } from '@/domain/protocol/protocol-version';
 import { err, ok, type Result } from '@/domain/shared/result';
@@ -75,7 +74,7 @@ function getStagePrompts(
       return { systemPrompt: protocol.prompts.stage3.systemPrompt, userPrompt: protocol.prompts.stage3.userPrompt };
     case 'STAGE_4':
       return {
-        systemPrompt: renderStage4SystemPrompt(protocol.prompts.stage4.systemPrompt, protocol.codebook),
+        systemPrompt: protocol.prompts.stage4.systemPrompt,
         userPrompt: protocol.prompts.stage4.userPrompt,
       };
   }
@@ -230,6 +229,9 @@ export function promotePromptLabCandidateToProtocol(
   const exp = list[expIdx]!;
   const candidate = exp.candidates.find((c) => c.versionId === input.candidateId);
   if (!candidate) return err('NOT_FOUND', `Candidate version not found (id: ${input.candidateId}).`);
+  if (exp.stage === 'STAGE_4' && !candidate.systemPrompt.includes('{{codebook_rendered}}')) {
+    return err('VALIDATION_ERROR', 'Stage 4 system prompt must preserve {{codebook_rendered}} before promoting to protocol.');
+  }
 
   const versions = deps.protocols.listByProject(projectId);
   let draft = versions.find((v) => v.status === 'DRAFT');

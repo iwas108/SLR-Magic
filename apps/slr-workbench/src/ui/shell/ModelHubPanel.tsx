@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import {
   formatProviderDisplayLabel,
   isLocalHostUrl,
@@ -30,6 +30,7 @@ export function ModelHubPanel(): React.ReactElement {
     handleTestDraft,
     handleDeleteProfile,
   } = useModelHub();
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   if (loading) {
     return (
@@ -68,6 +69,7 @@ export function ModelHubPanel(): React.ReactElement {
 
       {showForm && (
         <ModelProfileForm
+          key={editingProfile?.id ?? 'new'}
           initialProfile={editingProfile}
           busy={busy}
           onSave={handleSaveProfile}
@@ -122,9 +124,37 @@ export function ModelHubPanel(): React.ReactElement {
                       <button type="button" onClick={() => openEditForm(p)} className="px-2 py-0.5 rounded border border-[var(--border-default)] hover:bg-[var(--bg-subtle)]">
                         Edit
                       </button>
-                      <button type="button" disabled={busy} onClick={() => void handleDeleteProfile(p.id)} className="px-2 py-0.5 rounded border border-[var(--status-error-border)] text-[var(--status-error-text)] hover:bg-[var(--status-error-bg)]">
-                        Delete
-                      </button>
+                      {confirmDeleteId === p.id ? (
+                        <>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => {
+                              setConfirmDeleteId(null);
+                              void handleDeleteProfile(p.id);
+                            }}
+                            className="px-2 py-0.5 rounded border border-[var(--status-error-border)] bg-[var(--status-error-bg)] text-[var(--status-error-text)] font-semibold"
+                          >
+                            Confirm?
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="px-2 py-0.5 rounded border border-[var(--border-default)] hover:bg-[var(--bg-subtle)]"
+                          >
+                            Cancel
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => setConfirmDeleteId(p.id)}
+                          className="px-2 py-0.5 rounded border border-[var(--status-error-border)] text-[var(--status-error-text)] hover:bg-[var(--status-error-bg)]"
+                        >
+                          Delete
+                        </button>
+                      )}
                     </td>
                   </tr>
                 );

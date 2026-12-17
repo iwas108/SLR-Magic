@@ -15,12 +15,16 @@ import type {
   AppSettingsRepositoryPort,
   AuditEventRepositoryPort,
   ClockPort,
+  CodingRepositoryPort,
+  FulltextRepositoryPort,
   HitlDecisionRepositoryPort,
   IdentificationRepositoryPort,
   ProjectRepositoryPort,
   ProtocolRepositoryPort,
   ScreeningRepositoryPort,
 } from '../ports';
+
+import { hydrateFullTextExcerpt, syncStage4CodingItems } from './ground-truth-sync-helpers';
 
 export function groundTruthStorageKey(projectId: string): string {
   return `project.${projectId}.ground_truth_datasets.v2`;
@@ -35,6 +39,8 @@ export interface GroundTruthUseCaseDeps {
   readonly hitlDecisions: HitlDecisionRepositoryPort;
   readonly auditEvents: AuditEventRepositoryPort;
   readonly clock: ClockPort;
+  readonly fulltext?: FulltextRepositoryPort;
+  readonly coding?: CodingRepositoryPort;
 }
 
 function loadDatasets(deps: Pick<GroundTruthUseCaseDeps, 'appSettings'>, projectId: string): GroundTruthDataset[] {
@@ -199,6 +205,7 @@ export function syncGroundTruthFromHumanDecisions(
         recordId: dec.recordId,
         title: rec.title,
         abstract: rec.abstract,
+        fullTextExcerpt: hydrateFullTextExcerpt(deps, projectId, dec.recordId, input.stage),
         year: rec.year,
         authors: rec.authors,
         expectedDecision: label,
@@ -212,7 +219,9 @@ export function syncGroundTruthFromHumanDecisions(
   }
 
   if (targetProtocol && (useTrackA || useTrackB)) {
-    const hitlList = deps.hitlDecisions.listByProtocolStage(projectId, targetProtocol.id, stageNum);
+    const hitlList = [...deps.hitlDecisions.listByProtocolStage(projectId, targetProtocol.id, stageNum)].sort(
+      (a, b) => Number(a.id.startsWith('hd_consensus_')) - Number(b.id.startsWith('hd_consensus_'))
+    );
     for (const dec of hitlList) {
       const isTrackA = dec.track === 'TRACK_A_BLIND';
       if (isTrackA && !useTrackA) continue;
@@ -225,6 +234,7 @@ export function syncGroundTruthFromHumanDecisions(
         recordId: dec.paperId,
         title: rec.title,
         abstract: rec.abstract,
+        fullTextExcerpt: hydrateFullTextExcerpt(deps, projectId, dec.paperId, input.stage),
         year: rec.year,
         authors: rec.authors,
         expectedDecision: label,
@@ -234,6 +244,10 @@ export function syncGroundTruthFromHumanDecisions(
       if (isTrackA) trackACount += 1;
       else trackBCount += 1;
     }
+  }
+
+  if (useReview && input.stage === 'STAGE_4') {
+    reviewCount += syncStage4CodingItems(deps, projectId, recordsById, itemsByRecord);
   }
 
   const syncedItems = Array.from(itemsByRecord.values());

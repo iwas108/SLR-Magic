@@ -4,12 +4,14 @@ import { useCallback, useEffect, useState } from 'react';
 import type { ModelProfile } from '@slr-magic/contracts';
 import type { CriticLoopConfig, PromptLabExperiment } from '@/domain/prompt-lab/critic-loop-policy';
 import type { GroundTruthBinaryLabel, GroundTruthDataset, GroundTruthStage } from '@/domain/prompt-lab/ground-truth-types';
+import type { GroundTruthSplitMode } from '@/domain/prompt-lab/prompt-lab-evaluator';
 import { safeStorageGet } from '@/ui/lib/workbench-mode';
 import {
   fetchPromptLabProjects,
   fetchPromptLabWorkspace,
   postPromptLabAction,
   postPromptLabGroundTruth,
+  type CriticLoopSummary,
   type ProjectListItem,
   type ProtocolSummaryItem,
 } from './promptLabApi';
@@ -30,6 +32,7 @@ export function usePromptLabWorkbench() {
   const [evalBusy, setEvalBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [lastCriticRun, setLastCriticRun] = useState<CriticLoopSummary | null>(null);
 
   const loadAll = useCallback(async (projectId: string) => {
     setBusy(true);
@@ -107,7 +110,15 @@ export function usePromptLabWorkbench() {
       await loadAll(activeProjectId);
       if (json.experiment) {
         setSelectedExperimentId(json.experiment.id);
-        setSelectedCandidateId(json.experiment.activeCandidateId);
+        setSelectedCandidateId(json.bestCandidateId ?? json.experiment.activeCandidateId);
+      }
+      if (json.stoppedReason !== undefined && json.iterationsRun !== undefined) {
+        setLastCriticRun({
+          stoppedReason: json.stoppedReason,
+          iterationsRun: json.iterationsRun,
+          bestCandidateId: json.bestCandidateId,
+          iterationLog: json.iterationLog,
+        });
       }
       setNotice(okMsg);
       return json;
@@ -136,27 +147,29 @@ export function usePromptLabWorkbench() {
     },
     activeCandidate, selectedCandidateId, setSelectedCandidateId,
     modelProfiles, protocolVersions,
-    busy, evalBusy, error, notice,
+    busy, evalBusy, error, notice, lastCriticRun,
     reload: () => (activeProjectId ? loadAll(activeProjectId) : Promise.resolve()),
-    createDataset: (input: { name: string; description?: string; stage: GroundTruthStage; csvText?: string }) =>
+    createDataset: (input: { name: string; description?: string; stage: GroundTruthStage; source?: 'MANUAL' | 'CSV_IMPORT' | 'JSON_IMPORT'; items?: readonly unknown[]; csvText?: string }) =>
       postGroundTruth({ action: 'create', ...input }, `Created ground-truth dataset "${input.name}".`),
-    syncHumanLabels: (stage: GroundTruthStage, name?: string) =>
-      postGroundTruth({ action: 'sync_human', stage, name }, `Synced verified human decisions for ${stage}.`),
-    addItemToDataset: (datasetId: string, item: { title: string; abstract: string; expectedDecision: GroundTruthBinaryLabel; rationale?: string }) =>
-      postGroundTruth({ action: 'upsert_item', datasetId, item }, 'Added item to ground-truth dataset.'),
+    syncHumanLabels: (stage: GroundTruthStage, opts?: { name?: string; includeTrackA?: boolean; includeTrackB?: boolean; includeReviewDecisions?: boolean }) =>
+      postGroundTruth({ action: 'sync_human', stage, ...(opts ?? {}) }, `Synced verified human decisions for ${stage}.`),
+    addItemToDataset: (datasetId: string, item: { id?: string; title: string; abstract: string; expectedDecision: GroundTruthBinaryLabel; expectedExclusionCodes?: readonly string[]; rationale?: string }) =>
+      postGroundTruth({ action: 'upsert_item', datasetId, item }, item.id ? 'Updated ground-truth item.' : 'Added item to ground-truth dataset.'),
     removeItemFromDataset: (datasetId: string, itemId: string) =>
       postGroundTruth({ action: 'remove_item', datasetId, itemId }, 'Removed item from ground-truth dataset.'),
     deleteDataset: (datasetId: string) =>
       postGroundTruth({ action: 'delete', datasetId }, 'Deleted ground-truth dataset.'),
     createExperiment: (input: { name: string; stage: GroundTruthStage; groundTruthDatasetId: string; protocolVersionId?: string }) =>
       postPromptLab({ action: 'create_experiment', ...input }, `Created Prompt Lab experiment "${input.name}".`),
+    deleteExperiment: (experimentId: string) =>
+      postPromptLab({ action: 'delete_experiment', experimentId }, 'Deleted Prompt Lab experiment.'),
     addCandidate: (experimentId: string, input: { label: string; systemPrompt: string; userPrompt: string; parentVersionId?: string | null }) =>
       postPromptLab({ action: 'add_candidate', experimentId, ...input }, `Saved candidate "${input.label}".`),
-    evaluateCandidate: (experimentId: string, candidateId: string, modelProfileId: string, maxItems?: number) =>
-      postPromptLab({ action: 'evaluate', experimentId, candidateId, modelProfileId, ...(maxItems ? { maxItems } : {}) }, 'Evaluation completed.', true),
-    runCriticLoop: (experimentId: string, input: { baseCandidateId: string; evaluatorProfileId: string; criticProfileId?: string; config: CriticLoopConfig; maxItems?: number }) =>
+    evaluateCandidate: (experimentId: string, candidateId: string, modelProfileId: string, maxItems?: number, splitMode?: GroundTruthSplitMode) =>
+      postPromptLab({ action: 'evaluate', experimentId, candidateId, modelProfileId, ...(maxItems ? { maxItems } : {}), ...(splitMode ? { splitMode } : {}) }, 'Evaluation completed.', true),
+    runCriticLoop: (experimentId: string, input: { baseCandidateId: string; evaluatorProfileId: string; criticProfileId?: string; config: CriticLoopConfig; maxItems?: number; splitMode?: GroundTruthSplitMode }) =>
       postPromptLab({ action: 'critic_loop', experimentId, ...input }, 'Critic auto-loop completed.', true),
-    promoteCandidate: (experimentId: string, candidateId: string, changeNote?: string) =>
-      postPromptLab({ action: 'promote', experimentId, candidateId, changeNote }, 'Promoted prompt candidate to protocol draft.'),
+    promoteCandidate: (experimentId: string, candidateId: string, changeNote?: string, bumpKind?: 'patch' | 'minor' | 'major') =>
+      postPromptLab({ action: 'promote', experimentId, candidateId, changeNote, ...(bumpKind ? { bumpKind } : {}) }, 'Promoted prompt candidate to protocol draft.'),
   };
 }

@@ -96,7 +96,7 @@ export function ModelProfileForm({
         </div>
         <div>
           <label htmlFor="mp-provider" className="block font-medium mb-1">Provider Backend</label>
-          <select id="mp-provider" value={state.provider} onChange={(e) => patch({ provider: e.target.value as LlmBackendKind })} className={themeTokens.classes.input}>
+          <select id="mp-provider" value={state.provider} onChange={(e) => dispatch({ type: 'SWITCH_PROVIDER', provider: e.target.value as LlmBackendKind })} className={themeTokens.classes.input}>
             <option value="OLLAMA">Ollama (Local)</option>
             <option value="LOCAL_OPENAI">OpenAI-Compatible (Local / Custom)</option>
             <option value="OPENAI">OpenAI</option>
@@ -207,6 +207,11 @@ export function ModelProfileForm({
           <input id="mp-keep-alive" type="text" value={state.keepAlive} onChange={(e) => patch({ keepAlive: e.target.value })} className={themeTokens.classes.input} placeholder="e.g. 10m" />
         </div>
       )}
+
+      <div>
+        <label htmlFor="mp-notes" className="block font-medium mb-1">Notes (Optional)</label>
+        <input id="mp-notes" type="text" value={state.notes} onChange={(e) => patch({ notes: e.target.value })} className={themeTokens.classes.input} placeholder="Hardware host, quantization, or benchmark notes" />
+      </div>
 
       <div className="flex items-center justify-end gap-2 pt-2">
         <button type="button" onClick={onCancel} className={themeTokens.classes.buttonSecondary}>Cancel</button>

@@ -2,22 +2,15 @@
 
 import React from 'react';
 import type { ModelProfile } from '@slr-magic/contracts';
-import {
-  DEFAULT_CRITIC_LOOP_CONFIG,
-  type CriticLoopConfig,
-  type PromptLabCandidateVersion,
-  type PromptLabExperiment,
-} from '@/domain/prompt-lab/critic-loop-policy';
-import {
-  formatGroundTruthStageLabel,
-  type GroundTruthDataset,
-  type GroundTruthStage,
-} from '@/domain/prompt-lab/ground-truth-types';
+import type { CriticLoopConfig, PromptLabCandidateVersion, PromptLabExperiment } from '@/domain/prompt-lab/critic-loop-policy';
+import { formatGroundTruthStageLabel, type GroundTruthDataset, type GroundTruthStage } from '@/domain/prompt-lab/ground-truth-types';
+import type { GroundTruthSplitMode } from '@/domain/prompt-lab/prompt-lab-evaluator';
 import { WorkbenchLink } from '@/ui/lib/workbench-mode';
 import { themeTokens } from '@/ui/theme/tokens';
 import { PromptDiffViewer } from './PromptDiffViewer';
 import { PromptFailureInspector } from './PromptFailureInspector';
-import type { ProtocolSummaryItem } from './usePromptLabWorkbench';
+import { PromptLabCriticAndPromoteCards } from './PromptLabCriticAndPromoteCards';
+import type { CriticLoopSummary, ProtocolSummaryItem } from './promptLabApi';
 import { usePromptLabWorkspacePanelState } from './usePromptLabWorkspacePanelState';
 
 const STAGE_OPTIONS: readonly GroundTruthStage[] = ['STAGE_1', 'STAGE_2', 'STAGE_3', 'STAGE_4'];
@@ -29,25 +22,34 @@ export interface PromptLabWorkspacePanelProps {
   readonly activeCandidate: PromptLabCandidateVersion | null;
   readonly modelProfiles: readonly ModelProfile[];
   readonly protocolVersions: readonly ProtocolSummaryItem[];
+  readonly lastCriticRun?: CriticLoopSummary | null;
   readonly busy: boolean;
   readonly evalBusy: boolean;
   readonly onSelectExperiment: (id: string) => void;
   readonly onSelectCandidate: (id: string) => void;
   readonly onCreateExperiment: (input: { name: string; stage: GroundTruthStage; groundTruthDatasetId: string; protocolVersionId?: string }) => Promise<unknown>;
+  readonly onDeleteExperiment: (experimentId: string) => Promise<unknown>;
   readonly onAddCandidate: (experimentId: string, input: { label: string; systemPrompt: string; userPrompt: string; parentVersionId?: string | null }) => Promise<unknown>;
-  readonly onEvaluate: (experimentId: string, candidateId: string, modelProfileId: string, maxItems?: number) => Promise<unknown>;
-  readonly onRunCriticLoop: (experimentId: string, input: { baseCandidateId: string; evaluatorProfileId: string; criticProfileId?: string; config: CriticLoopConfig; maxItems?: number }) => Promise<unknown>;
-  readonly onPromote: (experimentId: string, candidateId: string, changeNote?: string) => Promise<unknown>;
+  readonly onEvaluate: (experimentId: string, candidateId: string, modelProfileId: string, maxItems?: number, splitMode?: GroundTruthSplitMode) => Promise<unknown>;
+  readonly onRunCriticLoop: (experimentId: string, input: { baseCandidateId: string; evaluatorProfileId: string; criticProfileId?: string; config: CriticLoopConfig; maxItems?: number; splitMode?: GroundTruthSplitMode }) => Promise<unknown>;
+  readonly onPromote: (experimentId: string, candidateId: string, changeNote?: string, bumpKind?: 'patch' | 'minor' | 'major') => Promise<unknown>;
 }
 
 export function PromptLabWorkspacePanel(props: PromptLabWorkspacePanelProps): React.ReactElement {
   const {
-    datasets, experiments, activeExperiment, activeCandidate, modelProfiles, protocolVersions,
+    datasets, experiments, activeExperiment, activeCandidate, modelProfiles, protocolVersions, lastCriticRun,
     busy, evalBusy, onSelectExperiment, onSelectCandidate,
-    onCreateExperiment, onAddCandidate, onEvaluate, onRunCriticLoop, onPromote,
+    onCreateExperiment, onDeleteExperiment, onAddCandidate, onEvaluate, onRunCriticLoop, onPromote,
   } = props;
 
   const s = usePromptLabWorkspacePanelState({ datasets, modelProfiles, activeCandidate });
+
+  function handleSafeSelectCandidate(nextId: string): void {
+    if (s.isDirty && typeof window !== 'undefined' && !window.confirm('Discard unsaved prompt edits on the current candidate?')) {
+      return;
+    }
+    onSelectCandidate(nextId);
+  }
 
   async function handleCreateExp(e: React.FormEvent): Promise<void> {
     e.preventDefault();
@@ -58,6 +60,11 @@ export function PromptLabWorkspacePanel(props: PromptLabWorkspacePanelProps): Re
 
   return (
     <div className="space-y-6 text-xs">
+      {protocolVersions.length === 0 && (
+        <div className="rounded border border-dashed border-[var(--border-default)] p-4 text-xs text-[var(--text-secondary)]">
+          No protocol version exists yet. Create or initialize a protocol on the Protocol screen before starting Prompt Lab experiments.
+        </div>
+      )}
       <form onSubmit={(e) => void handleCreateExp(e)} className={`${themeTokens.classes.surfaceCard} grid grid-cols-1 md:grid-cols-4 gap-3 items-end`}>
         <div>
           <label htmlFor="pl-exp-name" className={themeTokens.classes.label}>New experiment name</label>
@@ -72,7 +79,11 @@ export function PromptLabWorkspacePanel(props: PromptLabWorkspacePanelProps): Re
         <div>
           <label htmlFor="pl-exp-ds" className={themeTokens.classes.label}>Ground-truth dataset</label>
           <select id="pl-exp-ds" value={s.expDatasetId} onChange={(e) => s.setExpDatasetId(e.target.value)} className={themeTokens.classes.input}>
-            {datasets.length === 0 ? <option value="">No datasets available</option> : datasets.map((d) => <option key={d.id} value={d.id}>{d.name} ({d.items.length})</option>)}
+            {s.stageDatasets.length === 0 ? (
+              datasets.length === 0 ? <option value="">No datasets available</option> : datasets.map((d) => <option key={d.id} value={d.id}>{d.name} ({d.items.length})</option>)
+            ) : (
+              s.stageDatasets.map((d) => <option key={d.id} value={d.id}>{d.name} ({d.items.length})</option>)
+            )}
           </select>
         </div>
         <button type="submit" disabled={busy || !s.expName.trim() || !s.expDatasetId || protocolVersions.length === 0} className={themeTokens.classes.buttonPrimary}>
@@ -81,27 +92,45 @@ export function PromptLabWorkspacePanel(props: PromptLabWorkspacePanelProps): Re
       </form>
 
       {experiments.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {experiments.map((exp) => (
-            <button
-              key={exp.id}
-              type="button"
-              onClick={() => onSelectExperiment(exp.id)}
-              className={`px-3 py-1.5 rounded border ${
-                activeExperiment?.id === exp.id
-                  ? 'border-[var(--primary)] bg-[var(--primary)]/10 text-[var(--text-primary)] font-semibold'
-                  : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
-              }`}
-            >
-              {exp.name} · {formatGroundTruthStageLabel(exp.stage)} ({exp.candidates.length} versions)
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap gap-2">
+            {experiments.map((exp) => (
+              <button
+                key={exp.id}
+                type="button"
+                onClick={() => { s.setConfirmDeleteExp(false); onSelectExperiment(exp.id); }}
+                className={`px-3 py-1.5 rounded border ${
+                  activeExperiment?.id === exp.id
+                    ? 'border-[var(--primary)] bg-[var(--primary)]/10 text-[var(--text-primary)] font-semibold'
+                    : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
+                }`}
+              >
+                {exp.name} · {formatGroundTruthStageLabel(exp.stage)} ({exp.candidates.length} versions)
+              </button>
+            ))}
+          </div>
+          {activeExperiment && (
+            s.confirmDeleteExp ? (
+              <div className="flex items-center gap-1.5">
+                <button type="button" disabled={busy} onClick={() => { s.setConfirmDeleteExp(false); void onDeleteExperiment(activeExperiment.id); }} className="px-2.5 py-1 rounded border border-[var(--status-error-border)] bg-[var(--status-error-bg)] text-xs font-semibold text-[var(--status-error-text)]">
+                  Confirm Delete Experiment
+                </button>
+                <button type="button" onClick={() => s.setConfirmDeleteExp(false)} className="px-2.5 py-1 rounded border border-[var(--border-default)] text-xs">
+                  Cancel
+                </button>
+              </div>
+            ) : (
+              <button type="button" disabled={busy} onClick={() => s.setConfirmDeleteExp(true)} className="px-2.5 py-1 rounded border border-[var(--status-error-border)] text-xs text-[var(--status-error-text)]">
+                Delete Experiment
+              </button>
+            )
+          )}
         </div>
       )}
 
       {activeExperiment && activeCandidate && (
         <div className="space-y-4">
-          <div className={`${themeTokens.classes.surfaceCard} grid grid-cols-1 lg:grid-cols-4 gap-3 items-end`}>
+          <div className={`${themeTokens.classes.surfaceCard} grid grid-cols-1 lg:grid-cols-5 gap-3 items-end`}>
             <div>
               <label htmlFor="pl-eval-model" className={themeTokens.classes.label}>Evaluator model profile</label>
               <select id="pl-eval-model" value={s.evalProfileId} onChange={(e) => s.setEvalProfileId(e.target.value)} className={themeTokens.classes.input}>
@@ -116,11 +145,19 @@ export function PromptLabWorkspacePanel(props: PromptLabWorkspacePanelProps): Re
               </select>
             </div>
             <div>
+              <label htmlFor="pl-split-mode" className={themeTokens.classes.label}>Dataset split</label>
+              <select id="pl-split-mode" value={s.splitMode} onChange={(e) => s.setSplitMode(e.target.value as GroundTruthSplitMode)} className={themeTokens.classes.input}>
+                <option value="ALL">All items (100%)</option>
+                <option value="TRAIN">Calibration split (~80%)</option>
+                <option value="HOLDOUT">Hold-out split (~20%)</option>
+              </select>
+            </div>
+            <div>
               <label htmlFor="pl-sample-limit" className={themeTokens.classes.label}>Sample limit (optional)</label>
               <input id="pl-sample-limit" type="number" min={1} value={s.sampleLimit} onChange={(e) => s.setSampleLimit(e.target.value)} placeholder="All items" className={themeTokens.classes.input} />
             </div>
             <div className="flex flex-wrap gap-2">
-              <button type="button" disabled={evalBusy || !s.evalProfileId} onClick={() => { const n = Number.parseInt(s.sampleLimit, 10); void onEvaluate(activeExperiment.id, activeCandidate.versionId, s.evalProfileId, Number.isFinite(n) && n > 0 ? n : undefined); }} className={themeTokens.classes.buttonPrimary}>
+              <button type="button" disabled={evalBusy || !s.evalProfileId} onClick={() => { const n = Number.parseInt(s.sampleLimit, 10); void onEvaluate(activeExperiment.id, activeCandidate.versionId, s.evalProfileId, Number.isFinite(n) && n > 0 ? n : undefined, s.splitMode); }} className={themeTokens.classes.buttonPrimary}>
                 {evalBusy ? 'Evaluating...' : 'Evaluate Candidate'}
               </button>
               {modelProfiles.length === 0 && (
@@ -134,7 +171,7 @@ export function PromptLabWorkspacePanel(props: PromptLabWorkspacePanelProps): Re
               <button
                 key={c.versionId}
                 type="button"
-                onClick={() => onSelectCandidate(c.versionId)}
+                onClick={() => handleSafeSelectCandidate(c.versionId)}
                 className={`px-3 py-1.5 rounded border text-left ${
                   activeCandidate.versionId === c.versionId
                     ? 'border-[var(--primary)] bg-[var(--primary)]/10 text-[var(--text-primary)] font-semibold'
@@ -197,49 +234,31 @@ export function PromptLabWorkspacePanel(props: PromptLabWorkspacePanelProps): Re
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <div className={`${themeTokens.classes.surfaceCard} space-y-3`}>
-                  <h3 className="text-sm font-semibold text-[var(--text-primary)]">Bounded Critic Auto-Loop</h3>
-                  <div className="grid grid-cols-3 gap-2">
-                    <label className="block"><span className={themeTokens.classes.label}>Max iterations</span><input type="number" min={1} max={5} value={s.maxIterations} onChange={(e) => s.setMaxIterations(Number(e.target.value) || 1)} className={themeTokens.classes.input} /></label>
-                    <label className="block"><span className={themeTokens.classes.label}>Target recall</span><input type="number" step="0.05" min={0} max={1} value={s.targetRecall} onChange={(e) => s.setTargetRecall(Number(e.target.value) || 0)} className={themeTokens.classes.input} /></label>
-                    <label className="block"><span className={themeTokens.classes.label}>Target F1</span><input type="number" step="0.05" min={0} max={1} value={s.targetF1} onChange={(e) => s.setTargetF1(Number(e.target.value) || 0)} className={themeTokens.classes.input} /></label>
-                  </div>
-                  <label className="flex items-center gap-2">
-                    <input type="checkbox" checked={!s.allowRecallRegression} onChange={(e) => s.setAllowRecallRegression(!e.target.checked)} />
-                    <span>Block proposals that regress recall</span>
-                  </label>
-                  <button
-                    type="button"
-                    disabled={evalBusy || !s.evalProfileId}
-                    onClick={() => {
-                      const n = Number.parseInt(s.sampleLimit, 10);
-                      void onRunCriticLoop(activeExperiment.id, {
-                        baseCandidateId: activeCandidate.versionId,
-                        evaluatorProfileId: s.evalProfileId,
-                        criticProfileId: s.criticProfileId || undefined,
-                        config: { maxIterations: s.maxIterations, targetRecall: s.targetRecall, targetF1: s.targetF1, targetKappa: DEFAULT_CRITIC_LOOP_CONFIG.targetKappa, allowRecallRegression: s.allowRecallRegression },
-                        ...(Number.isFinite(n) && n > 0 ? { maxItems: n } : {}),
-                      });
-                    }}
-                    className={themeTokens.classes.buttonPrimary}
-                  >
-                    {evalBusy ? 'Running Critic Loop...' : 'Run Critic Auto-Loop'}
-                  </button>
-                </div>
-
-                <div className={`${themeTokens.classes.surfaceCard} space-y-3`}>
-                  <h3 className="text-sm font-semibold text-[var(--text-primary)]">Promote Candidate to Protocol Draft (Human Gate)</h3>
-                  <p className="text-[var(--text-secondary)]">Critic proposals never auto-edit your protocol. Promote a validated candidate explicitly when ready.</p>
-                  <input aria-label="Protocol promotion change note" value={s.promoteNote} onChange={(e) => s.setPromoteNote(e.target.value)} placeholder="Promotion note (optional)" className={themeTokens.classes.input} />
-                  <div className="flex flex-wrap gap-2">
-                    <button type="button" disabled={busy} onClick={() => void onPromote(activeExperiment.id, activeCandidate.versionId, s.promoteNote.trim() || undefined)} className={themeTokens.classes.buttonPrimary}>
-                      Promote to Protocol Draft
-                    </button>
-                    <WorkbenchLink href="/?screen=protocol&tab=prompts" className={themeTokens.classes.buttonSecondary}>View in Protocol</WorkbenchLink>
-                  </div>
-                </div>
-              </div>
+              <PromptLabCriticAndPromoteCards
+                activeExperiment={activeExperiment}
+                activeCandidate={activeCandidate}
+                evalProfileId={s.evalProfileId}
+                criticProfileId={s.criticProfileId}
+                sampleLimit={s.sampleLimit}
+                splitMode={s.splitMode}
+                maxIterations={s.maxIterations}
+                targetRecall={s.targetRecall}
+                targetF1={s.targetF1}
+                allowRecallRegression={s.allowRecallRegression}
+                promoteNote={s.promoteNote}
+                bumpKind={s.bumpKind}
+                lastCriticRun={lastCriticRun ?? null}
+                busy={busy}
+                evalBusy={evalBusy}
+                onMaxIterationsChange={s.setMaxIterations}
+                onTargetRecallChange={s.setTargetRecall}
+                onTargetF1Change={s.setTargetF1}
+                onAllowRecallRegressionChange={s.setAllowRecallRegression}
+                onPromoteNoteChange={s.setPromoteNote}
+                onBumpKindChange={s.setBumpKind}
+                onRunCriticLoop={onRunCriticLoop}
+                onPromote={onPromote}
+              />
 
               <PromptFailureInspector predictions={activeCandidate.predictions ?? []} />
             </div>

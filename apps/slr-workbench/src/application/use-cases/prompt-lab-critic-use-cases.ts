@@ -1,4 +1,3 @@
-import type { ModelProfile } from '@slr-magic/contracts';
 import {
   buildCriticMetaPrompt,
   hasReachedCriticTargets,
@@ -8,17 +7,15 @@ import {
   type PromptLabCandidateVersion,
   type PromptLabExperiment,
 } from '@/domain/prompt-lab/critic-loop-policy';
-import type { GroundTruthDataset } from '@/domain/prompt-lab/ground-truth-types';
 import {
-  parseModelDecisionOutput,
-  scorePromptLabPredictions,
-  type PromptLabPredictionItem,
+  CRITIC_RESPONSE_SCHEMA,
+  type GroundTruthSplitMode,
 } from '@/domain/prompt-lab/prompt-lab-evaluator';
-import { renderStage1UserPrompt, renderStage2Or3UserPrompt } from '@/domain/screening/prompt-and-cost';
 import { err, ok, type Result } from '@/domain/shared/result';
 import { getGroundTruthDataset } from './ground-truth-use-cases';
 import { isLocalLlmProvider } from '@/domain/llm/model-profile-policy';
 import { getModelProfileById } from './model-profiles-use-cases';
+import { runEvaluationPass } from './prompt-lab-eval-runner';
 import {
   addPromptLabCandidate,
   loadProjectExperiments,
@@ -27,98 +24,11 @@ import {
   type PromptLabUseCaseDeps,
 } from './prompt-lab-use-cases';
 
-function renderItemPrompt(ds: GroundTruthDataset, itemIdx: number, template: string): string {
-  const item = ds.items[itemIdx]!;
-  const yearText = item.year !== null && item.year !== undefined ? String(item.year) : 'Not reported';
-  const base = ds.stage === 'STAGE_1'
-    ? renderStage1UserPrompt(template, {
-        title: item.title,
-        year: item.year ?? null,
-        authorKeywords: item.authors ?? '',
-        indexTerms: '',
-        abstract: item.abstract,
-      })
-    : renderStage2Or3UserPrompt(
-        template,
-        { id: item.recordId ?? item.id, title: item.title },
-        item.fullTextExcerpt || item.abstract || item.title
-      );
-  return base
-    .replaceAll('{{title}}', item.title.trim() || '(Untitled)')
-    .replaceAll('{{authors}}', item.authors?.trim() || 'Unknown')
-    .replaceAll('{{year}}', yearText)
-    .replaceAll('{{abstract}}', item.abstract.trim() || '(Abstract missing)')
-    .replaceAll('{{full_text}}', (item.fullTextExcerpt || item.abstract || item.title).trim());
-}
-
-async function runEvaluationPass(
-  deps: PromptLabUseCaseDeps,
-  ds: GroundTruthDataset,
-  candidate: PromptLabCandidateVersion,
-  profile: ModelProfile,
-  maxItems?: number
-): Promise<PromptLabCandidateVersion> {
-  const runner = deps.modelRunner!;
-  const items = maxItems && maxItems > 0 ? ds.items.slice(0, maxItems) : ds.items;
-  const predictions: PromptLabPredictionItem[] = [];
-
-  for (let i = 0; i < items.length; i++) {
-    const item = items[i]!;
-    const userPrompt = renderItemPrompt(ds, i, candidate.userPrompt);
-    const res = await runner.generateWithProfile({
-      profile,
-      systemPrompt: candidate.systemPrompt,
-      userPrompt,
-      responseSchema: {
-        type: 'object',
-        properties: {
-          decision: { type: 'string', enum: ['INCLUDE', 'EXCLUDE'] },
-          rationale: { type: 'string' },
-          exclusion_codes: { type: 'array', items: { type: 'string' } },
-        },
-        required: ['decision', 'rationale'],
-      },
-      recordId: item.recordId ?? item.id,
-      timeoutMs: isLocalLlmProvider(profile.provider) ? 300_000 : 60_000,
-    });
-    const parsed = res.ok
-      ? parseModelDecisionOutput(res.responseText)
-      : { decision: 'UNPARSEABLE' as const, exclusionCodes: [], rationale: res.errorMessage ?? 'Model call failed' };
-    const matched = parsed.decision === item.expectedDecision;
-    const errorType: PromptLabPredictionItem['errorType'] =
-      parsed.decision === 'UNPARSEABLE' ? 'PARSE_ERROR'
-        : matched ? 'NONE'
-          : item.expectedDecision === 'INCLUDE' ? 'FALSE_NEGATIVE'
-            : 'FALSE_POSITIVE';
-    predictions.push({
-      itemId: item.id,
-      title: item.title,
-      expectedDecision: item.expectedDecision,
-      predictedDecision: parsed.decision,
-      matched,
-      errorType,
-      predictedExclusionCodes: parsed.exclusionCodes,
-      expectedExclusionCodes: item.expectedExclusionCodes ?? [],
-      modelRationale: parsed.rationale,
-      rawResponsePreview: res.responseText.slice(0, 320),
-      durationMs: res.durationMs,
-      costUsd: res.costUsd,
-    });
-  }
-
-  return {
-    ...candidate,
-    modelProfileId: profile.id,
-    metrics: scorePromptLabPredictions(predictions),
-    predictions,
-  };
-}
-
 export async function evaluatePromptLabCandidate(
   deps: PromptLabUseCaseDeps,
   projectId: string,
   experimentId: string,
-  input: { readonly candidateId: string; readonly modelProfileId: string; readonly maxItems?: number }
+  input: { readonly candidateId: string; readonly modelProfileId: string; readonly maxItems?: number; readonly splitMode?: GroundTruthSplitMode }
 ): Promise<Result<{ readonly experiment: PromptLabExperiment; readonly candidate: PromptLabCandidateVersion }>> {
   if (!deps.modelRunner) return err('CONFLICT', 'Model runner is not configured in this environment.');
   if (!deps.projects.findById(projectId)) return err('NOT_FOUND', `Project not found (id: ${projectId}).`);
@@ -137,7 +47,8 @@ export async function evaluatePromptLabCandidate(
     return err('VALIDATION_ERROR', 'Ground-truth dataset has 0 items. Add or import items before evaluating.');
   }
 
-  const evaluated = await runEvaluationPass(deps, dsRes.value, exp.candidates[candIdx]!, profile, input.maxItems);
+  const protocol = deps.protocols.findById(projectId, exp.protocolVersionId) ?? deps.protocols.listByProject(projectId)[0] ?? null;
+  const evaluated = await runEvaluationPass(deps, dsRes.value, exp.candidates[candIdx]!, profile, protocol, input.maxItems, input.splitMode ?? 'ALL');
   const nowIso = deps.clock.nowIso();
   const nextExp: PromptLabExperiment = {
     ...exp,
@@ -172,6 +83,7 @@ export async function runPromptLabCriticLoop(
     readonly criticProfileId?: string;
     readonly config?: unknown;
     readonly maxItems?: number;
+    readonly splitMode?: GroundTruthSplitMode;
   }
 ): Promise<Result<{
   readonly experiment: PromptLabExperiment;
@@ -204,6 +116,7 @@ export async function runPromptLabCriticLoop(
       candidateId: bestCandidate.versionId,
       modelProfileId: evalProfile.id,
       maxItems: input.maxItems,
+      splitMode: input.splitMode,
     });
     if (!baseEval.ok) return baseEval;
     currentExp = baseEval.value.experiment;
@@ -234,12 +147,23 @@ export async function runPromptLabCriticLoop(
       profile: criticProfile,
       systemPrompt: meta.systemPrompt,
       userPrompt: meta.userPrompt,
+      responseSchema: CRITIC_RESPONSE_SCHEMA,
       recordId: `critic-${experimentId}-iter-${iter}`,
       timeoutMs: isLocalLlmProvider(criticProfile.provider) ? 300_000 : 90_000,
     });
-    if (!criticRes.ok) { stoppedReason = 'CRITIC_PARSE_ERROR'; break; }
+    if (!criticRes.ok) {
+      const msg = criticRes.errorMessage || 'Critic model call failed.';
+      if (iterationsRun === 0) return err('CONFLICT', msg);
+      stoppedReason = 'CRITIC_PARSE_ERROR';
+      iterationLog.push({ iteration: iter, candidateId: bestCandidate.versionId, summary: 'Critic request failed', improved: false, reason: msg });
+      break;
+    }
     const proposalRes = parseCriticProposalOutput(criticRes.responseText, bestCandidate.systemPrompt, bestCandidate.userPrompt);
-    if (!proposalRes.ok) { stoppedReason = 'CRITIC_PARSE_ERROR'; break; }
+    if (!proposalRes.ok) {
+      stoppedReason = 'CRITIC_PARSE_ERROR';
+      iterationLog.push({ iteration: iter, candidateId: bestCandidate.versionId, summary: 'Critic response unparseable', improved: false, reason: proposalRes.error });
+      break;
+    }
 
     const addRes = addPromptLabCandidate(deps, projectId, experimentId, {
       label: `Critic Iter ${iter}`,
@@ -257,6 +181,7 @@ export async function runPromptLabCriticLoop(
       candidateId: newCandId,
       modelProfileId: evalProfile.id,
       maxItems: input.maxItems,
+      splitMode: input.splitMode,
     });
     if (!evalRes.ok) return evalRes;
     currentExp = evalRes.value.experiment;
@@ -276,6 +201,11 @@ export async function runPromptLabCriticLoop(
     }
   }
 
+  if (currentExp.activeCandidateId !== bestCandidate.versionId) {
+    currentExp = { ...currentExp, activeCandidateId: bestCandidate.versionId, updatedAt: deps.clock.nowIso() };
+    const latestList = loadProjectExperiments(deps, projectId);
+    saveProjectExperiments(deps, projectId, latestList.map((e) => (e.id === experimentId ? currentExp : e)));
+  }
   deps.auditEvents.insertProjectScoped(projectId, {
     id: nextPromptLabId(deps),
     eventType: 'PROMPT_LAB_CRITIC_LOOP_COMPLETED',

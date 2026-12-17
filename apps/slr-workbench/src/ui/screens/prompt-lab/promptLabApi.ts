@@ -62,6 +62,19 @@ export async function postPromptLabGroundTruth(
   return json;
 }
 
+export interface CriticLoopSummary {
+  readonly stoppedReason: string;
+  readonly iterationsRun: number;
+  readonly bestCandidateId?: string;
+  readonly iterationLog?: ReadonlyArray<{
+    readonly iteration: number;
+    readonly candidateId: string;
+    readonly summary: string;
+    readonly improved: boolean;
+    readonly reason: string;
+  }>;
+}
+
 export async function postPromptLabAction(
   projectId: string,
   payload: Record<string, unknown>,
@@ -70,6 +83,9 @@ export async function postPromptLabAction(
   candidate?: PromptLabCandidateVersion;
   stoppedReason?: string;
   iterationsRun?: number;
+  bestCandidateId?: string;
+  iterationLog?: CriticLoopSummary['iterationLog'];
+  deletedId?: string;
 }> {
   const res = await fetch(`/api/projects/${encodeURIComponent(projectId)}/prompt-lab`, {
     method: 'POST',
@@ -81,6 +97,9 @@ export async function postPromptLabAction(
     candidate?: PromptLabCandidateVersion;
     stoppedReason?: string;
     iterationsRun?: number;
+    bestCandidateId?: string;
+    iterationLog?: CriticLoopSummary['iterationLog'];
+    deletedId?: string;
     error?: string;
   };
   if (!res.ok) throw new Error(json.error ?? 'Prompt Lab request failed.');

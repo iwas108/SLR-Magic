@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { ModelProfile } from '@slr-magic/contracts';
 import type { ModelProfileTestResult } from '@/domain/llm/model-hub-types';
 import { formatProviderDisplayLabel } from '@/domain/llm/model-profile-policy';
@@ -13,6 +13,32 @@ export interface ModelProfileTestCardProps {
   readonly externalResult?: ModelProfileTestResult | null;
 }
 
+const JSON_SMOKE_SCHEMA: Record<string, unknown> = {
+  type: 'object',
+  properties: {
+    decision: { type: 'string', enum: ['INCLUDE', 'EXCLUDE'] },
+    confidence: { type: 'number' },
+    rationale: { type: 'string' },
+  },
+  required: ['decision', 'confidence', 'rationale'],
+  additionalProperties: false,
+};
+
+function checkJsonSmokeOutput(text: string | undefined): { valid: boolean; note: string } | null {
+  if (!text) return null;
+  try {
+    const parsed = JSON.parse(text) as Record<string, unknown>;
+    const okDecision = parsed.decision === 'INCLUDE' || parsed.decision === 'EXCLUDE';
+    const okConf = typeof parsed.confidence === 'number';
+    const okRat = typeof parsed.rationale === 'string' && parsed.rationale.length > 0;
+    return okDecision && okConf && okRat
+      ? { valid: true, note: 'Valid structured JSON schema output' }
+      : { valid: false, note: 'JSON parsed, but missing decision/confidence/rationale' };
+  } catch {
+    return { valid: false, note: 'Response is not valid JSON' };
+  }
+}
+
 export function ModelProfileTestCard({
   profiles,
   selectedProfileId,
@@ -22,11 +48,20 @@ export function ModelProfileTestCard({
   const [samplePrompt, setSamplePrompt] = useState(
     'Reply with one short sentence confirming you are ready for systematic literature review screening.'
   );
+  const [jsonSmokeTest, setJsonSmokeTest] = useState(false);
   const [busy, setBusy] = useState(false);
   const [localResult, setLocalResult] = useState<ModelProfileTestResult | null>(null);
   const [requestError, setRequestError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (externalResult !== undefined) {
+      setLocalResult(null);
+      setRequestError(null);
+    }
+  }, [externalResult]);
+
   const activeResult = localResult ?? externalResult ?? null;
+  const jsonSmokeStatus = jsonSmokeTest && activeResult?.ok ? checkJsonSmokeOutput(activeResult.responseText) : null;
 
   const handleRunPing = async (): Promise<void> => {
     if (!selectedProfileId) return;
@@ -34,12 +69,16 @@ export function ModelProfileTestCard({
     setRequestError(null);
     setLocalResult(null);
     try {
+      const effectivePrompt = jsonSmokeTest
+        ? 'Screen this dummy abstract: "A randomized trial of AI triage in radiology." Return JSON with decision INCLUDE, confidence 0.9, rationale "Matches clinical AI trial criteria."'
+        : samplePrompt;
       const res = await fetch('/api/system/models/test', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           profileId: selectedProfileId,
-          samplePrompt,
+          samplePrompt: effectivePrompt,
+          ...(jsonSmokeTest ? { responseSchema: JSON_SMOKE_SCHEMA } : {}),
         }),
       });
       const data = (await res.json()) as {
@@ -111,8 +150,17 @@ export function ModelProfileTestCard({
             type="text"
             value={samplePrompt}
             onChange={(e) => setSamplePrompt(e.target.value)}
+            disabled={jsonSmokeTest}
             className={themeTokens.classes.input}
           />
+          <label className="mt-1.5 flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={jsonSmokeTest}
+              onChange={(e) => setJsonSmokeTest(e.target.checked)}
+            />
+            <span>Run Structured-Output JSON Schema Smoke Test</span>
+          </label>
         </div>
       </div>
 
@@ -152,8 +200,21 @@ export function ModelProfileTestCard({
           </div>
 
           {activeResult.ok ? (
-            <div className="rounded border border-[var(--border-default)] bg-[var(--bg-base)] p-2.5 text-[var(--text-primary)] whitespace-pre-wrap">
-              {activeResult.responseText || '(Empty response)'}
+            <div className="space-y-1.5">
+              {jsonSmokeStatus && (
+                <div
+                  className={`inline-block rounded px-2 py-0.5 text-xs font-medium border ${
+                    jsonSmokeStatus.valid
+                      ? 'border-[var(--status-include-border)] bg-[var(--status-include-bg)]/20 text-[var(--status-include-fg)]'
+                      : 'border-[var(--status-error-border)] bg-[var(--status-error-bg)] text-[var(--status-error-text)]'
+                  }`}
+                >
+                  JSON Smoke Test: {jsonSmokeStatus.note}
+                </div>
+              )}
+              <div className="rounded border border-[var(--border-default)] bg-[var(--bg-base)] p-2.5 text-[var(--text-primary)] whitespace-pre-wrap">
+                {activeResult.responseText || '(Empty response)'}
+              </div>
             </div>
           ) : (
             <div className="text-[var(--status-error-text)]">
