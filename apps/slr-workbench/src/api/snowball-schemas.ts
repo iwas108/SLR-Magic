@@ -50,6 +50,8 @@ export const snowballAddSeedNoteSchema = z.object({
 export const snowballFetchSecondSourceSchema = z.object({
   action: z.literal('FETCH_SECOND_SOURCE'),
   seedRecordIds: z.array(z.string().min(1)).optional(),
+  enableProtocol8Filter: z.boolean().optional(),
+  sources: z.array(z.enum(['OPENCITATIONS', 'SEMANTIC_SCHOLAR', 'OPENALEX'])).optional(),
   async: z.boolean().optional(),
 });
 
@@ -62,6 +64,9 @@ export const snowballActionBodySchema = z.discriminatedUnion('action', [
   snowballImportBodySchema,
   z.object({
     action: z.literal('CLOSE_ITERATION'),
+  }),
+  z.object({
+    action: z.literal('OPEN_NEXT_ITERATION'),
   }),
   snowballLinkBulkImportsSchema,
   snowballAddSeedNoteSchema,

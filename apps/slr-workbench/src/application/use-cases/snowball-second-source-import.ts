@@ -1,3 +1,6 @@
+import { isEdgeDtCodebook } from '@/domain/coding/generic-consistency-dsl';
+import type { CodebookDef } from '@/domain/coding/validate';
+import { selectActiveProtocolVersion } from '@/domain/protocol/protocol-selection';
 import { processImportBatchRows } from '@/domain/identification/dedupe-engine';
 import { normalizeDoi, parseYear } from '@/domain/identification/normalizer';
 import type { CanonicalRecord } from '@/domain/identification/types';
@@ -6,6 +9,7 @@ import { sha256Hex } from '@/domain/shared/sha256';
 import { generateUlid } from '@/domain/shared/ulid';
 import { findMissingBenchmarkMatch } from '@/domain/snowballing/missing-benchmarks';
 import { buildSecondSourceBatchPlans } from '@/domain/snowballing/second-source-engine';
+import type { ProtocolRepositoryPort } from '../ports';
 import type { SecondSourceCommitBatchPayload } from '../ports/second-source-ports';
 import type { SnowballSecondSourceDeps } from './snowball-second-source-use-cases';
 
@@ -20,7 +24,7 @@ export interface ImportSecondSourceResult {
 }
 
 export async function importSecondSourcePreview(
-  deps: SnowballSecondSourceDeps,
+  deps: SnowballSecondSourceDeps & { readonly protocols?: ProtocolRepositoryPort },
   projectId: string,
   input: { readonly fetchRunId: string; readonly enableEdgeDtMissingBenchmarks?: boolean }
 ): Promise<Result<ImportSecondSourceResult>> {
@@ -28,8 +32,12 @@ export async function importSecondSourcePreview(
   if (!project) {
     return err('NOT_FOUND', `Project not found (id: ${projectId}).`);
   }
+  const activeProto = deps.protocols ? selectActiveProtocolVersion(deps.protocols.listByProject(projectId)) : null;
   const enableEdgeDtBenchmarks =
-    input.enableEdgeDtMissingBenchmarks ?? project.domainContext === 'edge_digital_twins';
+    input.enableEdgeDtMissingBenchmarks ??
+    (project.domainContext === 'edge_digital_twins' ||
+      ((!project.domainContext || project.domainContext === 'general') &&
+        (!activeProto || isEdgeDtCodebook(activeProto.codebook as unknown as CodebookDef))));
 
   const fetchRun = await deps.snowball.findSecondSourceFetchRun(
     projectId,
@@ -77,7 +85,10 @@ export async function importSecondSourcePreview(
       .map((id) => seedDoiById.get(id) ?? id)
       .join(', ');
     const searchString = `Seeds (${plan.allSeedRecordIds.length}): ${seedDois}`;
-    const filters = 'Protocol §8: Article or Conference paper, English';
+    const filters =
+      fetchRun.preview.enableProtocol8Filter !== false
+        ? 'Protocol §8: Article or Conference paper, English'
+        : 'None (all document types & languages)';
 
     const processed = processImportBatchRows({
       projectId,
@@ -236,6 +247,7 @@ export async function importSecondSourcePreview(
       })),
       benchmarkTags,
       links,
+      chasedSeeds: fetchRun.preview.perSeed.map((s) => ({ seedRecordId: s.seedRecordId })),
     });
   }
 

@@ -97,52 +97,39 @@ export class SqliteSnowballRepository implements SnowballRepositoryPort {
     }
   }
 
-  async closeIteration(
-    projectId: string,
-    closedAt?: string
-  ): Promise<SnowballIterationStatus> {
+  private setIterationStatus(projectId: string, updated: StoredIterationStatus, eventType: string, payloadJson: string, nowIso: string): StoredIterationStatus {
+    const key = `snowball_iteration_status_${projectId}`;
+    this.db.insert(appSettingsTable).values({ key, valueJson: JSON.stringify(updated), updatedAt: nowIso })
+      .onConflictDoUpdate({ target: appSettingsTable.key, set: { valueJson: JSON.stringify(updated), updatedAt: nowIso } }).run();
+    this.db.insert(auditEventsTable).values({
+      id: `audit-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      projectId, eventType, entityType: 'snowball_iteration', entityId: String(updated.activeIteration), payloadJson, createdAt: nowIso,
+    }).run();
+    return updated;
+  }
+
+  async closeIteration(projectId: string, closedAt?: string): Promise<SnowballIterationStatus> {
     const current = await this.getIterationStatus(projectId);
     const nowIso = closedAt ?? new Date().toISOString();
-    const updated: StoredIterationStatus = {
-      activeIteration: current.activeIteration + 1,
-      isOpen: false,
-      closedAt: nowIso,
-    };
+    return this.setIterationStatus(
+      projectId,
+      { activeIteration: current.activeIteration + 1, isOpen: false, closedAt: nowIso },
+      'SNOWBALL_ITERATION_CLOSED',
+      JSON.stringify({ closedIteration: current.activeIteration, closedAt: nowIso }),
+      nowIso
+    );
+  }
 
-    const key = `snowball_iteration_status_${projectId}`;
-    this.db
-      .insert(appSettingsTable)
-      .values({
-        key,
-        valueJson: JSON.stringify(updated),
-        updatedAt: nowIso,
-      })
-      .onConflictDoUpdate({
-        target: appSettingsTable.key,
-        set: {
-          valueJson: JSON.stringify(updated),
-          updatedAt: nowIso,
-        },
-      })
-      .run();
-
-    this.db
-      .insert(auditEventsTable)
-      .values({
-        id: `audit-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        projectId,
-        eventType: 'SNOWBALL_ITERATION_CLOSED',
-        entityType: 'snowball_iteration',
-        entityId: String(current.activeIteration),
-        payloadJson: JSON.stringify({
-          closedIteration: current.activeIteration,
-          closedAt: nowIso,
-        }),
-        createdAt: nowIso,
-      })
-      .run();
-
-    return updated;
+  async openNextIteration(projectId: string, openedAt?: string): Promise<SnowballIterationStatus> {
+    const current = await this.getIterationStatus(projectId);
+    const nowIso = openedAt ?? new Date().toISOString();
+    return this.setIterationStatus(
+      projectId,
+      { activeIteration: current.activeIteration, isOpen: true, closedAt: null },
+      'SNOWBALL_ITERATION_OPENED',
+      JSON.stringify({ activeIteration: current.activeIteration, openedAt: nowIso }),
+      nowIso
+    );
   }
 
   async getNextIterationNumber(projectId: string): Promise<number> {

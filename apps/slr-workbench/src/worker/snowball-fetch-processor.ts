@@ -18,17 +18,25 @@ export async function processSnowballFetchRequest(
   }
 
   let seedRecordIds: ReadonlyArray<string> | undefined;
+  let enableProtocol8Filter: boolean | undefined;
+  let sources: ReadonlyArray<'OPENCITATIONS' | 'SEMANTIC_SCHOLAR' | 'OPENALEX'> | undefined;
   try {
     const parsed = JSON.parse(request.payloadJson) as {
       seedRecordIds?: ReadonlyArray<string>;
+      enableProtocol8Filter?: boolean;
+      sources?: ReadonlyArray<'OPENCITATIONS' | 'SEMANTIC_SCHOLAR' | 'OPENALEX'>;
     };
     seedRecordIds = parsed.seedRecordIds;
+    enableProtocol8Filter = parsed.enableProtocol8Filter;
+    sources = parsed.sources;
   } catch {
     seedRecordIds = undefined;
   }
 
   const res = await fetchSecondSourceCitations(container, request.projectId, {
     seedRecordIds,
+    enableProtocol8Filter,
+    sources,
   });
   if (res.ok) {
     container.geminiRequests.completeRequest(

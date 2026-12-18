@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, notInArray } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
 import type {
   SnowballIterationDto,
   SnowballLinkDto,
@@ -6,7 +6,6 @@ import type {
 } from '@/domain/snowballing/types';
 import type { DrizzleDb } from '../db/connection';
 import {
-  humanDecisionsTable,
   recordsTable,
   recordSourcesTable,
   recordTagsTable,
@@ -21,6 +20,7 @@ import {
 } from './snowball-repo-helpers';
 import {
   queryBulkSeedChases,
+  queryConfirmedSeedIds,
   queryLatestSeedNotes,
 } from './snowball-bulk-chase-queries';
 
@@ -62,35 +62,7 @@ export async function querySeedCandidates(
       .map((r) => r.recordId)
   );
 
-  // 2. Compute human Stage 2 confirmed includes
-  // Order by createdAt ascending to determine latest standard decision per record
-  const humanStage2Rows = db
-    .select({
-      recordId: humanDecisionsTable.recordId,
-      decision: humanDecisionsTable.decision,
-    })
-    .from(humanDecisionsTable)
-    .where(
-      and(
-        eq(humanDecisionsTable.projectId, projectId),
-        inArray(humanDecisionsTable.stage, ['STAGE_2', 'STAGE2']),
-        notInArray(humanDecisionsTable.mode, ['BLIND_AUDIT', 'INTRA_RATER', 'BLIND'])
-      )
-    )
-    .orderBy(asc(humanDecisionsTable.createdAt))
-    .all();
-
-  const latestHumanDecisions = new Map<string, string | null>();
-  for (const row of humanStage2Rows) {
-    latestHumanDecisions.set(row.recordId, row.decision);
-  }
-
-  const humanStage2Includes = new Set<string>();
-  for (const [recId, dec] of latestHumanDecisions.entries()) {
-    if (dec === 'INCLUDE') {
-      humanStage2Includes.add(recId);
-    }
-  }
+  const humanStage2Includes = queryConfirmedSeedIds(db, projectId);
 
   if (humanStage2Includes.size === 0) {
     return [];

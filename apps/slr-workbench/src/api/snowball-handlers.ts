@@ -9,6 +9,7 @@ import {
   executeSnowballImport,
   exportSnowballCsv,
   getSnowballWorkbench,
+  openNextSnowballIteration,
 } from '@/application/use-cases/snowball-use-cases';
 import { evaluateWorkerLiveness, type WorkerHeartbeat } from '@/domain/worker/heartbeat';
 import { getDefaultContainer } from '@/infra/container';
@@ -73,6 +74,15 @@ export async function handlePostSnowballAction(
     return Response.json(res.value);
   }
 
+  if (parseResult.data.action === 'OPEN_NEXT_ITERATION') {
+    const res = await openNextSnowballIteration(container, projectId);
+    if (!res.ok) {
+      const status = res.code === 'NOT_FOUND' ? 404 : res.code === 'CONFLICT' ? 409 : 400;
+      return Response.json({ error: res.error }, { status });
+    }
+    return Response.json(res.value);
+  }
+
   if (parseResult.data.action === 'LINK_BULK_IMPORTS') {
     const res = await linkBulkCitationImports(container, projectId, {
       assignments: parseResult.data.assignments,
@@ -106,12 +116,18 @@ export async function handlePostSnowballAction(
       return enqueueOrRunViaWorker(container, {
         projectId,
         kind: 'SNOWBALL_FETCH_SECOND_SOURCE',
-        payload: { seedRecordIds: parseResult.data.seedRecordIds },
+        payload: {
+          seedRecordIds: parseResult.data.seedRecordIds,
+          enableProtocol8Filter: parseResult.data.enableProtocol8Filter,
+          sources: parseResult.data.sources,
+        },
         isAsync: true,
       });
     }
     const res = await fetchSecondSourceCitations(container, projectId, {
       seedRecordIds: parseResult.data.seedRecordIds,
+      enableProtocol8Filter: parseResult.data.enableProtocol8Filter,
+      sources: parseResult.data.sources,
     });
     if (!res.ok) {
       const status = res.code === 'NOT_FOUND' ? 404 : 400;

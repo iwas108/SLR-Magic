@@ -1,15 +1,15 @@
 import React, { useMemo, useState } from 'react';
+import Link from 'next/link';
 import { themeTokens } from '@/ui/theme/tokens';
 import { matchesRecordSearchQuery } from '@/domain/shared/record-search';
 import type { SnowballDirection, SnowballLinkDto } from '@/domain/snowballing/types';
 
 interface SnowballLinksTableProps {
-  readonly projectId: string;
+  readonly projectId?: string;
   readonly links: ReadonlyArray<SnowballLinkDto>;
 }
 
 export function SnowballLinksTable({
-  projectId,
   links,
 }: SnowballLinksTableProps): React.ReactElement {
   const [filterText, setFilterText] = useState('');
@@ -53,23 +53,6 @@ export function SnowballLinksTable({
           <p className="text-xs text-[var(--text-tertiary)] mt-0.5">
             Explicit provenance link graph from seed studies to discovered records
           </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <a
-            href={`/api/projects/${projectId}/snowballing/export?type=links`}
-            download
-            className={themeTokens.classes.buttonSecondary}
-          >
-            Export Links CSV
-          </a>
-          <a
-            href={`/api/projects/${projectId}/snowballing/export?type=prisma`}
-            download
-            className={themeTokens.classes.buttonSecondary}
-          >
-            Export PRISMA Summary
-          </a>
         </div>
       </div>
 
@@ -135,6 +118,7 @@ export function SnowballLinksTable({
                 <th className="py-2 px-3 font-semibold">Discovered Citation</th>
                 <th className="py-2 px-3 font-semibold">Discovered Metadata</th>
                 <th className="py-2 px-3 font-semibold">Status</th>
+                <th className="py-2 px-3 font-semibold">Actions</th>
                 <th className="py-2 px-3 font-semibold">Created</th>
               </tr>
             </thead>
@@ -181,6 +165,14 @@ export function SnowballLinksTable({
                     >
                       {link.isNewRecord ? 'New queued' : 'Existing'}
                     </span>
+                  </td>
+                  <td className="py-2 px-3 whitespace-nowrap space-x-2">
+                    <Link href={`/?screen=journey&record=${link.foundRecordId}`} className="text-xs text-[var(--accent-primary)] hover:underline">
+                      Journey ↗
+                    </Link>
+                    <Link href="/?screen=review&stage=STAGE_1" className="text-xs text-[var(--text-secondary)] hover:underline">
+                      Review ↗
+                    </Link>
                   </td>
                   <td className="py-2 px-3 text-[var(--text-secondary)] whitespace-nowrap">
                     {link.createdAt.slice(0, 10)}

@@ -16,6 +16,7 @@ import {
   snowballIterationsTable,
   snowballLinksTable,
   snowballRawResponsesTable,
+  snowballSeedChasesTable,
   sourceRowsTable,
 } from '../db/schema';
 
@@ -215,6 +216,23 @@ export function commitSecondSourceImportInTx(
         })),
         (chunk) => tx.insert(snowballLinksTable).values(chunk).run()
       );
+
+      for (const sc of item.chasedSeeds ?? []) {
+        tx.insert(snowballSeedChasesTable)
+          .values({
+            id: `sc-${item.batch.id}-${sc.seedRecordId}`,
+            projectId,
+            iterationNumber: item.iteration.iterationNumber,
+            seedRecordId: sc.seedRecordId,
+            direction: item.iteration.direction,
+            batchId: item.batch.id,
+            chasedDate: payload.importedAt,
+            notes: item.iteration.notes,
+            createdAt: payload.importedAt,
+          })
+          .onConflictDoNothing()
+          .run();
+      }
 
       batchIds.push(item.batch.id);
       totalLinksCreated += item.links.length;

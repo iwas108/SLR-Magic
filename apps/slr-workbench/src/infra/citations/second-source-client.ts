@@ -6,6 +6,7 @@ import type {
 } from '@/domain/snowballing/second-source-types';
 import type { SnowballDirection } from '@/domain/snowballing/types';
 import { isTestEnvironment } from '../db/connection';
+import { fetchOpenAlexEdgesHelper } from './openalex-citation-client';
 
 export interface SecondSourceClientOptions {
   readonly fetchFn?: typeof fetch;
@@ -252,6 +253,20 @@ export class HttpSecondSourceClient implements SecondSourceClientPort {
       url,
       init: { method: 'GET', headers },
       minIntervalMs: this.crMinIntervalMs,
+    });
+  }
+
+  async fetchOpenAlexEdges(params: {
+    readonly seedDoi: string;
+    readonly direction: SnowballDirection;
+    readonly contactEmail?: string | null;
+  }): Promise<ReadonlyArray<RawHttpFetchResult>> {
+    return fetchOpenAlexEdgesHelper({
+      seedDoi: params.seedDoi,
+      direction: params.direction,
+      contactEmail: params.contactEmail,
+      minIntervalMs: this.crMinIntervalMs,
+      fetchWithBackoff: (req) => this.fetchWithBackoff(req),
     });
   }
 }

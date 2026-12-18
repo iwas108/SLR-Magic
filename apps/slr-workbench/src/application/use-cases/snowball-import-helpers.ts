@@ -1,3 +1,9 @@
+import { err, ok, type Result } from '@/domain/shared/result';
+import {
+  generateSnowballLinksCsv,
+  generateSnowballPrismaMetricsCsv,
+} from '@/domain/snowballing/exports';
+import type { ProjectRepositoryPort, SnowballRepositoryPort } from '../ports';
 import {
   autoMapCsvColumns,
   detectCsvPreset,
@@ -36,4 +42,20 @@ export function parseContentIntoRows(
   return parsed.rows.map((r, i) =>
     mapCsvRowToImportRow(r, i + 1, autoMap, format)
   );
+}
+
+export async function exportSnowballCsv(
+  deps: { readonly projects: ProjectRepositoryPort; readonly snowball: SnowballRepositoryPort },
+  projectId: string,
+  type: 'links' | 'prisma'
+): Promise<Result<{ readonly fileName: string; readonly csv: string }>> {
+  if (!deps.projects.findById(projectId)) {
+    return err('NOT_FOUND', `Project not found (id: ${projectId}).`);
+  }
+  if (type === 'prisma') {
+    const metrics = await deps.snowball.getPrismaMetrics(projectId);
+    return ok({ fileName: `snowball_prisma_${projectId.slice(0, 8)}.csv`, csv: generateSnowballPrismaMetricsCsv(metrics) });
+  }
+  const links = await deps.snowball.getLinks(projectId);
+  return ok({ fileName: `snowball_links_${projectId.slice(0, 8)}.csv`, csv: generateSnowballLinksCsv(links) });
 }

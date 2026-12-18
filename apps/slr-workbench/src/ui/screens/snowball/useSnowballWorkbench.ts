@@ -121,6 +121,13 @@ export function useSnowballWorkbench() {
       () => toast.success('Snowballing iteration closed.'),
     );
 
+  const handleOpenNextIteration = (): Promise<boolean> =>
+    runAction(
+      { action: 'OPEN_NEXT_ITERATION' },
+      'Failed to open next iteration.',
+      () => toast.success('Next snowballing iteration opened.'),
+    );
+
   const handleLinkBulkImports = (input: {
     assignments: ReadonlyArray<{ batchId: string; direction: SnowballDirection }>;
     seedSelectionMode: 'ALL_WITH_DOI' | 'EXPLICIT_IDS';
@@ -178,6 +185,7 @@ export function useSnowballWorkbench() {
     handleSelectProject,
     handleExecuteImport,
     handleCloseIteration,
+    handleOpenNextIteration,
     handleLinkBulkImports,
     handleSaveSeedNote,
     handleFetchSecondSource,

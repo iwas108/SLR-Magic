@@ -8,6 +8,8 @@ export interface HitlDecisionRepositoryPort {
     protocolVersionId: string,
     stage: number
   ): HumanDecision[];
+  listByStage(projectId: string, stage: number): HumanDecision[];
+  listByProject?(projectId: string): HumanDecision[];
   listByPaper(projectId: string, paperId: string): HumanDecision[];
   findByProjectPaperStageReviewer(
     projectId: string,

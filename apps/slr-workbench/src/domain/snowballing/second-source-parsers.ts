@@ -1,4 +1,4 @@
-import { normalizeDoi, parseYear } from '@/domain/identification/normalizer';
+import { normalizeDoi, normalizeTitle, parseYear } from '@/domain/identification/normalizer';
 import type { SecondSourceMetadata } from './second-source-types';
 import type { SnowballDirection } from './types';
 
@@ -64,7 +64,8 @@ function parseS2Authors(rawAuthors: unknown): string | null {
 }
 
 export function parseSemanticScholarPaper(
-  paper: unknown
+  paper: unknown,
+  opts?: { readonly allowNoDoi?: boolean }
 ): Partial<SecondSourceMetadata> | null {
   if (!paper || typeof paper !== 'object') return null;
   const obj = paper as Record<string, unknown>;
@@ -78,18 +79,22 @@ export function parseSemanticScholarPaper(
       : ext && typeof ext.doi === 'string'
         ? ext.doi
         : null;
-  const doi = normalizeDoi(rawDoi);
-  if (!doi) return null;
-
   const title =
     typeof obj.title === 'string' && obj.title.trim()
       ? obj.title.trim()
       : null;
-  const authors = parseS2Authors(obj.authors);
   const year =
     typeof obj.year === 'number' && Number.isFinite(obj.year)
       ? obj.year
       : parseYear(typeof obj.year === 'string' ? obj.year : null);
+  const realDoi = normalizeDoi(rawDoi);
+  const doi =
+    realDoi ??
+    (opts?.allowNoDoi && title
+      ? `nodoi:${normalizeTitle(title)}:${year ?? 'ny'}`
+      : null);
+  if (!doi) return null;
+  const authors = parseS2Authors(obj.authors);
   const venue =
     typeof obj.venue === 'string' && obj.venue.trim()
       ? obj.venue.trim()
@@ -126,7 +131,7 @@ export function parseSemanticScholarEdges(
   for (const row of data) {
     if (!row || typeof row !== 'object') continue;
     const nested = (row as Record<string, unknown>)[nestedKey];
-    const parsed = parseSemanticScholarPaper(nested);
+    const parsed = parseSemanticScholarPaper(nested, { allowNoDoi: true });
     if (parsed && parsed.doi) {
       out.push({ doi: parsed.doi, metadata: parsed });
     }

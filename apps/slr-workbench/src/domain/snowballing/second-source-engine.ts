@@ -25,23 +25,26 @@ export {
 export function mergeMetadataForDoi(params: {
   readonly doi: string;
   readonly s2: Partial<SecondSourceMetadata> | null;
+  readonly openAlex?: Partial<SecondSourceMetadata> | null;
   readonly crossref: Partial<SecondSourceMetadata> | null;
   readonly fallbackYear: number | null;
 }): SecondSourceMetadata {
-  const { doi, s2, crossref, fallbackYear } = params;
-  const title = s2?.title ?? crossref?.title ?? null;
-  const authors = s2?.authors ?? crossref?.authors ?? null;
-  const year = s2?.year ?? crossref?.year ?? fallbackYear;
-  const venue = s2?.venue ?? crossref?.venue ?? null;
-  const abstract = s2?.abstract ?? crossref?.abstract ?? null;
+  const { doi, s2, openAlex, crossref, fallbackYear } = params;
+  const title = s2?.title ?? openAlex?.title ?? crossref?.title ?? null;
+  const authors = s2?.authors ?? openAlex?.authors ?? crossref?.authors ?? null;
+  const year = s2?.year ?? openAlex?.year ?? crossref?.year ?? fallbackYear;
+  const venue = s2?.venue ?? openAlex?.venue ?? crossref?.venue ?? null;
+  const abstract = s2?.abstract ?? openAlex?.abstract ?? crossref?.abstract ?? null;
   const s2PublicationTypes = s2?.s2PublicationTypes ?? [];
-  const crossrefType = crossref?.crossrefType ?? null;
-  const language = crossref?.language ?? null;
+  const crossrefType = crossref?.crossrefType ?? openAlex?.crossrefType ?? null;
+  const language = crossref?.language ?? openAlex?.language ?? null;
   const metadataSource: SecondSourceMetadata['metadataSource'] = s2?.title
     ? 'SEMANTIC_SCHOLAR'
-    : crossref?.title
-      ? 'CROSSREF'
-      : 'NONE';
+    : openAlex?.title
+      ? 'OPENALEX'
+      : crossref?.title
+        ? 'CROSSREF'
+        : 'NONE';
 
   return {
     doi,
@@ -70,6 +73,7 @@ export function buildSecondSourcePreview(params: {
   readonly seedsSkippedNoDoiCount: number;
   readonly rawEdges: ReadonlyArray<SecondSourceRawEdge>;
   readonly s2MetadataByDoi: ReadonlyMap<string, Partial<SecondSourceMetadata>>;
+  readonly openAlexMetadataByDoi?: ReadonlyMap<string, Partial<SecondSourceMetadata>>;
   readonly crossrefMetadataByDoi: ReadonlyMap<string, Partial<SecondSourceMetadata>>;
   readonly seedErrorsBySeedId: ReadonlyMap<string, ReadonlyArray<string>>;
   readonly existingProjectRecords: ReadonlyArray<ProjectRecordMatchCandidate>;
@@ -118,13 +122,14 @@ export function buildSecondSourcePreview(params: {
     const mergedMeta = mergeMetadataForDoi({
       doi,
       s2: params.s2MetadataByDoi.get(doi) ?? null,
+      openAlex: params.openAlexMetadataByDoi?.get(doi) ?? null,
       crossref: params.crossrefMetadataByDoi.get(doi) ?? null,
       fallbackYear: group.fallbackYear,
     });
     const rawFilter = evaluateProtocol8Filter(mergedMeta);
     const filter =
       params.enableProtocol8Filter === false
-        ? { ...rawFilter, eligible: true }
+        ? { ...rawFilter, eligible: true, removalKind: null, reason: null }
         : rawFilter;
     const metaWithDocType: SecondSourceMetadata = {
       ...mergedMeta,
@@ -221,6 +226,7 @@ export function buildSecondSourcePreview(params: {
       seedErrorsBySeedId: params.seedErrorsBySeedId,
     }),
     perBucket: buildPerBucketSummaries(items),
+    enableProtocol8Filter: params.enableProtocol8Filter !== false,
     items,
     createdAt: params.createdAt,
   };

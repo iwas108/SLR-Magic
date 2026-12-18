@@ -1,3 +1,6 @@
+import { isEdgeDtCodebook } from '@/domain/coding/generic-consistency-dsl';
+import type { CodebookDef } from '@/domain/coding/validate';
+import { selectActiveProtocolVersion } from '@/domain/protocol/protocol-selection';
 import {
   normalizeDoi,
   normalizeTitle,
@@ -7,10 +10,6 @@ import type { ImportFormat } from '@/domain/identification/types';
 import { err, ok, type Result } from '@/domain/shared/result';
 import { sha256Hex } from '@/domain/shared/sha256';
 import { generateUlid } from '@/domain/shared/ulid';
-import {
-  generateSnowballLinksCsv,
-  generateSnowballPrismaMetricsCsv,
-} from '@/domain/snowballing/exports';
 import { evaluateSnowballBatch } from '@/domain/snowballing/snowball-engine';
 import type { SecondSourceFetchPreviewDto } from '@/domain/snowballing/second-source-types';
 import type {
@@ -28,6 +27,7 @@ import type {
   CreateSnowballBatchPayload,
   CreateSnowballBatchResult,
   ProjectRepositoryPort,
+  ProtocolRepositoryPort,
   SnowballRepositoryPort,
 } from '../ports';
 import {
@@ -68,7 +68,8 @@ export async function getSnowballWorkbench(
   deps: SnowballUseCaseDeps,
   projectId: string
 ): Promise<Result<SnowballWorkbenchDto>> {
-  if (!deps.projects.findById(projectId)) {
+  const project = deps.projects.findById(projectId);
+  if (!project) {
     return err('NOT_FOUND', `Project not found (id: ${projectId}).`);
   }
 
@@ -105,7 +106,8 @@ export async function closeSnowballIteration(
   deps: SnowballUseCaseDeps,
   projectId: string
 ): Promise<Result<SnowballIterationStatus>> {
-  if (!deps.projects.findById(projectId)) {
+  const project = deps.projects.findById(projectId);
+  if (!project) {
     return err('NOT_FOUND', `Project not found (id: ${projectId}).`);
   }
   const status = await deps.snowball.closeIteration(
@@ -115,12 +117,27 @@ export async function closeSnowballIteration(
   return ok(status);
 }
 
-export async function executeSnowballImport(
+export async function openNextSnowballIteration(
   deps: SnowballUseCaseDeps,
+  projectId: string
+): Promise<Result<SnowballIterationStatus>> {
+  if (!deps.projects.findById(projectId)) {
+    return err('NOT_FOUND', `Project not found (id: ${projectId}).`);
+  }
+  if (!deps.snowball.openNextIteration) {
+    return err('CONFLICT', 'Opening next iteration is not supported by repository.');
+  }
+  const status = await deps.snowball.openNextIteration(projectId, deps.clock.nowIso());
+  return ok(status);
+}
+
+export async function executeSnowballImport(
+  deps: SnowballUseCaseDeps & { readonly protocols?: ProtocolRepositoryPort },
   projectId: string,
   input: ExecuteSnowballImportInput
 ): Promise<Result<CreateSnowballBatchResult>> {
-  if (!deps.projects.findById(projectId)) {
+  const project = deps.projects.findById(projectId);
+  if (!project) {
     return err('NOT_FOUND', `Project not found (id: ${projectId}).`);
   }
   if (!input.seedRecordId?.trim()) {
@@ -159,12 +176,19 @@ export async function executeSnowballImport(
     deps.snowball.getNextIterationNumber(projectId),
   ]);
 
+  const activeProto = deps.protocols ? selectActiveProtocolVersion(deps.protocols.listByProject(projectId)) : null;
+  const enableEdgeDtMissingBenchmarks =
+    project.domainContext === 'edge_digital_twins' ||
+    ((!project.domainContext || project.domainContext === 'general') &&
+      (!activeProto || isEdgeDtCodebook(activeProto.codebook as unknown as CodebookDef)));
+
   const evaluation = evaluateSnowballBatch({
     seedRecordId: input.seedRecordId,
     direction: input.direction,
     citations,
     existingProjectRecords: existingRecords,
     existingSnowballLinks: existingLinks,
+    enableEdgeDtMissingBenchmarks,
   });
 
   const nowIso = deps.clock.nowIso();
@@ -264,28 +288,4 @@ export async function executeSnowballImport(
   return ok(result);
 }
 
-export async function exportSnowballCsv(
-  deps: SnowballUseCaseDeps,
-  projectId: string,
-  type: 'links' | 'prisma'
-): Promise<Result<{ readonly fileName: string; readonly csv: string }>> {
-  if (!deps.projects.findById(projectId)) {
-    return err('NOT_FOUND', `Project not found (id: ${projectId}).`);
-  }
-
-  if (type === 'prisma') {
-    const metrics = await deps.snowball.getPrismaMetrics(projectId);
-    const csv = generateSnowballPrismaMetricsCsv(metrics);
-    return ok({
-      fileName: `snowball_prisma_${projectId.slice(0, 8)}.csv`,
-      csv,
-    });
-  }
-
-  const links = await deps.snowball.getLinks(projectId);
-  const csv = generateSnowballLinksCsv(links);
-  return ok({
-    fileName: `snowball_links_${projectId.slice(0, 8)}.csv`,
-    csv,
-  });
-}
+export { exportSnowballCsv } from './snowball-import-helpers';

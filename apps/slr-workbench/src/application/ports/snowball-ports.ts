@@ -122,6 +122,11 @@ export interface SnowballRepositoryPort {
     closedAt?: string
   ): Promise<SnowballIterationStatus>;
 
+  openNextIteration?(
+    projectId: string,
+    openedAt?: string
+  ): Promise<SnowballIterationStatus>;
+
   getExistingRecordsForMatching(
     projectId: string
   ): Promise<

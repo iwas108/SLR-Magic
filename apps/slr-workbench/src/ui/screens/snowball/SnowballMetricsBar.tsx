@@ -93,7 +93,7 @@ export function SnowballMetricsBar({
           {metrics.crossSeedOverlaps}
         </div>
         <div className="text-xs text-[var(--text-tertiary)] mt-0.5">
-          Shared by $\ge 2$ seeds
+          Shared by ≥ 2 seeds
         </div>
       </div>
     </div>

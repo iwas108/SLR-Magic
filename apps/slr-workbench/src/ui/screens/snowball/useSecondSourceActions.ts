@@ -21,9 +21,11 @@ export function useSecondSourceActions(params: {
     loadWorkbench,
   } = params;
 
-  const handleFetchSecondSource = async (
-    seedRecordIds?: ReadonlyArray<string>
-  ): Promise<boolean> => {
+  const handleFetchSecondSource = async (opts?: {
+    readonly seedRecordIds?: ReadonlyArray<string>;
+    readonly enableProtocol8Filter?: boolean;
+    readonly sources?: ReadonlyArray<'OPENCITATIONS' | 'SEMANTIC_SCHOLAR' | 'OPENALEX'>;
+  }): Promise<boolean> => {
     if (!activeProjectId) return false;
     setBusy(true);
     setError(null);
@@ -34,7 +36,9 @@ export function useSecondSourceActions(params: {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'FETCH_SECOND_SOURCE',
-          seedRecordIds,
+          seedRecordIds: opts?.seedRecordIds,
+          enableProtocol8Filter: opts?.enableProtocol8Filter,
+          sources: opts?.sources,
           async: true,
         }),
       });

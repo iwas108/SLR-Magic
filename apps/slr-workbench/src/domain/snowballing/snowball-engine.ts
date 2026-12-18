@@ -71,6 +71,7 @@ export function evaluateSnowballBatch(params: {
   readonly citations: ReadonlyArray<SnowballParsedCitation>;
   readonly existingProjectRecords: ReadonlyArray<ProjectRecordMatchCandidate>;
   readonly existingSnowballLinks: ReadonlyArray<ExistingLinkRef>;
+  readonly enableEdgeDtMissingBenchmarks?: boolean;
 }): SnowballBatchEvaluation {
   const {
     seedRecordId,
@@ -78,6 +79,7 @@ export function evaluateSnowballBatch(params: {
     citations,
     existingProjectRecords,
     existingSnowballLinks,
+    enableEdgeDtMissingBenchmarks = true,
   } = params;
 
   const candidateIndex = buildCandidateIndex(existingProjectRecords);
@@ -161,8 +163,8 @@ export function evaluateSnowballBatch(params: {
       crossSeedOverlapCount++;
     }
 
-    // 5. Check if matching any of the 6 missing benchmark studies
-    const missingBenchMatch = findMissingBenchmarkMatch(cit);
+    // 5. Check if matching any of the 6 missing benchmark studies (Edge-DT only)
+    const missingBenchMatch = enableEdgeDtMissingBenchmarks ? findMissingBenchmarkMatch(cit) : null;
     const matchedBenchmarkKey = missingBenchMatch ? missingBenchMatch.key : null;
 
     const isDupExisting = Boolean(matchedRecordId);

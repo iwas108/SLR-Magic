@@ -17,6 +17,8 @@ export const SECOND_SOURCE_BUCKET_ORDER: ReadonlyArray<{
   { source: 'OPENCITATIONS', direction: 'FORWARD' },
   { source: 'SEMANTIC_SCHOLAR', direction: 'BACKWARD' },
   { source: 'SEMANTIC_SCHOLAR', direction: 'FORWARD' },
+  { source: 'OPENALEX', direction: 'BACKWARD' },
+  { source: 'OPENALEX', direction: 'FORWARD' },
 ];
 
 export function buildPerSeedSummaries(params: {
@@ -55,6 +57,8 @@ export function buildPerSeedSummaries(params: {
       openCitationsForward: countEdge('OPENCITATIONS', 'FORWARD'),
       semanticScholarBackward: countEdge('SEMANTIC_SCHOLAR', 'BACKWARD'),
       semanticScholarForward: countEdge('SEMANTIC_SCHOLAR', 'FORWARD'),
+      openAlexBackward: countEdge('OPENALEX', 'BACKWARD'),
+      openAlexForward: countEdge('OPENALEX', 'FORWARD'),
       newDoisCount: seedItems.filter((it) => it.dedupeStatus === 'NEW').length,
       alreadyPresentCount: seedItems.filter(
         (it) => it.dedupeStatus === 'ALREADY_PRESENT'
@@ -130,7 +134,7 @@ function toMappedImportRow(
     abstract: m.abstract ?? '',
     authors: m.authors ?? '',
     year: m.year !== null ? String(m.year) : '',
-    doi: item.doi,
+    doi: item.doi.startsWith('nodoi:') ? '' : item.doi,
     authorKeywords: '',
     indexTerms: '',
     venue: m.venue ?? '',
@@ -138,7 +142,7 @@ function toMappedImportRow(
     dbRecordId: '',
     citationCount: '',
     rawRow: {
-      doi: item.doi,
+      doi: item.doi.startsWith('nodoi:') ? '' : item.doi,
       title: m.title ?? '',
       authors: m.authors ?? '',
       year: m.year !== null ? String(m.year) : '',
@@ -165,11 +169,12 @@ export function buildSecondSourceBatchPlans(
     if (bucketItems.length === 0) continue;
 
     const eligibleItems = bucketItems.filter(
-      (it) => it.filterOutcome === 'ELIGIBLE'
+      (it) => it.filterOutcome === 'ELIGIBLE' && it.dedupeStatus !== 'MISSING_METADATA'
     );
     const removedItems = bucketItems.filter(
       (it) => it.filterOutcome !== 'ELIGIBLE'
     );
+    if (eligibleItems.length === 0 && removedItems.length === 0) continue;
     const docRemoved = removedItems.filter(
       (it) => it.filterOutcome === 'REMOVED_DOC_TYPE'
     ).length;
@@ -197,7 +202,9 @@ export function buildSecondSourceBatchPlans(
       platformInterface:
         source === 'OPENCITATIONS'
           ? 'OpenCitations Index v2'
-          : 'Semantic Scholar Graph API',
+          : source === 'OPENALEX'
+            ? 'OpenAlex Works API'
+            : 'Semantic Scholar Graph API',
       fileName: `second_source_${source.toLowerCase()}_${direction.toLowerCase()}_${preview.fetchDate}.json`,
       rows: eligibleItems.map((it, i) => toMappedImportRow(it, i + 1)),
       removedAutomationRows: removedItems.map((it, i) =>
@@ -208,7 +215,7 @@ export function buildSecondSourceBatchPlans(
         docRemoved,
         langRemoved
       ),
-      hitsReported: bucketItems.length,
+      hitsReported: eligibleItems.length + removedItems.length,
       seedRecordIdsByDoi,
       allSeedRecordIds: Array.from(seedSet).sort(),
     });

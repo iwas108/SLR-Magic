@@ -122,6 +122,31 @@ export class SqliteHitlDecisionRepository implements HitlDecisionRepositoryPort 
       .map(mapHitlRow);
   }
 
+  listByStage(projectId: string, stage: number): HumanDecision[] {
+    return this.db
+      .select()
+      .from(hitlDecisionsTable)
+      .where(
+        and(
+          eq(hitlDecisionsTable.projectId, projectId),
+          eq(hitlDecisionsTable.stage, stage)
+        )
+      )
+      .orderBy(asc(hitlDecisionsTable.signedAt), asc(hitlDecisionsTable.id))
+      .all()
+      .map(mapHitlRow);
+  }
+
+  listByProject(projectId: string): HumanDecision[] {
+    return this.db
+      .select()
+      .from(hitlDecisionsTable)
+      .where(eq(hitlDecisionsTable.projectId, projectId))
+      .orderBy(asc(hitlDecisionsTable.signedAt), asc(hitlDecisionsTable.id))
+      .all()
+      .map(mapHitlRow);
+  }
+
   listByPaper(projectId: string, paperId: string): HumanDecision[] {
     return this.db
       .select()

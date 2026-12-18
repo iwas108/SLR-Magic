@@ -1,6 +1,6 @@
 import type { SnowballDirection } from './types';
 
-export type SecondSourceName = 'OPENCITATIONS' | 'SEMANTIC_SCHOLAR';
+export type SecondSourceName = 'OPENCITATIONS' | 'SEMANTIC_SCHOLAR' | 'OPENALEX';
 export type SecondSourceRawSource = SecondSourceName | 'CROSSREF';
 export type SecondSourceRawDirection = SnowballDirection | 'METADATA';
 
@@ -15,7 +15,7 @@ export interface SecondSourceMetadata {
   readonly crossrefType: string | null;
   readonly s2PublicationTypes: ReadonlyArray<string>;
   readonly language: string | null;
-  readonly metadataSource: 'SEMANTIC_SCHOLAR' | 'CROSSREF' | 'NONE';
+  readonly metadataSource: 'SEMANTIC_SCHOLAR' | 'OPENALEX' | 'CROSSREF' | 'NONE';
 }
 
 export interface SecondSourceSeedEdge {
@@ -66,6 +66,8 @@ export interface SecondSourceSeedPreviewSummary {
   readonly openCitationsForward: number;
   readonly semanticScholarBackward: number;
   readonly semanticScholarForward: number;
+  readonly openAlexBackward?: number;
+  readonly openAlexForward?: number;
   readonly newDoisCount: number;
   readonly alreadyPresentCount: number;
   readonly filteredProtocol8Count: number;
@@ -107,6 +109,7 @@ export interface SecondSourceFetchPreviewDto {
   readonly perBucket: ReadonlyArray<SecondSourceBucketPreviewSummary>;
   readonly items: ReadonlyArray<SecondSourceCandidateItem>;
   readonly createdAt: string;
+  readonly enableProtocol8Filter?: boolean;
   readonly importedAt?: string | null;
   readonly importedBatchIds?: ReadonlyArray<string>;
 }

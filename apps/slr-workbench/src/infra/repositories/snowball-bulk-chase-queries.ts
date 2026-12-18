@@ -1,4 +1,4 @@
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, inArray, notInArray } from 'drizzle-orm';
 import {
   sortAvailableBatchesForBulkLink,
   suggestDirectionForBatch,
@@ -10,11 +10,14 @@ import type {
 } from '@/domain/snowballing/types';
 import type { DrizzleDb } from '../db/connection';
 import {
+  humanDecisionsTable,
   importBatchesTable,
   searchesTable,
   snowballSeedChasesTable,
   snowballSeedNotesTable,
 } from '../db/schema';
+import { SqliteHitlDecisionRepository } from './hitl-decision-repository';
+import { loadEnabledStagesConfig } from './reporting-prisma-query-helpers';
 
 export interface BulkSeedChaseInsertRow {
   readonly id: string;
@@ -205,6 +208,30 @@ export function insertBulkSeedChasesAtomic(
     }
     return { insertedCount, skippedExistingCount };
   });
+}
+
+export function queryConfirmedSeedIds(db: DrizzleDb, projectId: string): Set<string> {
+  const enabledStages = loadEnabledStagesConfig(db, projectId);
+  const stage2Enabled = enabledStages?.stage2 !== false;
+  const targetStages = stage2Enabled ? ['STAGE_2', 'STAGE2'] : ['STAGE_1', 'STAGE1'];
+  const targetStageNum = stage2Enabled ? 2 : 1;
+  const humanRows = db
+    .select({ recordId: humanDecisionsTable.recordId, decision: humanDecisionsTable.decision, createdAt: humanDecisionsTable.createdAt })
+    .from(humanDecisionsTable)
+    .where(and(eq(humanDecisionsTable.projectId, projectId), inArray(humanDecisionsTable.stage, targetStages), notInArray(humanDecisionsTable.mode, ['BLIND_AUDIT', 'INTRA_RATER', 'BLIND'])))
+    .orderBy(asc(humanDecisionsTable.createdAt))
+    .all();
+  const hitlRows = new SqliteHitlDecisionRepository(db)
+    .listByStage(projectId, targetStageNum)
+    .map((d) => ({ recordId: d.paperId, decision: d.decision, createdAt: d.signedAt }));
+  const latest = new Map<string, { decision: string | null; at: string }>();
+  for (const row of [...humanRows, ...hitlRows]) {
+    const prev = latest.get(row.recordId);
+    if (!prev || row.createdAt >= prev.at) latest.set(row.recordId, { decision: row.decision, at: row.createdAt });
+  }
+  const includes = new Set<string>();
+  for (const [recId, entry] of latest.entries()) if (entry.decision === 'INCLUDE') includes.add(recId);
+  return includes;
 }
 
 export function insertSeedNoteRecord(

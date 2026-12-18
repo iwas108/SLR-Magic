@@ -16,12 +16,14 @@ interface SnowballSeedListPaneProps {
   readonly iterationStatus: SnowballIterationStatus;
   readonly busy: boolean;
   readonly error: string | null;
-  readonly activeRightPanel: 'SEED_DETAILS' | 'BULK_LINK' | 'SECOND_SOURCE';
+  readonly activeRightPanel: 'SEED_DETAILS' | 'BULK_LINK' | 'SECOND_SOURCE' | 'ALL_LINKS';
   readonly onSelectSeed: (recordId: string) => void;
   readonly onFilterChange: (filter: 'ALL' | 'NOT_CHASED' | 'CHASED') => void;
   readonly onCloseIteration: () => void;
+  readonly onOpenNextIteration?: () => void;
   readonly onOpenBulkLink: () => void;
   readonly onOpenSecondSource: () => void;
+  readonly onOpenAllLinks?: () => void;
 }
 
 export function SnowballSeedListPane({
@@ -36,8 +38,10 @@ export function SnowballSeedListPane({
   onSelectSeed,
   onFilterChange,
   onCloseIteration,
+  onOpenNextIteration,
   onOpenBulkLink,
   onOpenSecondSource,
+  onOpenAllLinks,
 }: SnowballSeedListPaneProps): React.ReactElement {
   const notChasedCount = seeds.filter((s) => !s.isChased).length;
   const chasedCount = seeds.filter((s) => s.isChased).length;
@@ -100,9 +104,24 @@ export function SnowballSeedListPane({
               >
                 Fetch citations (second source)
               </button>
+              {onOpenAllLinks && (
+                <button
+                  type="button"
+                  data-testid="open-all-links-btn"
+                  onClick={onOpenAllLinks}
+                  disabled={busy}
+                  className={`${
+                    activeRightPanel === 'ALL_LINKS'
+                      ? themeTokens.classes.buttonPrimary
+                      : themeTokens.classes.buttonSecondary
+                  } text-xs py-1 px-2.5`}
+                >
+                  Project-Wide Links
+                </button>
+              )}
             </>
           )}
-          {iterationStatus.isOpen && (
+          {iterationStatus.isOpen ? (
             <button
               type="button"
               onClick={onCloseIteration}
@@ -111,7 +130,17 @@ export function SnowballSeedListPane({
             >
               Close Iteration {iterationStatus.activeIteration}
             </button>
-          )}
+          ) : onOpenNextIteration ? (
+            <button
+              type="button"
+              data-testid="open-next-iteration-btn"
+              onClick={onOpenNextIteration}
+              disabled={busy}
+              className={`${themeTokens.classes.buttonPrimary} text-xs py-1 px-2.5`}
+            >
+              Start Iteration {iterationStatus.activeIteration}
+            </button>
+          ) : null}
         </div>
       </div>
 

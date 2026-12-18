@@ -37,6 +37,12 @@ export interface SecondSourceClientPort {
     readonly doi: string;
     readonly contactEmail?: string | null;
   }): Promise<RawHttpFetchResult>;
+
+  fetchOpenAlexEdges?(params: {
+    readonly seedDoi: string;
+    readonly direction: SnowballDirection;
+    readonly contactEmail?: string | null;
+  }): Promise<ReadonlyArray<RawHttpFetchResult>>;
 }
 
 export interface SecondSourceRawResponseRow {
@@ -147,4 +153,5 @@ export interface SecondSourceCommitBatchPayload {
     readonly sourceRowId: string;
     readonly createdAt: string;
   }>;
+  readonly chasedSeeds?: ReadonlyArray<{ readonly seedRecordId: string }>;
 }

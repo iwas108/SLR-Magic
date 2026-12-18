@@ -2,6 +2,7 @@ import type {
   CreateSnowballBatchPayload,
   CreateSnowballBatchResult,
 } from '@/application/ports/snowball-ports';
+import { normalizeDoi, normalizeTitle } from '@/domain/identification/normalizer';
 import type { DrizzleDb } from '../db/connection';
 import {
   importBatchesTable,
@@ -11,6 +12,7 @@ import {
   searchesTable,
   snowballIterationsTable,
   snowballLinksTable,
+  snowballSeedChasesTable,
   sourceRowsTable,
 } from '../db/schema';
 
@@ -119,43 +121,75 @@ export function writeSnowballBatchAtomic(
 
     const recSources: (typeof recordSourcesTable.$inferInsert)[] = [];
     const benchmarkTagsToInsert: { recordId: string; tag: string }[] = [];
-    const newRecordIdByTitle = new Map<string, string>();
+    const newRecordIdByDoi = new Map<string, string>();
+    const newRecordIdByTitleNorm = new Map<string, string>();
     for (const r of payload.newRecords) {
-      newRecordIdByTitle.set(r.title.toLowerCase(), r.id);
+      if (r.doiNorm) newRecordIdByDoi.set(r.doiNorm, r.id);
+      if (r.titleNorm) newRecordIdByTitleNorm.set(r.titleNorm, r.id);
     }
 
     for (const row of payload.evaluatedRows) {
-      const targetRecordId =
-        row.matchedRecordId ??
-        newRecordIdByTitle.get(row.citation.title.toLowerCase());
-
-      if (targetRecordId) {
-        const status = row.isDuplicateWithinBatch
-          ? 'DUP_WITHIN_FILE'
-          : row.isDuplicateExisting
-            ? 'DUP_EXISTING'
-            : 'PRIMARY';
-
+      if (!row.citation.title.trim()) {
         recSources.push({
           id: `rs-${row.sourceRowId}`,
           projectId,
-          recordId: targetRecordId,
+          recordId: null,
           batchId: payload.batch.id,
           sourceRowId: row.sourceRowId,
-          status,
-          matchedBy: row.matchedBy ?? null,
+          status: 'INVALID',
+          matchedBy: null,
           createdAt: payload.iteration.createdAt,
         });
+        continue;
+      }
+      const normDoi = normalizeDoi(row.citation.doi);
+      const normTitle = normalizeTitle(row.citation.title);
+      const targetRecordId =
+        row.matchedRecordId ??
+        (normDoi ? newRecordIdByDoi.get(normDoi) : undefined) ??
+        (normTitle ? newRecordIdByTitleNorm.get(normTitle) : undefined) ??
+        null;
 
-        // Must Hold 6: Tag recovered missing benchmark studies
-        if (row.matchedBenchmarkKey) {
-          benchmarkTagsToInsert.push(
-            { recordId: targetRecordId, tag: 'benchmark' },
-            { recordId: targetRecordId, tag: 'citation_chasing_benchmark' }
-          );
-        }
+      const status = row.isDuplicateWithinBatch
+        ? 'DUP_WITHIN_FILE'
+        : row.isDuplicateExisting
+          ? 'DUP_EXISTING'
+          : 'PRIMARY';
+
+      recSources.push({
+        id: `rs-${row.sourceRowId}`,
+        projectId,
+        recordId: targetRecordId,
+        batchId: payload.batch.id,
+        sourceRowId: row.sourceRowId,
+        status,
+        matchedBy: row.matchedBy ?? null,
+        createdAt: payload.iteration.createdAt,
+      });
+
+      // Must Hold 6: Tag recovered missing benchmark studies
+      if (targetRecordId && row.matchedBenchmarkKey) {
+        benchmarkTagsToInsert.push(
+          { recordId: targetRecordId, tag: 'benchmark' },
+          { recordId: targetRecordId, tag: 'citation_chasing_benchmark' }
+        );
       }
     }
+
+    tx.insert(snowballSeedChasesTable)
+      .values({
+        id: `sc-${payload.iteration.id}-${payload.seedRecordId}`,
+        projectId,
+        iterationNumber: payload.iteration.iterationNumber,
+        seedRecordId: payload.seedRecordId,
+        direction: payload.direction,
+        batchId: payload.batch.id,
+        chasedDate: payload.iteration.createdAt,
+        notes: payload.iteration.notes,
+        createdAt: payload.iteration.createdAt,
+      })
+      .onConflictDoNothing()
+      .run();
 
     if (recSources.length > 0) {
       runInChunks(recSources, (chunk) => {
