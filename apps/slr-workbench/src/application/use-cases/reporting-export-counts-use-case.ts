@@ -236,6 +236,8 @@ export function getReportExportCounts(
       table1_csv: { count: fast.primaryStudiesIncluded, unit: 'rows', available: true },
       included_studies_ris: { count: fast.primaryStudiesIncluded, unit: 'primary studies', available: true },
       included_studies_csl_json: { count: fast.primaryStudiesIncluded, unit: 'primary studies', available: true },
+      citation_cff: { count: 1, unit: 'file', available: true },
+      fair_datapackage: { count: 1, unit: 'file', available: true },
       prisma_flow: { count: 1, unit: 'file', available: true },
       prisma_flow_pdf: { count: 1, unit: 'file', available: true },
       methods_log: { count: 1, unit: 'file', secondaryLabel: `${fast.methodsLogEntries} run logs`, available: true },

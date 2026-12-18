@@ -32,6 +32,8 @@ export const reportingExportQuerySchema = z.object({
     'table1_csv',
     'included_studies_ris',
     'included_studies_csl_json',
+    'citation_cff',
+    'fair_datapackage',
   ]),
 });
 

@@ -11,6 +11,10 @@ import {
   generateTable1Markdown,
   type Table1StudyRow,
 } from '@/domain/reporting/table1-and-citations';
+import {
+  generateCitationCff,
+  generateFrictionlessDataPackageJson,
+} from '@/domain/reporting/fair-metadata';
 
 function jsonRes(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
@@ -88,6 +92,26 @@ function resolveOfflineExportContent(db: WorkbenchArchiveDb, type: string): stri
   if (type === 'table1_csv') return generateTable1Csv(buildOfflineTable1Rows(db));
   if (type === 'included_studies_ris') return generateIncludedStudiesRis(buildOfflineTable1Rows(db));
   if (type === 'included_studies_csl_json') return generateIncludedStudiesCslJson(buildOfflineTable1Rows(db));
+  if (type === 'citation_cff') {
+    return generateCitationCff({
+      title: db.meta.projectName,
+      version: db.meta.protocolSemver,
+      dateReleased: (db.meta.exportedAt || new Date().toISOString()).slice(0, 10),
+    });
+  }
+  if (type === 'fair_datapackage') {
+    return generateFrictionlessDataPackageJson({
+      name: db.meta.projectName,
+      title: db.meta.projectName,
+      version: db.meta.protocolSemver,
+      createdAt: db.meta.exportedAt || new Date().toISOString(),
+      resources: [
+        { path: 'table1_included_studies.csv', sha256: db.meta.dataBlockSha256 || 'offline', bytes: 0 },
+        { path: 'included_studies.ris', sha256: db.meta.dataBlockSha256 || 'offline', bytes: 0 },
+        { path: 'included_studies.csl.json', sha256: db.meta.dataBlockSha256 || 'offline', bytes: 0 },
+      ],
+    });
+  }
   if (type === 'prisma_checklist_md' || type === 'prisma_checklist_csv') {
     const rows = buildPrisma2020ChecklistRows({
       projectName: db.meta.projectName,

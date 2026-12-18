@@ -49,7 +49,9 @@ export type ReportingExportType =
   | 'table1_markdown'
   | 'table1_csv'
   | 'included_studies_ris'
-  | 'included_studies_csl_json';
+  | 'included_studies_csl_json'
+  | 'citation_cff'
+  | 'fair_datapackage';
 
 export interface ReportingProtocolOption {
   readonly id: string;

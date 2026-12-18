@@ -206,6 +206,8 @@ describe('Stage 14: Lossless .slr-archive v2.0, .slr-viewer v2.0 & FAIR Bundle',
         'included_studies_csl_json',
         'prisma_checklist_md',
         'prisma_checklist_csv',
+        'citation_cff',
+        'fair_datapackage',
       ]) {
         const res = exportFairManuscriptArtifact(c, pid, t);
         expect(res).not.toBeNull();

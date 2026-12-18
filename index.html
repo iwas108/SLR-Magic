@@ -3,9 +3,113 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SLR-Magic v2.1+ | Local-First Systematic Literature Review Toolkit</title>
-    <meta name="description" content="SLR-Magic v2.1+: open-source, local-first toolkit for human-audited, AI-assisted systematic literature reviews with frozen protocols, dynamic codebooks, blinded human review, and PRISMA 2020 reporting.">
+    <title>SLR-Magic — Open-Source Systematic Literature Review Software &amp; PRISMA 2020 Workbench (v2.2)</title>
+    <meta name="description" content="SLR-Magic (Systematic Literature Review Magic) v2.2 is an open-source, local-first academic research workbench for human-audited systematic literature reviews, PRISMA 2020 reporting, blinded inter-rater consensus, and 3D codebook visualization — unrelated to camera or cinema lens brands.">
+    <meta name="keywords" content="SLR-Magic, systematic literature review software, PRISMA 2020 tool, local-first SLR workbench, blinded inter-rater reliability, academic literature screening, FAIR data package, CITATION.cff, 3D study anatomy, Ollama systematic review">
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+    <meta name="application-name" content="SLR-Magic Systematic Literature Review Software">
+    <meta name="theme-color" content="#2563eb">
     <meta name="google-site-verification" content="o61hJFPHjDjZrlpnlt_UpGqmh0dE_iqd4dBTXVkQp2s" />
+    <link rel="canonical" href="https://iwas108.github.io/SLR-Magic/">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M9 8h11a3 3 0 0 1 3 3v13l-4-2.5L15 24V11a3 3 0 0 0-3-3H9z' fill='none' stroke='white' stroke-width='2.2' stroke-linejoin='round'/%3E%3C/svg%3E">
+
+    <!-- Open Graph / Social Preview -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="SLR-Magic Systematic Literature Review Software">
+    <meta property="og:url" content="https://iwas108.github.io/SLR-Magic/">
+    <meta property="og:title" content="SLR-Magic v2.2 — Local-First Systematic Literature Review &amp; PRISMA 2020 Workbench">
+    <meta property="og:description" content="Open-source academic toolkit for human-audited systematic literature reviews: frozen SHA-256 protocols, local LLMs, blinded Track A inter-rater consensus, PRISMA 2020 reporting, and interactive 3D study anatomy.">
+    <meta property="og:image" content="https://iwas108.github.io/SLR-Magic/docs/ss/v2/10-workbench-3d-visualizer.png">
+    <meta property="og:image:alt" content="SLR-Magic Study 3D Digital Twin Paper Showcase in Three.js alongside 57 coded studies">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="SLR-Magic v2.2 — Systematic Literature Review &amp; PRISMA 2020 Workbench">
+    <meta name="twitter:description" content="Local-first academic research software for human-audited systematic literature reviews, PRISMA 2020 compliance, and FAIR exports.">
+    <meta name="twitter:image" content="https://iwas108.github.io/SLR-Magic/docs/ss/v2/10-workbench-3d-visualizer.png">
+
+    <!-- Structured Data (SoftwareApplication, WebSite, FAQPage) with Brand Disambiguation -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "@id": "https://iwas108.github.io/SLR-Magic/#website",
+          "url": "https://iwas108.github.io/SLR-Magic/",
+          "name": "SLR-Magic Systematic Literature Review Software",
+          "description": "Open-source academic systematic literature review (SLR) toolkit for researchers."
+        },
+        {
+          "@type": "SoftwareApplication",
+          "@id": "https://iwas108.github.io/SLR-Magic/#software",
+          "name": "SLR-Magic",
+          "alternateName": ["SLR-Magic Systematic Literature Review Toolkit", "SLR Workbench"],
+          "applicationCategory": "ScientificApplication",
+          "applicationSubCategory": "Systematic Literature Review Software",
+          "operatingSystem": "Windows, macOS, Linux",
+          "softwareVersion": "2.2.0",
+          "license": "https://opensource.org/licenses/MIT",
+          "url": "https://iwas108.github.io/SLR-Magic/",
+          "codeRepository": "https://github.com/iwas108/SLR-Magic",
+          "downloadUrl": "https://github.com/iwas108/SLR-Magic/releases",
+          "disambiguatingDescription": "SLR-Magic is open-source academic software for Systematic Literature Reviews (SLR), PRISMA 2020 reporting, and human-in-the-loop evidence synthesis. It is an independent scholarly research project and is not affiliated with SLR Magic camera or cinema lens manufacturers.",
+          "featureList": [
+            "SHA-256 frozen protocols and typed dynamic codebooks",
+            "Local-first Ollama, llama-server, LM Studio, and vLLM adapters",
+            "Track A blinded multi-human inter-rater SPA (SLR-Inter-Rater)",
+            "13-invariant PRISMA 2020 SVG/PDF flow diagram and 27-item checklist",
+            "Table 1 (MD/CSV), RIS, CSL-JSON, CITATION.cff, and Frictionless datapackage.json FAIR exports",
+            "Interactive Three.js 3D Study Anatomy and 19-Chart ECharts Studio"
+          ],
+          "screenshot": [
+            "https://iwas108.github.io/SLR-Magic/docs/ss/v2/10-workbench-3d-visualizer.png",
+            "https://iwas108.github.io/SLR-Magic/docs/ss/v2/15-workbench-3d-dt-cohort-projection.png",
+            "https://iwas108.github.io/SLR-Magic/docs/ss/v2/08-workbench-prisma-2020.png",
+            "https://iwas108.github.io/SLR-Magic/docs/ss/v2/12-slr-viewer-explorer.png"
+          ]
+        },
+        {
+          "@type": "FAQPage",
+          "@id": "https://iwas108.github.io/SLR-Magic/#faq",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "What is SLR-Magic — and is it affiliated with SLR Magic camera lenses?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "In SLR-Magic, 'SLR' stands for Systematic Literature Review. SLR-Magic is an independent, MIT-licensed academic research software toolkit for PRISMA 2020 evidence synthesis and is completely unrelated to SLR Magic camera lenses or photography optics."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Do language models make inclusion or extraction decisions automatically?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "No. Language models write only non-authoritative proposals (llm_proposals). Every authoritative screening, quality appraisal, and extraction outcome requires human verification (Track A multi-human consensus or Track B single-human calibration and adjudication)."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Does SLR-Magic work offline with local LLMs and local PDFs?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes. Databases (slr.db and slr_texts.db), PDFs, and local LLM endpoints (Ollama, llama-server, LM Studio, vLLM) run on loopback (127.0.0.1) by default. SLR-Inter-Rater and SLR-Viewer also run completely offline."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "What publication and FAIR artifacts can SLR-Magic export?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "SLR-Magic exports PRISMA 2020 SVG/vector PDF diagrams, an auto-populated PRISMA 2020 27-item checklist (MD/CSV), Table 1 study characteristics (MD/CSV), RIS and CSL-JSON bibliographies, CITATION.cff, Frictionless datapackage.json, and offline .slr-viewer v2.0 snapshots."
+              }
+            }
+          ]
+        }
+      ]
+    }
+    </script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -33,6 +137,7 @@
     </style>
 
     <style>
+        html { scroll-padding-top: 4.5rem; }
         .glass-panel {
             background: rgba(255, 255, 255, 0.92);
             backdrop-filter: blur(16px);
@@ -80,7 +185,7 @@
                 </div>
                 <div>
                     <span class="text-lg font-bold tracking-tight font-mono text-slate-900 dark:text-white">SLR<span class="gradient-text">Magic</span></span>
-                    <span class="hidden sm:inline-block ml-2 px-2 py-0.5 text-xs font-medium rounded-full bg-brand-500/10 text-brand-700 dark:text-brand-300 border border-brand-500/20">v2.1+</span>
+                    <span class="hidden sm:inline-block ml-2 px-2 py-0.5 text-xs font-medium rounded-full bg-brand-500/10 text-brand-700 dark:text-brand-300 border border-brand-500/20">v2.2.0</span>
                 </div>
             </div>
 
@@ -90,6 +195,7 @@
                 <a href="#gallery" class="hover:text-brand-600 dark:hover:text-brand-400 transition-colors">Screenshots</a>
                 <a href="#methodology" class="hover:text-brand-600 dark:hover:text-brand-400 transition-colors">Methodology</a>
                 <a href="#responsible-use" class="hover:text-brand-600 dark:hover:text-brand-400 transition-colors">Responsible Use</a>
+                <a href="#faq" class="hover:text-brand-600 dark:hover:text-brand-400 transition-colors">FAQ</a>
                 <a href="#quickstart" class="hover:text-brand-600 dark:hover:text-brand-400 transition-colors">Setup</a>
             </nav>
 
@@ -113,13 +219,13 @@
             <div class="max-w-3xl">
                 <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-brand-500/10 text-brand-700 dark:text-brand-300 border border-brand-500/20 mb-4">
                     <i data-lucide="flask-conical" class="w-3 h-3"></i>
-                    <span>Release v2.1+ — Local-first monorepo with embedded-PDF portability</span>
+                    <span>Release v2.2.0 — Academic Systematic Literature Review Software (Local-First)</span>
                 </div>
                 <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight mb-4">
                     Local-first toolkit for <span class="gradient-text">human-audited</span> systematic literature reviews
                 </h1>
                 <p class="text-sm sm:text-[15px] text-slate-600 dark:text-slate-300 leading-relaxed mb-6">
-                    SLR-Magic v2.0 helps researchers organize, calibrate, screen, extract, and report systematic and scoping reviews across clinical, engineering, and social-science domains. Protocols and typed codebooks are frozen up front, language models emit non-authoritative proposals only, and every authoritative decision rests with human reviewers.
+                    SLR-Magic v2.2 helps researchers organize, calibrate, screen, extract, and publish systematic and scoping reviews across clinical, engineering, and social-science domains. Protocols and typed codebooks are frozen up front, language models emit non-authoritative proposals only, and every authoritative decision rests with human reviewers.
                 </p>
                 <div class="flex flex-wrap gap-2.5">
                     <a href="#workflow" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-xs transition-colors">
@@ -128,7 +234,7 @@
                     </a>
                     <a href="#gallery" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold transition-colors">
                         <i data-lucide="images" class="w-3.5 h-3.5 text-brand-600 dark:text-brand-400"></i>
-                        <span>View Interface Gallery (14 Screens)</span>
+                        <span>View Interface Gallery (15 Screens)</span>
                     </a>
                     <a href="#quickstart" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold transition-colors">
                         <i data-lucide="terminal" class="w-3.5 h-3.5 text-slate-500"></i>
@@ -166,7 +272,7 @@
                     </div>
                     <h3 class="font-bold text-slate-900 dark:text-white">Import &amp; Deduplicate</h3>
                     <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                        Import RIS, BibTeX, or CSV exports across 19+ bibliographic databases with PRISMA-S search logs and deterministic DOI / normalized title-year deduplication.
+                        Import RIS, BibTeX, or CSV exports across bibliographic databases, chase citations via OpenCitations, Semantic Scholar, and OpenAlex, and reconcile duplicates deterministically.
                     </p>
                 </div>
 
@@ -210,7 +316,7 @@
                     </div>
                     <h3 class="font-bold text-slate-900 dark:text-white">PRISMA 2020 &amp; Visual Studio</h3>
                     <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                        Generate count-conserved PRISMA 2020 SVG/PDF diagrams, 19 codebook-driven ECharts panels (Prevalence &amp; Hare-Hamilton Tag Share), and 3D scene projections.
+                        Generate count-conserved PRISMA 2020 SVG/PDF diagrams, 19 codebook-driven ECharts panels, interactive Three.js 3D Study Anatomy, and YAML-validated 3D projections.
                     </p>
                 </div>
 
@@ -221,7 +327,7 @@
                     </div>
                     <h3 class="font-bold text-slate-900 dark:text-white">Offline Snapshot &amp; FAIR Data Export</h3>
                     <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                        Export self-contained <code class="font-mono">.slr-viewer</code> v2.0 snapshots and RFC 4180 CSV datasets so peer reviewers and readers can inspect every PRISMA count, coded variable, and local PDF evidence quote offline in <code class="font-mono">SLR-Viewer</code>.
+                        Export PRISMA 2020 27-item checklists (MD/CSV), Table 1 (MD/CSV), RIS/CSL-JSON, <code class="font-mono">CITATION.cff</code>, Frictionless <code class="font-mono">datapackage.json</code>, and compressed <code class="font-mono">.slr-viewer</code> v2.0 snapshots (with 1-click strip-PDF publication sanitization).
                     </p>
                 </div>
             </div>
@@ -303,61 +409,61 @@
         <section id="gallery" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 border-t border-slate-200 dark:border-slate-800">
             <div class="flex flex-wrap items-end justify-between gap-4 mb-8">
                 <div>
-                    <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Interface Showcase (v2.0)</h2>
+                    <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Interface Showcase (v2.2 · Real Digital Twin SLR)</h2>
                     <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 mt-2 max-w-3xl">
-                        Captured at 1440&times;900 (2&times; HiDPI, 2880&times;1800) from live local runs using clinical PICO, scoping review, and 1,050-record benchmark projects. Click any screenshot to inspect full resolution.
+                        Captured at 1440&times;900 from a live Edge Predictive Digital Twin systematic literature review (9,198 deduplicated records; 57 included primary studies / 58 reports). Open-access CC-BY 4.0 MDPI articles are shown in PDF previews. Click any screenshot to inspect full resolution.
                     </p>
                 </div>
                 <span class="text-xs font-mono px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                    12 Light Primary &middot; 2 Dark Sample
+                    13 Light Primary &middot; 2 Dark Sample
                 </span>
             </div>
 
-            <!-- Light Primary Grid (12) -->
+            <!-- Light Primary Grid (13) -->
             <div id="gallery-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 <figure class="glass-panel rounded-2xl overflow-hidden group cursor-pointer" data-shot-idx="0">
                     <div class="aspect-video bg-slate-100 dark:bg-slate-900 overflow-hidden border-b border-slate-200 dark:border-slate-800">
-                        <img src="docs/ss/v2/01-workbench-project-hub.png" alt="SLR Workbench Project Hub listing Clinical PICO, Scoping Review, and 1,050-record benchmark projects" loading="lazy" class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300" />
+                        <img src="docs/ss/v2/01-workbench-project-hub.png" alt="SLR Workbench Project Hub showing Edge DT SLR v2 with frozen v1.4.1 protocol and 9,198 records" loading="lazy" class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300" />
                     </div>
                     <figcaption class="p-5">
                         <div class="text-xs font-mono text-brand-600 dark:text-brand-400 mb-1">01 &middot; SLR Workbench &middot; Project Hub</div>
-                        <p class="text-xs text-slate-600 dark:text-slate-300">Isolated multi-project workspace showing Clinical PICO, Scoping Review, and 1,050-record scale corpus.</p>
+                        <p class="text-xs text-slate-600 dark:text-slate-300">Isolated project workspace for Edge Predictive Digital Twin SLR (v1.4.1 frozen, 9,198 records).</p>
                     </figcaption>
                 </figure>
 
                 <figure class="glass-panel rounded-2xl overflow-hidden group cursor-pointer" data-shot-idx="1">
                     <div class="aspect-video bg-slate-100 dark:bg-slate-900 overflow-hidden border-b border-slate-200 dark:border-slate-800">
-                        <img src="docs/ss/v2/02-workbench-protocol-codebook.png" alt="Frozen Protocol v1.0.0 with SHA-256 content hash and typed Stage 4 Codebook fields" loading="lazy" class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300" />
+                        <img src="docs/ss/v2/02-workbench-protocol-codebook.png" alt="Frozen Protocol v1.4.1 with SHA-256 hash and 18-field Digital Twin Stage 4 Codebook" loading="lazy" class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300" />
                     </div>
                     <figcaption class="p-5">
                         <div class="text-xs font-mono text-brand-600 dark:text-brand-400 mb-1">02 &middot; SLR Workbench &middot; Frozen Protocol &amp; Codebook</div>
-                        <p class="text-xs text-slate-600 dark:text-slate-300">Content-hashed frozen protocol (v1.0.0) and typed extraction codebook with verbatim [Page N] rules.</p>
+                        <p class="text-xs text-slate-600 dark:text-slate-300">Content-hashed frozen protocol (v1.4.1) and 18-field Digital Twin extraction codebook with verbatim quote rules.</p>
                     </figcaption>
                 </figure>
 
                 <figure class="glass-panel rounded-2xl overflow-hidden group cursor-pointer" data-shot-idx="2">
                     <div class="aspect-video bg-slate-100 dark:bg-slate-900 overflow-hidden border-b border-slate-200 dark:border-slate-800">
-                        <img src="docs/ss/v2/03-workbench-ingestion-dedupe.png" alt="PRISMA-S Search Log, multi-database RIS/BibTeX ingestion, and DOI deduplication accounting" loading="lazy" class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300" />
+                        <img src="docs/ss/v2/03-workbench-ingestion-dedupe.png" alt="PRISMA-S Search Log, 12,323 imported records, and 3,125 deterministic duplicates removed across Scopus and IEEE Xplore" loading="lazy" class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300" />
                     </div>
                     <figcaption class="p-5">
                         <div class="text-xs font-mono text-brand-600 dark:text-brand-400 mb-1">03 &middot; SLR Workbench &middot; Ingestion &amp; Deduplication</div>
-                        <p class="text-xs text-slate-600 dark:text-slate-300">PRISMA 2020 identification accounting across PubMed/MEDLINE and Embase with DOI duplicate reconciliation.</p>
+                        <p class="text-xs text-slate-600 dark:text-slate-300">PRISMA 2020 identification accounting across 12,323 imported rows and 3,125 deduplicated records.</p>
                     </figcaption>
                 </figure>
 
                 <figure class="glass-panel rounded-2xl overflow-hidden group cursor-pointer" data-shot-idx="3">
                     <div class="aspect-video bg-slate-100 dark:bg-slate-900 overflow-hidden border-b border-slate-200 dark:border-slate-800">
-                        <img src="docs/ss/v2/04-workbench-model-hub-local.png" alt="Local-first Model Hub connected to LAN Ollama server and direct sample prompt test" loading="lazy" class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300" />
+                        <img src="docs/ss/v2/04-workbench-model-hub-local.png" alt="Local-first Model Hub with Ollama, llama-server, LM Studio, and per-stage model assignment controls" loading="lazy" class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300" />
                     </div>
                     <figcaption class="p-5">
                         <div class="text-xs font-mono text-brand-600 dark:text-brand-400 mb-1">04 &middot; SLR Workbench &middot; Local-First Model Hub</div>
-                        <p class="text-xs text-slate-600 dark:text-slate-300">Local Ollama profile (gemma4:12b on LAN) with direct connection test and per-stage assignment controls.</p>
+                        <p class="text-xs text-slate-600 dark:text-slate-300">Local-first LLM hub with Ollama / OpenAI-compatible profiles, encrypted key vault, and stage assignment controls.</p>
                     </figcaption>
                 </figure>
 
                 <figure class="glass-panel rounded-2xl overflow-hidden group cursor-pointer" data-shot-idx="4">
                     <div class="aspect-video bg-slate-100 dark:bg-slate-900 overflow-hidden border-b border-slate-200 dark:border-slate-800">
-                        <img src="docs/ss/v2/05-workbench-prompt-lab-consistency.png" alt="Edge-Case and Consistency Workbench for boundary traps, R-run, K-model, and Rolling QC" loading="lazy" class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300" />
+                        <img src="docs/ss/v2/05-workbench-prompt-lab-consistency.png" alt="Edge-Case and Consistency Workbench for boundary traps, R-run stability, K-model agreement, and Rolling QC" loading="lazy" class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300" />
                     </div>
                     <figcaption class="p-5">
                         <div class="text-xs font-mono text-brand-600 dark:text-brand-400 mb-1">05 &middot; SLR Workbench &middot; Consistency &amp; QC Workbench</div>
@@ -367,71 +473,81 @@
 
                 <figure class="glass-panel rounded-2xl overflow-hidden group cursor-pointer" data-shot-idx="5">
                     <div class="aspect-video bg-slate-100 dark:bg-slate-900 overflow-hidden border-b border-slate-200 dark:border-slate-800">
-                        <img src="docs/ss/v2/06-workbench-screening-pdf-highlight.png" alt="Stage 2 Full-Text Review Queue with embedded PDF preview and human inclusion decision" loading="lazy" class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300" />
+                        <img src="docs/ss/v2/06-workbench-screening-pdf-highlight.png" alt="Stage 2 Full-Text Review Queue showing open-access MDPI Digital Twin paper 8M5R01MR with highlighted PDF quote" loading="lazy" class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300" />
                     </div>
                     <figcaption class="p-5">
                         <div class="text-xs font-mono text-brand-600 dark:text-brand-400 mb-1">06 &middot; SLR Workbench &middot; Full-Text Screening &amp; PDF</div>
-                        <p class="text-xs text-slate-600 dark:text-slate-300">Stage 2 eligibility queue with local PDF rendering, exclusion criteria checklist, and human verification.</p>
+                        <p class="text-xs text-slate-600 dark:text-slate-300">Stage 2 eligibility queue with local CC-BY MDPI PDF rendering, highlighted EC-1 evidence, and human verification.</p>
                     </figcaption>
                 </figure>
 
                 <figure class="glass-panel rounded-2xl overflow-hidden group cursor-pointer" data-shot-idx="6">
                     <div class="aspect-video bg-slate-100 dark:bg-slate-900 overflow-hidden border-b border-slate-200 dark:border-slate-800">
-                        <img src="docs/ss/v2/07-workbench-coding-studio.png" alt="Stage 4 Coding Studio showing [Page 1] extracted text alongside structured clinical codebook fields" loading="lazy" class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300" />
+                        <img src="docs/ss/v2/07-workbench-coding-studio.png" alt="Stage 4 Coding Studio showing [Page 1] extracted text of MDPI Digital Twin study 8M5R01MR alongside structured codebook fields" loading="lazy" class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300" />
                     </div>
                     <figcaption class="p-5">
                         <div class="text-xs font-mono text-brand-600 dark:text-brand-400 mb-1">07 &middot; SLR Workbench &middot; Stage 4 Coding Studio</div>
-                        <p class="text-xs text-slate-600 dark:text-slate-300">Side-by-side [Page N] full text and structured clinical codebook fields with validation feedback.</p>
+                        <p class="text-xs text-slate-600 dark:text-slate-300">Side-by-side [Page N] full text, derived Digital Twin variables, and verbatim quote grounding.</p>
                     </figcaption>
                 </figure>
 
                 <figure class="glass-panel rounded-2xl overflow-hidden group cursor-pointer" data-shot-idx="7">
                     <div class="aspect-video bg-slate-100 dark:bg-slate-900 overflow-hidden border-b border-slate-200 dark:border-slate-800">
-                        <img src="docs/ss/v2/08-workbench-prisma-2020.png" alt="PRISMA 2020 Flow Diagram with count-conservation reconciliation badge" loading="lazy" class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300" />
+                        <img src="docs/ss/v2/08-workbench-prisma-2020.png" alt="PRISMA 2020 Flow Diagram for Edge DT SLR v2 showing 57 included studies and 58 included reports" loading="lazy" class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300" />
                     </div>
                     <figcaption class="p-5">
                         <div class="text-xs font-mono text-brand-600 dark:text-brand-400 mb-1">08 &middot; SLR Workbench &middot; PRISMA 2020 Reporting</div>
-                        <p class="text-xs text-slate-600 dark:text-slate-300">Count-conserved PRISMA 2020 flow diagram with SVG and vector PDF export.</p>
+                        <p class="text-xs text-slate-600 dark:text-slate-300">Count-conserved PRISMA 2020 flow diagram (57 included studies / 58 reports) with SVG, PDF, and Table 1 exports.</p>
                     </figcaption>
                 </figure>
 
                 <figure class="glass-panel rounded-2xl overflow-hidden group cursor-pointer" data-shot-idx="8">
                     <div class="aspect-video bg-slate-100 dark:bg-slate-900 overflow-hidden border-b border-slate-200 dark:border-slate-800">
-                        <img src="docs/ss/v2/09-workbench-analytics-studio.png" alt="19-Chart ECharts Studio displaying Unique Paper Prevalence and Hare-Hamilton Tag Share" loading="lazy" class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300" />
+                        <img src="docs/ss/v2/09-workbench-analytics-studio.png" alt="19-Chart ECharts Studio showing Unique Paper Prevalence by Digital Twin domain tag" loading="lazy" class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300" />
                     </div>
                     <figcaption class="p-5">
                         <div class="text-xs font-mono text-brand-600 dark:text-brand-400 mb-1">09 &middot; SLR Workbench &middot; 19-Chart Analytics Studio</div>
-                        <p class="text-xs text-slate-600 dark:text-slate-300">Dynamic codebook chart comparing Unique Paper Prevalence (%) and Hare-Hamilton Tag Share (%).</p>
+                        <p class="text-xs text-slate-600 dark:text-slate-300">Dynamic codebook chart comparing Unique Paper Prevalence (%) and Hare-Hamilton Tag Share (%) across 57 DT studies.</p>
                     </figcaption>
                 </figure>
 
                 <figure class="glass-panel rounded-2xl overflow-hidden group cursor-pointer" data-shot-idx="9">
                     <div class="aspect-video bg-slate-100 dark:bg-slate-900 overflow-hidden border-b border-slate-200 dark:border-slate-800">
-                        <img src="docs/ss/v2/10-workbench-3d-visualizer.png" alt="Interactive Three.js 3D Scene Projection showing study_design pillars" loading="lazy" class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300" />
+                        <img src="docs/ss/v2/10-workbench-3d-visualizer.png" alt="Study 3D Digital Twin Paper Showcase in Three.js showing physical asset, human operator, and NVIDIA Jetson Orin Nano twin host with 5/6 vital rings" loading="lazy" class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300" />
                     </div>
                     <figcaption class="p-5">
-                        <div class="text-xs font-mono text-brand-600 dark:text-brand-400 mb-1">10 &middot; SLR Workbench &middot; 3D Scene Projection</div>
-                        <p class="text-xs text-slate-600 dark:text-slate-300">Interactive Three.js codebook projection (with 2D SVG fallback) and PNG/PDF/JSON export.</p>
+                        <div class="text-xs font-mono text-brand-600 dark:text-brand-400 mb-1">10 &middot; SLR Workbench &middot; Study 3D DT Paper Showcase</div>
+                        <p class="text-xs text-slate-600 dark:text-slate-300">Interactive Three.js Study Anatomy rendering an individual Digital Twin paper (physical asset, sync bridge, edge host, vital rings, and evidence panel).</p>
                     </figcaption>
                 </figure>
 
                 <figure class="glass-panel rounded-2xl overflow-hidden group cursor-pointer" data-shot-idx="10">
                     <div class="aspect-video bg-slate-100 dark:bg-slate-900 overflow-hidden border-b border-slate-200 dark:border-slate-800">
-                        <img src="docs/ss/v2/11-inter-rater-blinded.png" alt="SLR-Inter-Rater blinded pre-screen with SHA-256 verification and frozen criteria" loading="lazy" class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300" />
+                        <img src="docs/ss/v2/15-workbench-3d-dt-cohort-projection.png" alt="3D Codebook Projection in Three.js mapping 57 Digital Twin studies across domain and topology axes" loading="lazy" class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300" />
                     </div>
                     <figcaption class="p-5">
-                        <div class="text-xs font-mono text-purple-600 dark:text-purple-400 mb-1">11 &middot; SLR-Inter-Rater &middot; Track A Blinded Review</div>
-                        <p class="text-xs text-slate-600 dark:text-slate-300">Offline Track A pre-screen verifying bundle SHA-256 integrity, frozen criteria, and codebook schema.</p>
+                        <div class="text-xs font-mono text-brand-600 dark:text-brand-400 mb-1">11 &middot; SLR Workbench &middot; 3D Codebook Projection</div>
+                        <p class="text-xs text-slate-600 dark:text-slate-300">Template-driven Three.js 3D projection mapping all 57 Digital Twin studies across domain &times; topology with 2D SVG fallback.</p>
                     </figcaption>
                 </figure>
 
                 <figure class="glass-panel rounded-2xl overflow-hidden group cursor-pointer" data-shot-idx="11">
                     <div class="aspect-video bg-slate-100 dark:bg-slate-900 overflow-hidden border-b border-slate-200 dark:border-slate-800">
-                        <img src="docs/ss/v2/12-slr-viewer-explorer.png" alt="SLR-Viewer read-only Coding Explorer displaying 36 studies from sample v2.0 snapshot" loading="lazy" class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300" />
+                        <img src="docs/ss/v2/11-inter-rater-blinded.png" alt="SLR-Inter-Rater Track A blinded Stage 4 review with embedded MDPI Sensors PDF and 18-field Digital Twin codebook" loading="lazy" class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300" />
                     </div>
                     <figcaption class="p-5">
-                        <div class="text-xs font-mono text-emerald-600 dark:text-emerald-400 mb-1">12 &middot; SLR-Viewer &middot; Read-Only Explorer</div>
-                        <p class="text-xs text-slate-600 dark:text-slate-300">Offline read-only snapshot explorer mirroring SLR Workbench's study queue, locked coding fields, and local PDF attach.</p>
+                        <div class="text-xs font-mono text-purple-600 dark:text-purple-400 mb-1">12 &middot; SLR-Inter-Rater &middot; Track A Blinded Review</div>
+                        <p class="text-xs text-slate-600 dark:text-slate-300">Offline Track A Stage 4 blinded review with embedded CC-BY PDF, SHA-256 verification, and zero AI outputs.</p>
+                    </figcaption>
+                </figure>
+
+                <figure class="glass-panel rounded-2xl overflow-hidden group cursor-pointer" data-shot-idx="12">
+                    <div class="aspect-video bg-slate-100 dark:bg-slate-900 overflow-hidden border-b border-slate-200 dark:border-slate-800">
+                        <img src="docs/ss/v2/12-slr-viewer-explorer.png" alt="SLR-Viewer read-only Coding Explorer displaying all 57 included Digital Twin studies from .slr-viewer v2.0 snapshot" loading="lazy" class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300" />
+                    </div>
+                    <figcaption class="p-5">
+                        <div class="text-xs font-mono text-emerald-600 dark:text-emerald-400 mb-1">13 &middot; SLR-Viewer &middot; Read-Only Explorer</div>
+                        <p class="text-xs text-slate-600 dark:text-slate-300">Offline read-only snapshot explorer displaying all 57 coded Digital Twin studies, derived variables, and validation flags.</p>
                     </figcaption>
                 </figure>
             </div>
@@ -443,22 +559,22 @@
                     <span>Dark Theme Preview</span>
                 </h3>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <figure class="glass-panel rounded-2xl overflow-hidden group cursor-pointer" data-shot-idx="12">
+                    <figure class="glass-panel rounded-2xl overflow-hidden group cursor-pointer" data-shot-idx="13">
                         <div class="aspect-video bg-slate-950 overflow-hidden border-b border-slate-200 dark:border-slate-800">
-                            <img src="docs/ss/v2/13-workbench-dark-screening.png" alt="SLR Workbench Dark Mode Stage 2 Full-Text Screening with embedded PDF preview" loading="lazy" class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300" />
+                            <img src="docs/ss/v2/13-workbench-dark-screening.png" alt="SLR Workbench Dark Mode Stage 2 Full-Text Screening of MDPI Digital Twin study 8M5R01MR with highlighted PDF quote" loading="lazy" class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300" />
                         </div>
                         <figcaption class="p-5">
-                            <div class="text-xs font-mono text-brand-600 dark:text-brand-400 mb-1">13 &middot; SLR Workbench (Dark) &middot; Full-Text Screening</div>
-                            <p class="text-xs text-slate-600 dark:text-slate-300">Dark-theme screening workspace with embedded PDF preview and criteria panel.</p>
+                            <div class="text-xs font-mono text-brand-600 dark:text-brand-400 mb-1">14 &middot; SLR Workbench (Dark) &middot; Full-Text Screening</div>
+                            <p class="text-xs text-slate-600 dark:text-slate-300">Dark-theme Stage 2 screening workspace with CC-BY MDPI PDF preview and highlighted criteria.</p>
                         </figcaption>
                     </figure>
 
-                    <figure class="glass-panel rounded-2xl overflow-hidden group cursor-pointer" data-shot-idx="13">
+                    <figure class="glass-panel rounded-2xl overflow-hidden group cursor-pointer" data-shot-idx="14">
                         <div class="aspect-video bg-slate-950 overflow-hidden border-b border-slate-200 dark:border-slate-800">
-                            <img src="docs/ss/v2/14-viewer-dark-analytics.png" alt="SLR-Viewer Dark Mode 19-Chart Studio showing Publication Year and Provenance Trend" loading="lazy" class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300" />
+                            <img src="docs/ss/v2/14-viewer-dark-analytics.png" alt="SLR-Viewer Dark Mode 19-Chart Studio showing Publication Year and Provenance Trend across 57 Digital Twin studies" loading="lazy" class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300" />
                         </div>
                         <figcaption class="p-5">
-                            <div class="text-xs font-mono text-emerald-600 dark:text-emerald-400 mb-1">14 &middot; SLR-Viewer (Dark) &middot; 19-Chart Studio</div>
+                            <div class="text-xs font-mono text-emerald-600 dark:text-emerald-400 mb-1">15 &middot; SLR-Viewer (Dark) &middot; 19-Chart Studio</div>
                             <p class="text-xs text-slate-600 dark:text-slate-300">Dark-theme analytics view stacked by HITL provenance authority (<code class="font-mono">HUMAN_VERIFIED</code>, <code class="font-mono">HUMAN_SUPERVISED_UNANIMOUS</code>, <code class="font-mono">PENDING</code>).</p>
                         </figcaption>
                     </figure>
@@ -521,11 +637,47 @@
             </div>
         </section>
 
+        <!-- FAQ & Brand Disambiguation -->
+        <section id="faq" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 border-t border-slate-200 dark:border-slate-800">
+            <div class="mb-8">
+                <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Frequently Asked Questions &amp; Scope</h2>
+                <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 mt-2 max-w-3xl">
+                    Key clarifications on terminology, human authority, offline privacy, and scholarly exports.
+                </p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="glass-panel rounded-2xl p-7 space-y-2">
+                    <h3 class="font-bold text-slate-900 dark:text-white">What is SLR-Magic &mdash; and is it affiliated with SLR Magic camera lenses?</h3>
+                    <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                        In <strong>SLR-Magic</strong>, <strong>SLR</strong> stands for <em>Systematic Literature Review</em>. This repository is an independent, MIT-licensed academic research software toolkit for PRISMA 2020 evidence synthesis and has no affiliation with SLR Magic camera lenses or photography optics.
+                    </p>
+                </div>
+                <div class="glass-panel rounded-2xl p-7 space-y-2">
+                    <h3 class="font-bold text-slate-900 dark:text-white">Do language models make inclusion or extraction decisions?</h3>
+                    <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                        No. Language models write only non-authoritative proposals (<code class="font-mono text-xs">llm_proposals</code>). Every authoritative screening, quality appraisal, and extraction outcome requires human verification via Track A multi-human consensus or Track B calibration and adjudication.
+                    </p>
+                </div>
+                <div class="glass-panel rounded-2xl p-7 space-y-2">
+                    <h3 class="font-bold text-slate-900 dark:text-white">Does SLR-Magic work offline with local LLMs and PDFs?</h3>
+                    <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                        Yes. Dual SQLite databases (<code class="font-mono text-xs">slr.db</code> + <code class="font-mono text-xs">slr_texts.db</code>), local PDFs, and Ollama / <code class="font-mono text-xs">llama-server</code> / LM Studio / vLLM endpoints run on loopback (<code class="font-mono text-xs">127.0.0.1</code>) by default. Both <code class="font-mono text-xs">SLR-Inter-Rater</code> and <code class="font-mono text-xs">SLR-Viewer</code> run offline.
+                    </p>
+                </div>
+                <div class="glass-panel rounded-2xl p-7 space-y-2">
+                    <h3 class="font-bold text-slate-900 dark:text-white">What publication and FAIR artifacts can be exported?</h3>
+                    <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                        Exports include PRISMA 2020 SVG/PDF diagrams, an auto-populated 27-item PRISMA 2020 checklist (MD/CSV), Table 1 (MD/CSV), RIS and CSL-JSON bibliographies, <code class="font-mono text-xs">CITATION.cff</code>, Frictionless <code class="font-mono text-xs">datapackage.json</code>, and offline <code class="font-mono text-xs">.slr-viewer</code> v2.0 snapshots.
+                    </p>
+                </div>
+            </div>
+        </section>
+
         <!-- Quickstart -->
         <section id="quickstart" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 border-t border-slate-200 dark:border-slate-800">
             <div class="mb-6">
                 <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Local Setup (Node.js 22+ / 24+)</h2>
-                <p class="text-sm text-slate-600 dark:text-slate-300 mt-1">Clone the <code class="font-mono text-xs">v2.0.0</code> repository and run the monorepo locally.</p>
+                <p class="text-sm text-slate-600 dark:text-slate-300 mt-1">Clone the <code class="font-mono text-xs">v2.2.0</code> repository and run the monorepo locally.</p>
             </div>
             <div class="glass-panel rounded-2xl p-6 font-mono text-xs sm:text-sm overflow-x-auto bg-slate-950 text-slate-100 border border-slate-800">
 <pre class="leading-relaxed"><code>git clone https://github.com/iwas108/SLR-Magic.git
@@ -549,7 +701,7 @@ npm run build:all</code></pre>
     <!-- Footer -->
     <footer class="border-t border-slate-200 dark:border-slate-800 py-8 text-center text-xs text-slate-500 dark:text-slate-400">
         <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-            <span>SLR-Magic v2.1+ (MIT License)</span>
+            <span>SLR-Magic v2.2.0 &mdash; Academic Systematic Literature Review Software (MIT License; not affiliated with camera lens brands)</span>
             <span>Documentation: <a href="https://github.com/iwas108/SLR-Magic/blob/main/README.md" target="_blank" rel="noopener" class="underline hover:text-brand-600">README.md</a> &middot; <a href="https://github.com/iwas108/SLR-Magic/blob/main/architecture.md" target="_blank" rel="noopener" class="underline hover:text-brand-600">architecture.md</a> &middot; <a href="https://github.com/iwas108/SLR-Magic/blob/main/methodology.md" target="_blank" rel="noopener" class="underline hover:text-brand-600">methodology.md</a></span>
         </div>
     </footer>

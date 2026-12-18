@@ -73,4 +73,22 @@ export const MANUSCRIPT_AND_STAGE_EXPORT_CATALOG: ReadonlyArray<ExportCatalogIte
     buttonText: 'Export JSON',
     description: 'CSL-JSON citation metadata for Pandoc, Quarto, and Zotero citation pipelines.',
   },
+  {
+    id: 'citation_cff',
+    name: 'Citation File Format (CITATION.cff)',
+    fileName: 'CITATION.cff',
+    format: 'CFF',
+    exportType: 'citation_cff',
+    buttonText: 'Export CFF',
+    description: 'CFF 1.2.0 academic citation metadata for GitHub, Zenodo, and dataset repositories.',
+  },
+  {
+    id: 'fair_datapackage',
+    name: 'FAIR Data Package (datapackage.json)',
+    fileName: 'datapackage.json',
+    format: 'JSON',
+    exportType: 'fair_datapackage',
+    buttonText: 'Export JSON',
+    description: 'Frictionless Data Package FAIR descriptor with SHA-256 checksums for included study artifacts.',
+  },
 ];

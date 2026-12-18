@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://iwas108.github.io/SLR-Magic/sitemap.xml

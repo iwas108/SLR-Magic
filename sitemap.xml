@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url>
+    <loc>https://iwas108.github.io/SLR-Magic/</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://iwas108.github.io/SLR-Magic/docs/ss/v2/10-workbench-3d-visualizer.png</image:loc>
+      <image:title>SLR-Magic Study 3D Digital Twin Paper Showcase</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://iwas108.github.io/SLR-Magic/docs/ss/v2/15-workbench-3d-dt-cohort-projection.png</image:loc>
+      <image:title>SLR-Magic 3D Codebook Projection for 57 Digital Twin Studies</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://iwas108.github.io/SLR-Magic/docs/ss/v2/08-workbench-prisma-2020.png</image:loc>
+      <image:title>SLR-Magic PRISMA 2020 Flow Diagram (57 Included Studies / 58 Reports)</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://iwas108.github.io/SLR-Magic/docs/ss/v2/09-workbench-analytics-studio.png</image:loc>
+      <image:title>SLR-Magic 19-Chart ECharts Studio</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://iwas108.github.io/SLR-Magic/docs/ss/v2/11-inter-rater-blinded.png</image:loc>
+      <image:title>SLR-Magic Inter-Rater Track A Blinded Stage 4 Review</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://iwas108.github.io/SLR-Magic/docs/ss/v2/12-slr-viewer-explorer.png</image:loc>
+      <image:title>SLR-Magic Viewer Offline Read-Only Coding Explorer</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://iwas108.github.io/SLR-Magic/slr-viewer/dist/</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://iwas108.github.io/SLR-Magic/inter-rater/dist/</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+</urlset>

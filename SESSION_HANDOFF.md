@@ -4,8 +4,8 @@ This file enables seamless, zero-context-loss handoffs between **Antigravity** a
 Read `WORKPLAN.md` and this file at the start of any session, and update both before ending or handing off.
 
 ## Current State
-- **Active Branch**: `main` (`v2.0.1` released; `v2.1.0` ready; `v2-dev` aligned to `main`)
-- **Active Phase**: `v2.1.0` Release Ready (`V2.1.0` — Compressed Embedded-PDF Portability, Publication Sanitizer & Gemini Batch Parity)
+- **Active Branch**: `main` (`v2.2.0` release; `v2-dev` aligned to `main`)
+- **Active Phase**: `v2.2.0` Release (`B2D` Stages 0–14 + Standalone FAIR Exports + Real Digital Twin 3D Showcase + SEO)
 - **Completed Work Packages / Milestones**:
   - `WP-001` through `WP-024` (`DONE`)
   - `M1` — Multi-Vendor & Local-First Model Hub + Auto-Managed Worker (`DONE`)
@@ -23,7 +23,8 @@ Read `WORKPLAN.md` and this file at the start of any session, and update both be
   - `V2.0.1` — `surfaceCard` Padding Fix, `SLR Workbench` Rename (`apps/slr-workbench`, `@slr-magic/workbench`), Refreshed `2880×1800` Screenshots & Read-Only `SLR-Workbench` Migration Export (`DONE` — tag `v2.0.1` live with 10 assets)
   - `V2.1.0` — Compressed ZIP/Gzip Embedded-PDF Portability (`.slr-review`, `.slr-viewer`, `.slr-archive`), 1-Click Publication Strip-PDF Re-Export (`SLR Workbench`, `apps/inter-rater`, `apps/slr-viewer`), Gemini Batch UI & Stage-Settings Parity, and Regenerated Local Gitignored Exports (`DONE`)
   - `B2D` — Birth-to-Death Full-Ecosystem Lifecycle Audit & Final Verification (`Stages 0–14` + `Final`, `DONE` on `v2-dev`)
-- **Next Milestone**: None (`B2D` verified on `v2-dev`; ready to merge/release when instructed)
+  - `V2.2.0` — Standalone `CITATION.cff` / `datapackage.json` Exports, Real Digital Twin 3D Showcase (`15` screenshots in `docs/ss/v2/`), `robots.txt` / `sitemap.xml` & Brand-Disambiguating SEO (`DONE`)
+- **Next Milestone**: None (`v2.2.0` released on `main`)
 - **Last Passing Gate**:
   - `npm run check`: exited 0 (`check-invariants.mjs` across all 5 workspaces + `scripts/` <= 300 lines + `typecheck` + `--max-warnings=0` `lint` + full workspace `npm test`).
   - `npm run test:coverage`: exited 0 (`489` test files / `1,669` tests passed; `All files` `97.07%` statements/lines, `90.35%` branches, `99.25%` functions; `src/domain/` >=98% branches & `src/application/` >=80% branches thresholds met).

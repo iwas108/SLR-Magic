@@ -1628,9 +1628,6 @@
   .border-\[var\(--color-danger-border\)\] {
     border-color: var(--color-danger-border);
   }
-  .border-\[var\(--color-success-border\)\] {
-    border-color: var(--color-success-border);
-  }
   .border-\[var\(--color-warning-border\)\] {
     border-color: var(--color-warning-border);
   }
@@ -1883,9 +1880,6 @@
   .bg-\[var\(--color-danger-bg\)\] {
     background-color: var(--color-danger-bg);
   }
-  .bg-\[var\(--color-success-bg\)\] {
-    background-color: var(--color-success-bg);
-  }
   .bg-\[var\(--color-warning-bg\)\] {
     background-color: var(--color-warning-bg);
   }
@@ -1975,9 +1969,6 @@
     @supports (color: color-mix(in lab, red, red)) {
       background-color: color-mix(in oklab, var(--status-warning-bg) 20%, transparent);
     }
-  }
-  .bg-\[var\(--surface-badge-gray-bg\)\] {
-    background-color: var(--surface-badge-gray-bg);
   }
   .bg-\[var\(--surface-default\)\] {
     background-color: var(--surface-default);
@@ -2672,9 +2663,6 @@
   }
   .text-\[var\(--color-danger-fg\)\] {
     color: var(--color-danger-fg);
-  }
-  .text-\[var\(--color-success-fg\)\] {
-    color: var(--color-success-fg);
   }
   .text-\[var\(--color-warning-fg\)\] {
     color: var(--color-warning-fg);

@@ -136,6 +136,48 @@ export function exportFairManuscriptArtifact(
   if (exportType === 'included_studies_csl_json') {
     return { content: generateIncludedStudiesCslJson(table1Rows), contentType: 'application/json; charset=utf-8', fileName: 'included_studies.csl.json' };
   }
+  if (exportType === 'citation_cff') {
+    return {
+      content: generateCitationCff({
+        title: project.name,
+        version: activeProto?.semver ?? '1.0.0',
+        dateReleased: new Date().toISOString().slice(0, 10),
+        abstract: project.description,
+      }),
+      contentType: 'text/yaml; charset=utf-8',
+      fileName: 'CITATION.cff',
+    };
+  }
+  if (exportType === 'fair_datapackage') {
+    const nowIso = new Date().toISOString();
+    const cff = generateCitationCff({
+      title: project.name,
+      version: activeProto?.semver ?? '1.0.0',
+      dateReleased: nowIso.slice(0, 10),
+      abstract: project.description,
+    });
+    const candidates = [
+      { path: 'table1_included_studies.csv', content: generateTable1Csv(table1Rows) },
+      { path: 'included_studies.ris', content: generateIncludedStudiesRis(table1Rows) },
+      { path: 'included_studies.csl.json', content: generateIncludedStudiesCslJson(table1Rows) },
+      { path: 'CITATION.cff', content: cff },
+    ];
+    const resources = candidates.map((item) => {
+      const buf = Buffer.from(item.content, 'utf8');
+      return { path: item.path, sha256: crypto.createHash('sha256').update(buf).digest('hex'), bytes: buf.byteLength };
+    });
+    return {
+      content: generateFrictionlessDataPackageJson({
+        name: project.name,
+        title: project.name,
+        version: activeProto?.semver ?? '1.0.0',
+        createdAt: nowIso,
+        resources,
+      }),
+      contentType: 'application/json; charset=utf-8',
+      fileName: 'datapackage.json',
+    };
+  }
   if (exportType === 'prisma_checklist_md' || exportType === 'prisma_checklist_csv') {
     const metrics = computePrisma2020Flow({
       ...deps.reporting.getPrismaFlowData(projectId, activeProto?.id, lockedIds),

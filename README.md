@@ -1,5 +1,5 @@
-# SLR-Magic v2.0
-### *A local-first toolkit for human-audited, AI-assisted systematic literature reviews*
+# SLR-Magic v2.2.0
+### *A local-first academic toolkit for human-audited, AI-assisted systematic literature reviews*
 
 [![Landing Page](https://img.shields.io/badge/Docs-Landing%20Page-2563eb.svg?style=flat-square&logo=githubpages&logoColor=white)](https://iwas108.github.io/SLR-Magic/)
 [![GitHub Releases](https://img.shields.io/github/v/release/iwas108/SLR-Magic?style=flat-square&logo=github&color=blue)](https://github.com/iwas108/SLR-Magic/releases)
@@ -8,7 +8,7 @@
 [![Reporting](https://img.shields.io/badge/Reporting-PRISMA%202020-success.svg?style=flat-square)](methodology.md)
 
 > [!NOTE]
-> **Release `v2.0.0`.** v2.0 is a clean-break rewrite organized as an npm-workspaces monorepo. It does **not** read v1 `slr.db` files or legacy `.slr-viewer` 1.x snapshots.
+> **Release `v2.2.0`.** In **SLR-Magic**, **SLR** stands for **Systematic Literature Review** — this is an independent, MIT-licensed academic research software monorepo (unrelated to camera or cinema lens brands). v2.x is a clean-break rewrite and does **not** read v1 `slr.db` files or legacy `.slr-viewer` 1.x snapshots.
 
 ---
 
@@ -63,7 +63,8 @@ Details are in [`methodology.md`](./methodology.md).
 - **Domain-neutral protocol, workflow & codebook editors.** Per-project `workflow_config.v2` (review type, stage toggles, research questions), 5 generic/domain starter templates, and visual Criteria, QA Rubric, and Codebook editors feed `@slr-magic/visual` directly.
 - **Ground-Truth Datasets, Prompt Lab & Consistency/QC Workbench.** Curate ground-truth sets (CSV import, manual labels, Track A/B human label sync), iterate prompts with Recall/Precision/F1/$\kappa$, side-by-side LCS diff, and a bounded Critic auto-loop (explicit human promotion only), pin edge cases with TF-IDF/embedding Trap Finder, benchmark $R$-run stability / $K$-model matrices, and run deterministic Rolling QC batches with Wilson 95% CI & Clopper-Pearson FN drift alerts.
 - **Page-tagged full text and quote grounding.** PDFs are parsed into `[Page N]` v3 text (stored in `slr_texts.db`); extracted quotes are deterministically checked against the page text. Selective, opt-in vision is limited to `maxVisionPages = 6`.
-- **Interactive offline review & visualization (`apps/inter-rater` & `apps/slr-viewer`).** `apps/inter-rater` supports full 4-stage `.slr-review` v2.0 blinded review, pure-JS FIPS 180-4 SHA-256 verification, browser-only local PDF attachment, and Track A Consensus/IRR signing. `apps/slr-viewer` renders `.slr-viewer` v2.0 snapshots with local PDF quote highlighting (`pdfjs-dist`), interactive Three.js 3D scenes (`grid_pillars`, `cluster_spheres`, `temporal_ribbon` + 2D SVG fallback), 19-chart ECharts Studio PNG/PDF export, PRISMA 2020 SVG/Vector PDF export, and FAIR RFC 4180 CSV download.
+- **Interactive offline review, 3D Study Anatomy & FAIR reporting (`apps/inter-rater` & `apps/slr-viewer`).** `apps/inter-rater` supports full 4-stage `.slr-review` v2.0 blinded review (including compressed embedded-PDF bundles with 1-click strip-PDF sanitization), pure-JS FIPS 180-4 SHA-256 verification, and Track A Consensus/IRR signing. `apps/slr-viewer` renders `.slr-viewer` v2.0 snapshots with local PDF quote highlighting (`pdfjs-dist`), interactive Three.js 3D Study Anatomy & cohort projections (`grid_pillars`, `cluster_spheres`, `temporal_ribbon` + 2D SVG fallback + YAML validator), 19-chart ECharts Studio PNG/PDF export, PRISMA 2020 SVG/Vector PDF + 27-item checklist (MD/CSV), Table 1 (MD/CSV), RIS/CSL-JSON, `CITATION.cff`, and Frictionless `datapackage.json` FAIR exports.
+- **Multi-source citation snowballing.** Backward and forward snowballing across OpenCitations, Semantic Scholar, Crossref, and OpenAlex with PRISMA Arm-2 conservation.
 - **Inter-model consistency.** Same-class model runs (K ≥ 2) report Fleiss' kappa, Krippendorff's alpha, percent agreement, and quote-grounding rate. These are descriptive reliability measures, not proof of correctness.
 - **Reporting.** `packages/slr-visual` reports both *Unique Paper Prevalence* (share of unique papers mentioning a tag) and *Hare-Hamilton Tag Share* (largest-remainder distribution across tag mentions, summing to 100%). The PRISMA 2020 validator checks count conservation before a diagram is rendered.
 
@@ -146,41 +147,41 @@ Hosted copies (base path `/SLR-Magic/<app>/dist/`) are published on GitHub Pages
 
 ---
 
-## Interface Screenshots (v2.0)
+## Interface Screenshots (v2.2 · Real Digital Twin SLR)
 
-Captured at `1440×900` from live local runs across Clinical PICO, Scoping Review, and 1,050-record benchmark projects:
+Captured at `1440×900` from a live Edge Predictive Digital Twin systematic literature review (`9,198` deduplicated records; `57` included primary studies / `58` reports; open-access CC-BY 4.0 MDPI articles shown in PDF previews):
 
 | SLR Workbench: Frozen Protocol & Codebook | SLR Workbench: Ingestion & Deduplication |
 | :---: | :---: |
 | ![Frozen protocol and dynamic codebook](./docs/ss/v2/02-workbench-protocol-codebook.png) | ![PRISMA-S search log and DOI deduplication](./docs/ss/v2/03-workbench-ingestion-dedupe.png) |
-| *Content-hashed frozen protocol (`v1.0.0`) and typed Stage 4 codebook.* | *PRISMA 2020 identification accounting and DOI duplicate removal.* |
+| *Content-hashed frozen protocol (`v1.4.1`) and 18-field Digital Twin codebook.* | *PRISMA 2020 identification (`12,323` rows imported, `3,125` duplicates removed).* |
 
 | SLR Workbench: Local-First Model Hub | SLR Workbench: Full-Text Screening & PDF |
 | :---: | :---: |
 | ![Local Ollama model hub](./docs/ss/v2/04-workbench-model-hub-local.png) | ![Stage 2 full-text screening with PDF preview](./docs/ss/v2/06-workbench-screening-pdf-highlight.png) |
-| *Local Ollama endpoint (`gemma4:12b`) and direct prompt test.* | *Stage 2 queue with embedded local PDF preview and criteria.* |
+| *Local-first Model Hub and per-stage assignment controls.* | *Stage 2 queue with CC-BY MDPI PDF preview and highlighted EC-1 quote.* |
 
 | SLR Workbench: Stage 4 Coding Studio | SLR Workbench: PRISMA 2020 Flow Diagram |
 | :---: | :---: |
 | ![Stage 4 coding studio with page-tagged text](./docs/ss/v2/07-workbench-coding-studio.png) | ![Count-conserved PRISMA 2020 flow diagram](./docs/ss/v2/08-workbench-prisma-2020.png) |
-| *Side-by-side `[Page N]` full text and structured extraction fields.* | *Count-conserved PRISMA 2020 SVG/PDF diagram (`diff = 0`).* |
+| *Side-by-side `[Page N]` full text and Digital Twin extraction fields.* | *Count-conserved PRISMA 2020 diagram (`57` studies / `58` reports).* |
 
-| SLR Workbench: 19-Chart Analytics Studio | SLR Workbench: Three.js 3D Projection |
+| SLR Workbench: Study 3D DT Paper Showcase | SLR Workbench: 3D Codebook Projection |
 | :---: | :---: |
-| ![19-Chart ECharts Studio](./docs/ss/v2/09-workbench-analytics-studio.png) | ![Three.js 3D scene projection](./docs/ss/v2/10-workbench-3d-visualizer.png) |
-| *Unique Paper Prevalence vs. Hare-Hamilton Tag Share metrics.* | *Interactive Three.js 3D projection with 2D SVG fallback.* |
+| ![Study 3D Digital Twin Paper Showcase](./docs/ss/v2/10-workbench-3d-visualizer.png) | ![Three.js 3D codebook projection](./docs/ss/v2/15-workbench-3d-dt-cohort-projection.png) |
+| *Interactive Three.js Study Anatomy (`NVIDIA Jetson Orin Nano`, `5/6` vital rings).* | *Three.js 3D cohort projection across `domain` × `topology` (`57` studies).* |
 
-| SLR-Inter-Rater: Track A Blinded Review | SLR-Viewer: Offline Read-Only Explorer |
+| SLR Workbench: 19-Chart Analytics Studio | SLR-Inter-Rater: Track A Blinded Review |
 | :---: | :---: |
-| ![Inter-Rater Track A blinded pre-screen](./docs/ss/v2/11-inter-rater-blinded.png) | ![SLR-Viewer read-only coding explorer](./docs/ss/v2/12-slr-viewer-explorer.png) |
-| *SHA-256-verified blinded bundle without AI outputs.* | *Read-only snapshot explorer mirroring SLR Workbench.* |
+| ![19-Chart ECharts Studio](./docs/ss/v2/09-workbench-analytics-studio.png) | ![Inter-Rater Track A blinded pre-screen](./docs/ss/v2/11-inter-rater-blinded.png) |
+| *Unique Paper Prevalence vs. Hare-Hamilton Tag Share across 57 DT studies.* | *Embedded CC-BY PDF and 18-field Stage 4 codebook without AI outputs.* |
 
-| Dark Theme: SLR Workbench Screening | Dark Theme: SLR-Viewer Analytics |
+| SLR-Viewer: Offline Read-Only Explorer | Dark Theme: SLR-Viewer Analytics |
 | :---: | :---: |
-| ![SLR Workbench dark mode screening](./docs/ss/v2/13-workbench-dark-screening.png) | ![SLR-Viewer dark mode 19-Chart Studio](./docs/ss/v2/14-viewer-dark-analytics.png) |
-| *Dark-theme full-text screening with PDF preview.* | *Dark-theme ECharts Studio stacked by HITL provenance.* |
+| ![SLR-Viewer read-only coding explorer](./docs/ss/v2/12-slr-viewer-explorer.png) | ![SLR-Viewer dark mode 19-Chart Studio](./docs/ss/v2/14-viewer-dark-analytics.png) |
+| *Read-only snapshot explorer displaying all 57 coded Digital Twin studies.* | *Dark-theme ECharts Studio stacked by HITL provenance authority.* |
 
-All 14 v2.0 screenshots are stored in [`docs/ss/v2/`](./docs/ss/v2) and showcased in the [landing page gallery](https://iwas108.github.io/SLR-Magic/#gallery).
+All 15 v2.2 screenshots are stored in [`docs/ss/v2/`](./docs/ss/v2) and showcased in the [landing page gallery](https://iwas108.github.io/SLR-Magic/#gallery).
 
 ---
 
