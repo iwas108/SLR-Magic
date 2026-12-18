@@ -157,12 +157,12 @@ describe('WP-019: PRISMA 2020 Validator/SVG & 3D Template Scene Compiler', () =>
       duplicatesRemoved: 15,
       automationIneligible: 5,
       otherRemovedBeforeScreening: 0,
-      recordsScreened: 105,
+      recordsScreened: 100,
       recordsExcludedTitleAbstract: 70,
-      reportsSoughtForRetrieval: 35,
+      reportsSoughtForRetrieval: 30,
       reportsNotRetrieved: 5,
-      reportsAssessedForEligibility: 30,
-      reportsExcludedWithReasons: { 'Wrong outcome': 10, 'No MCU metric': 8 },
+      reportsAssessedForEligibility: 25,
+      reportsExcludedWithReasons: { 'Wrong outcome': 10, 'No MCU metric': 3 },
       studiesIncludedInReview: 14,
       snowballingAdded: 2,
     };
@@ -200,5 +200,75 @@ describe('WP-019: PRISMA 2020 Validator/SVG & 3D Template Scene Compiler', () =>
     const svg = renderTemplate2dFallbackSvg(scene);
     expect(svg).toContain('<svg');
     expect(svg).toContain('2D Projection Fallback');
+  });
+
+  it('handles NR exclusion, unit-suffixed numerics, bubble gap map, Sturges histogram, and secondary/color/size 3D axes', () => {
+    const unitFields: CodebookField[] = [
+      ...FIELDS,
+      {
+        key: 'flag',
+        label: 'Deployed',
+        description: 'Boolean flag',
+        type: 'boolean',
+        required: false,
+        requireQuoteGrounding: false,
+      },
+    ];
+    const unitRecords: PortablePaperRecordV2[] = [
+      ...RECORDS,
+      {
+        id: 'p4',
+        canonicalDoi: null,
+        title: 'Unit Suffix & NR',
+        authors: ['Eve'],
+        year: 2025,
+        venue: 'Sensors',
+        provenanceBadge: 'HUMAN_VERIFIED',
+        finalDecision: 'INCLUDE',
+        finalStage: 4,
+        extracted: { hardware: 'NR', algorithm: 'DecisionTree', ram_kb: '12.5 ms', flag: false },
+        quality: {},
+        verifiedQuotes: [{ fieldKey: 'algorithm', pageNumber: 2, quoteText: 'DecisionTree', verified: true }],
+      },
+    ];
+    const summary = aggregateCodebookFieldMetrics(unitRecords, unitFields[0]!);
+    expect(summary.metrics.some((m) => m.token === 'NR')).toBe(false);
+    const flagSummary = aggregateCodebookFieldMetrics(unitRecords, unitFields[3]!);
+    expect(flagSummary.metrics.some((m) => m.token === 'No')).toBe(true);
+    const dist = extractNumericDistribution(unitRecords, unitFields[2]!);
+    expect(dist.min).toBe(12.5);
+
+    const bubbleOpt = buildStudioChartOption('cross_field_cooccurrence', {
+      records: unitRecords,
+      fields: unitFields,
+      primaryFieldKey: 'hardware',
+      secondaryFieldKey: 'algorithm',
+      chart7Mode: 'bubble',
+    });
+    expect((bubbleOpt.series as Array<{ type: string }>)[0]?.type).toBe('scatter');
+
+    const histOpt = buildStudioChartOption('numeric_histogram', {
+      records: unitRecords,
+      fields: unitFields,
+      numericFieldKey: 'ram_kb',
+    });
+    expect(((histOpt.xAxis as { data: string[] }).data)[0]).toContain('–');
+
+    const scene2d = compileTemplate3dScene(
+      {
+        templateId: 'tpl-2',
+        title: 'Co-occurrence 3D',
+        primaryAxisFieldKey: 'hardware',
+        secondaryAxisFieldKey: 'algorithm',
+        colorFieldKey: 'algorithm',
+        sizeFieldKey: 'ram_kb',
+        layout: 'grid_pillars',
+        palette: ['#2563eb', '#16a34a'],
+      },
+      unitRecords,
+      unitFields,
+    );
+    expect(scene2d.axes.zLabel).toBe('Model Family');
+    expect(scene2d.nodes.some((n) => n.label.includes('×'))).toBe(true);
   });
 });

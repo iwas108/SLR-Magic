@@ -56,6 +56,7 @@ export interface TwinAnatomyWorkbenchState {
   readonly setSelectedTarget: (t: AnatomySelection) => void;
   readonly domainOptions: readonly string[];
   readonly hasCompatibleTemplate: boolean;
+  readonly totalCodedStudies: number | null;
   readonly reload: () => Promise<void>;
 }
 
@@ -78,6 +79,7 @@ export function useTwinAnatomyWorkbench(initialRecordId?: string): TwinAnatomyWo
   const [selectedRecordId, setSelectedRecordId] = useState<string | null>(initialRecordId ?? null);
   const [compareRecordId, setCompareRecordId] = useState<string | null>(initParams.compareId);
   const [selectedTarget, setSelectedTarget] = useState<AnatomySelection>(null);
+  const [totalCodedStudies, setTotalCodedStudies] = useState<number | null>(null);
 
   useEffect(() => {
     if (initialRecordId) {
@@ -132,6 +134,8 @@ export function useTwinAnatomyWorkbench(initialRecordId?: string): TwinAnatomyWo
       let effectiveTpl = tplFile;
       let resolvedActiveTemplate: string | null = null;
       if (shouldFetchTemplates) {
+        setData(null);
+        setTotalCodedStudies(null);
         const tplJson = await fetchVisualTemplates(projectId, ctrl.signal);
         if (seq !== seqRef.current) return;
         if (tplJson) {
@@ -139,7 +143,19 @@ export function useTwinAnatomyWorkbench(initialRecordId?: string): TwinAnatomyWo
           templatesRef.current = tplJson.templates;
           setTemplates(tplJson.templates);
           const selectable = tplJson.templates.filter((t) => t.selectable);
-          if (selectable.length === 0) { setData(null); setError(null); return; }
+          if (selectable.length === 0) {
+            setData(null);
+            setError(null);
+            void fetch(`/api/projects/${encodeURIComponent(projectId)}/visual/codebook-metrics`, { signal: ctrl.signal })
+              .then((r) => (r.ok ? r.json() : null))
+              .then((m: { totalCodedStudies?: number } | null) => {
+                if (seq === seqRef.current && typeof m?.totalCodedStudies === 'number') {
+                  setTotalCodedStudies(m.totalCodedStudies);
+                }
+              })
+              .catch(() => {});
+            return;
+          }
           const active = tplJson.activeTemplate;
           effectiveTpl = selectable.some((t) => t.fileName === tplFile)
             ? tplFile
@@ -225,6 +241,7 @@ export function useTwinAnatomyWorkbench(initialRecordId?: string): TwinAnatomyWo
     selectedRecordId, setSelectedRecordId: (id) => { setSelectedRecordId(id); setSelectedTarget(null); },
     compareRecordId, setCompareRecordId, pinToCompare, selectedTarget, setSelectedTarget,
     domainOptions, hasCompatibleTemplate: templates.some((t) => t.selectable),
+    totalCodedStudies,
     reload: async () => { if (activeProjectId) await loadVisualData(activeProjectId, selectedTemplateFile, true); },
   };
 }

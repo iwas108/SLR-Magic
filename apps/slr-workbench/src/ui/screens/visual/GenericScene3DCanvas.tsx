@@ -5,6 +5,7 @@ import type { Compiled3DScene, Scene3DNode } from '@slr-magic/visual';
 
 export interface GenericScene3DCanvasHandle {
   capturePng: () => string | null;
+  getDimensions: () => { width: number; height: number };
 }
 
 export const GenericScene3DCanvas = React.forwardRef<
@@ -22,6 +23,11 @@ export const GenericScene3DCanvas = React.forwardRef<
 ) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const meshesRef = useRef<Array<{ mesh: { material: { emissive: { set: (v: string | number) => void }; emissiveIntensity: number } }; node: Scene3DNode }>>([]);
+  const onSelectNodeRef = useRef(onSelectNode);
+  const onWebGLUnavailableRef = useRef(onWebGLUnavailable);
+  onSelectNodeRef.current = onSelectNode;
+  onWebGLUnavailableRef.current = onWebGLUnavailable;
   const [hovered, setHovered] = useState<{ label: string; count: number; x: number; y: number } | null>(null);
 
   useImperativeHandle(ref, () => ({
@@ -32,6 +38,10 @@ export const GenericScene3DCanvas = React.forwardRef<
         return null;
       }
     },
+    getDimensions: () => ({
+      width: containerRef.current?.clientWidth || 760,
+      height: containerRef.current?.clientHeight || 420,
+    }),
   }));
 
   useEffect(() => {
@@ -53,7 +63,7 @@ export const GenericScene3DCanvas = React.forwardRef<
       try {
         renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
       } catch {
-        onWebGLUnavailable?.();
+        onWebGLUnavailableRef.current?.();
         return;
       }
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -75,7 +85,8 @@ export const GenericScene3DCanvas = React.forwardRef<
       const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
       dirLight.position.set(8, 15, 10);
       threeScene.add(dirLight);
-      threeScene.add(new THREE.GridHelper(16, 16, dark ? 0x2f353d : 0xcbd5e1, dark ? 0x23272d : 0xe2e8f0));
+      const grid = new THREE.GridHelper(16, 16, dark ? 0x2f353d : 0xcbd5e1, dark ? 0x23272d : 0xe2e8f0);
+      threeScene.add(grid);
 
       const meshes: Array<{ mesh: InstanceType<typeof THREE.Mesh>; node: Scene3DNode }> = [];
       for (const node of scene.nodes) {
@@ -97,6 +108,7 @@ export const GenericScene3DCanvas = React.forwardRef<
         threeScene.add(mesh);
         meshes.push({ mesh, node });
       }
+      meshesRef.current = meshes as unknown as typeof meshesRef.current;
 
       const raycaster = new THREE.Raycaster();
       const pointer = new THREE.Vector2();
@@ -117,12 +129,20 @@ export const GenericScene3DCanvas = React.forwardRef<
         renderer.domElement.style.cursor = 'pointer';
         setHovered({ label: hit.label, count: hit.paperCount, x: ev.clientX - rect.left, y: ev.clientY - rect.top });
       };
-      const onClick = (ev: PointerEvent) => {
+      let downX = 0;
+      let downY = 0;
+      const onDown = (ev: PointerEvent) => {
+        downX = ev.clientX;
+        downY = ev.clientY;
+      };
+      const onUp = (ev: PointerEvent) => {
+        if (Math.hypot(ev.clientX - downX, ev.clientY - downY) > 5) return;
         const hit = pick(ev);
-        if (hit) onSelectNode?.(hit);
+        if (hit) onSelectNodeRef.current?.(hit);
       };
       renderer.domElement.addEventListener('pointermove', onMove);
-      renderer.domElement.addEventListener('click', onClick);
+      renderer.domElement.addEventListener('pointerdown', onDown);
+      renderer.domElement.addEventListener('pointerup', onUp);
 
       const ro = new ResizeObserver(() => {
         const w = container.clientWidth || 760;
@@ -144,7 +164,17 @@ export const GenericScene3DCanvas = React.forwardRef<
       cleanupFns = [
         () => ro.disconnect(),
         () => renderer.domElement.removeEventListener('pointermove', onMove),
-        () => renderer.domElement.removeEventListener('click', onClick),
+        () => renderer.domElement.removeEventListener('pointerdown', onDown),
+        () => renderer.domElement.removeEventListener('pointerup', onUp),
+        () => {
+          for (const { mesh } of meshes) {
+            mesh.geometry.dispose();
+            (mesh.material as { dispose: () => void }).dispose();
+          }
+          grid.geometry.dispose();
+          (grid.material as { dispose: () => void }).dispose();
+          meshesRef.current = [];
+        },
         () => controls.dispose(),
         () => renderer.dispose(),
         () => { canvasRef.current = null; },
@@ -156,7 +186,15 @@ export const GenericScene3DCanvas = React.forwardRef<
       cancelAnimationFrame(animId);
       cleanupFns.forEach((fn) => fn());
     };
-  }, [scene, dark, selectedNodeId, onSelectNode, onWebGLUnavailable]);
+  }, [scene, dark]);
+
+  useEffect(() => {
+    for (const { mesh, node } of meshesRef.current) {
+      const isSelected = node.id === selectedNodeId;
+      mesh.material.emissive.set(isSelected ? node.color : 0x000000);
+      mesh.material.emissiveIntensity = isSelected ? 0.35 : 0;
+    }
+  }, [selectedNodeId]);
 
   return (
     <div className="relative w-full h-[420px] rounded border border-default overflow-hidden bg-canvas">

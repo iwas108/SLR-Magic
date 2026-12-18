@@ -136,4 +136,78 @@ describe('codebook-metrics-portable', () => {
       provenanceBadge: 'HUMAN_SUPERVISED_UNANIMOUS',
     });
   });
+
+  it('preserves false/0, excludes NR, extracts verifiedQuotes, propagates qaByRecordId, and upgrades existing records in mergeHitlDecisions', () => {
+    const recordById = new Map<string, CanonicalRecord>([
+      ['rec-3', makeRecord({ id: 'rec-3', title: 'Boolean & Zero Study', year: 2024 })],
+    ]);
+    const codebook: Codebook = {
+      codebook_id: 'cb-2',
+      version: '1.0.0',
+      unit_of_analysis: 'study',
+      global_rules: [],
+      fields: [
+        { id: 'is_open', rq: 'RQ1', section: 'S1', question: 'Open source?', type: 'boolean' },
+        { id: 'latency_ms', rq: 'RQ1', section: 'S1', question: 'Latency?', type: 'measurement' },
+        { id: 'hardware', rq: 'RQ1', section: 'S1', question: 'Hardware?', type: 'single_choice', codes: [{ code: 'ESP32', label: 'ESP32', definition: 'ESP32' }] },
+      ],
+    };
+    const coding: CodingRecordEntity[] = [
+      {
+        id: 'cr-3',
+        projectId: 'proj-1',
+        recordId: 'rec-3',
+        protocolVersionId: 'pv-1',
+        codebookVersion: '1.0.0',
+        coderType: 'AI',
+        codingRole: 'FULL_REVIEW',
+        status: 'VALID',
+        studyStatus: 'DRAFT',
+        payload: {
+          evidence: [{ id: 'ev1', quote: 'Zero latency overhead', location: 'p.2', page: 2, quote_verified: 'EXACT' }],
+          fields: {
+            is_open: { status: 'CODED', value: false, evidence_ids: ['ev1'] },
+            latency_ms: { status: 'CODED', value: 0, unit: 'ms', evidence_ids: [] },
+            hardware: { status: 'NR', codes: ['NR'], evidence_ids: [] },
+          },
+        },
+        derived: {},
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      } as unknown as CodingRecordEntity,
+    ];
+    const qaMap = new Map([['rec-3', { Q1: 2, Q2: 1 }]]);
+    const portable = toPortableRecords(coding, codebook, recordById, qaMap);
+    expect(portable[0]?.extracted.is_open).toBe(false);
+    expect(portable[0]?.extracted.latency_ms).toBe('0 ms');
+    expect(portable[0]?.extracted.hardware).toBeUndefined();
+    expect(portable[0]?.quality).toEqual({ Q1: 2, Q2: 1 });
+    expect(portable[0]?.verifiedQuotes).toEqual([
+      { fieldKey: 'is_open', pageNumber: 2, quoteText: 'Zero latency overhead', verified: true },
+    ]);
+
+    const upgraded = mergeHitlDecisions(
+      portable,
+      [
+        {
+          id: 'dec-3',
+          projectId: 'proj-1',
+          protocolVersionId: 'pv-1',
+          paperId: 'rec-3',
+          stage: 4,
+          decision: 'INCLUDE',
+          provenanceBadge: 'HUMAN_SUPERVISED_UNANIMOUS',
+          quality: { Q2: 2 },
+          verifiedQuotes: [],
+          rationale: 'Verified by consensus',
+          signedAt: '2026-01-02T00:00:00.000Z',
+        } as unknown as HumanDecision,
+      ],
+      recordById,
+    );
+    expect(upgraded).toHaveLength(1);
+    expect(upgraded[0]?.provenanceBadge).toBe('HUMAN_SUPERVISED_UNANIMOUS');
+    expect(upgraded[0]?.quality).toEqual({ Q1: 2, Q2: 2 });
+    expect(upgraded[0]?.extracted.is_open).toBe(false);
+  });
 });

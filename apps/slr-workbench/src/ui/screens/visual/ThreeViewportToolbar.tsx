@@ -29,6 +29,7 @@ export interface ThreeViewportToolbarProps {
   readonly pausePulse: boolean;
   readonly onTogglePausePulse: () => void;
   readonly onSwitchTo2D: () => void;
+  readonly onCapturePng?: () => void;
 }
 
 export function ThreeViewportToolbar({
@@ -46,6 +47,7 @@ export function ThreeViewportToolbar({
   pausePulse,
   onTogglePausePulse,
   onSwitchTo2D,
+  onCapturePng,
 }: ThreeViewportToolbarProps): React.ReactElement {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-default bg-surface text-xs shrink-0">
@@ -128,6 +130,11 @@ export function ThreeViewportToolbar({
             <Button type="button" variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={onSwitchTo2D}>
               2D diagram
             </Button>
+            {onCapturePng && (
+              <Button type="button" variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={onCapturePng}>
+                Snapshot PNG
+              </Button>
+            )}
           </>
         )}
       </div>

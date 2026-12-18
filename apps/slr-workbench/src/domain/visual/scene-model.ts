@@ -54,6 +54,7 @@ export interface SceneModel {
   readonly codingId: string;
   readonly coderType: CoderType;
   readonly qaTotal: number | null;
+  readonly qaMaxTotal?: number | null;
   readonly qaBand: string | null;
   readonly nodes: readonly SceneNode[];
   readonly links: readonly SceneLink[];
@@ -78,6 +79,7 @@ export interface BuildSceneModelInput {
   readonly payload: Stage4Payload;
   readonly derived: CodingDerivedVariables;
   readonly qaTotal?: number | null;
+  readonly qaMaxTotal?: number | null;
   readonly qaBand: string | null;
   readonly companionRecordIds: readonly string[];
   readonly template: AnatomyTemplate;
@@ -162,6 +164,7 @@ export function buildSceneModel(input: BuildSceneModelInput): SceneModel {
     codingId: input.codingId,
     coderType: input.coderType,
     qaTotal: input.qaTotal ?? null,
+    qaMaxTotal: input.qaMaxTotal ?? null,
     qaBand: input.qaBand?.trim() || null,
     nodes,
     links: topoResult.links,

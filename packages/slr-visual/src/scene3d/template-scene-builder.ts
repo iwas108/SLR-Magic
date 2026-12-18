@@ -1,6 +1,11 @@
 import { z } from 'zod';
 import type { CodebookField, PortablePaperRecordV2 } from '@slr-magic/contracts';
-import { aggregateCodebookFieldMetrics } from '../metrics/codebook-metrics.js';
+import {
+  aggregateCodebookFieldMetrics,
+  buildCooccurrenceMatrix,
+  extractFieldTokens,
+  extractNumericDistribution,
+} from '../metrics/codebook-metrics.js';
 
 export const VizTemplateLayoutSchema = z.enum([
   'grid_pillars',
@@ -71,42 +76,128 @@ export function compileTemplate3dScene(
   }
 
   const summary = aggregateCodebookFieldMetrics(records, primaryField);
+  const secondaryField = spec.secondaryAxisFieldKey
+    ? fields.find((f) => f.key === spec.secondaryAxisFieldKey)
+    : undefined;
+  const colorField = spec.colorFieldKey ? fields.find((f) => f.key === spec.colorFieldKey) : undefined;
+  const sizeField = spec.sizeFieldKey ? fields.find((f) => f.key === spec.sizeFieldKey) : undefined;
   const palette = spec.palette;
-  const cols = Math.max(1, Math.ceil(Math.sqrt(Math.max(1, summary.metrics.length))));
-  const maxPaperCount = Math.max(1, ...summary.metrics.map((m) => m.uniquePaperCount));
-
-  const nodes: Scene3DNode[] = summary.metrics.map((metric, idx) => {
-    const col = idx % cols;
-    const row = Math.floor(idx / cols);
-    const normalized = metric.uniquePaperCount / maxPaperCount;
-    const height = Number((0.6 + normalized * 4.4).toFixed(2));
-    const radius = Math.max(0.35, Number((0.35 + metric.tagSharePct / 100).toFixed(2)));
-
-    let x = (col - (cols - 1) / 2) * 2.4;
-    let z = row * 2.4;
-    if (spec.layout === 'cluster_spheres') {
-      const angle = (idx / Math.max(1, summary.metrics.length)) * Math.PI * 2;
-      const ring = 2.5 + (idx % 2) * 1.4;
-      x = Number((Math.cos(angle) * ring).toFixed(3));
-      z = Number((Math.sin(angle) * ring).toFixed(3));
-    } else if (spec.layout === 'temporal_ribbon') {
-      x = Number((idx * 2.0).toFixed(3));
-      z = Number((Math.sin(idx * 0.6) * 2.2).toFixed(3));
+  const colorTokenIndex = new Map<string, number>();
+  const resolveNodeColor = (matching: PortablePaperRecordV2[], fallbackIdx: number): string => {
+    if (!colorField) return palette[fallbackIdx % palette.length] ?? '#2563eb';
+    const counts = new Map<string, number>();
+    for (const r of matching) {
+      for (const tok of extractFieldTokens(r, colorField)) {
+        counts.set(tok, (counts.get(tok) ?? 0) + 1);
+      }
     }
+    const topToken = Array.from(counts.entries()).sort((a, b) => b[1] - a[1])[0]?.[0];
+    if (!topToken) return palette[fallbackIdx % palette.length] ?? '#2563eb';
+    if (!colorTokenIndex.has(topToken)) colorTokenIndex.set(topToken, colorTokenIndex.size);
+    return palette[(colorTokenIndex.get(topToken) ?? 0) % palette.length] ?? '#2563eb';
+  };
+  const resolveSizeMetric = (matching: PortablePaperRecordV2[]): number | null => {
+    if (!sizeField || matching.length === 0) return null;
+    const dist = extractNumericDistribution(matching, sizeField);
+    return dist.values.length > 0 ? dist.mean : null;
+  };
 
-    return {
-      id: `${primaryField.key}:${metric.token}`,
-      label: metric.token,
-      x: Number(x.toFixed(3)),
-      y: Number((height / 2).toFixed(3)),
-      z: Number(z.toFixed(3)),
-      height,
-      radius,
-      color: palette[idx % palette.length] ?? '#2563eb',
-      paperCount: metric.uniquePaperCount,
-      sharePct: metric.tagSharePct,
-    };
-  });
+  let nodes: Scene3DNode[];
+  if (secondaryField) {
+    const cooc = buildCooccurrenceMatrix(records, primaryField, secondaryField);
+    const cells: Array<{ rTok: string; cTok: string; rIdx: number; cIdx: number; count: number }> = [];
+    cooc.rows.forEach((rTok, rIdx) => {
+      cooc.cols.forEach((cTok, cIdx) => {
+        const count = cooc.matrix[rIdx]?.[cIdx] ?? 0;
+        if (count > 0) cells.push({ rTok, cTok, rIdx, cIdx, count });
+      });
+    });
+    const maxCount = Math.max(1, ...cells.map((c) => c.count));
+    const totalMentions = Math.max(1, cells.reduce((s, c) => s + c.count, 0));
+    const sizeMeans = cells.map((c) =>
+      resolveSizeMetric(
+        records.filter(
+          (rec) =>
+            extractFieldTokens(rec, primaryField).includes(c.rTok) &&
+            extractFieldTokens(rec, secondaryField).includes(c.cTok),
+        ),
+      ),
+    );
+    const maxSizeMean = Math.max(1, ...sizeMeans.filter((v): v is number => v !== null));
+    nodes = cells.map((cell, idx) => {
+      const matching = records.filter(
+        (rec) =>
+          extractFieldTokens(rec, primaryField).includes(cell.rTok) &&
+          extractFieldTokens(rec, secondaryField).includes(cell.cTok),
+      );
+      const height = Number((0.6 + (cell.count / maxCount) * 4.4).toFixed(2));
+      const sharePct = Number(((cell.count / totalMentions) * 100).toFixed(1));
+      const sMean = sizeMeans[idx] ?? null;
+      const radius =
+        sMean !== null
+          ? Number((0.35 + (sMean / maxSizeMean) * 0.65).toFixed(2))
+          : Math.max(0.35, Number((0.35 + sharePct / 100).toFixed(2)));
+      const x = Number(((cell.cIdx - (cooc.cols.length - 1) / 2) * 2.4).toFixed(3));
+      const z = Number(((cell.rIdx - (cooc.rows.length - 1) / 2) * 2.4).toFixed(3));
+      return {
+        id: `${primaryField.key}:${cell.rTok}|${secondaryField.key}:${cell.cTok}`,
+        label: `${cell.rTok} × ${cell.cTok}`,
+        x,
+        y: Number((height / 2).toFixed(3)),
+        z,
+        height,
+        radius,
+        color: resolveNodeColor(matching, idx),
+        paperCount: cell.count,
+        sharePct,
+      };
+    });
+  } else {
+    const cols = Math.max(1, Math.ceil(Math.sqrt(Math.max(1, summary.metrics.length))));
+    const maxPaperCount = Math.max(1, ...summary.metrics.map((m) => m.uniquePaperCount));
+    const sizeMeans = summary.metrics.map((m) =>
+      resolveSizeMetric(records.filter((r) => extractFieldTokens(r, primaryField).includes(m.token))),
+    );
+    const maxSizeMean = Math.max(1, ...sizeMeans.filter((v): v is number => v !== null));
+
+    nodes = summary.metrics.map((metric, idx) => {
+      const matching = records.filter((r) => extractFieldTokens(r, primaryField).includes(metric.token));
+      const col = idx % cols;
+      const row = Math.floor(idx / cols);
+      const normalized = metric.uniquePaperCount / maxPaperCount;
+      const height = Number((0.6 + normalized * 4.4).toFixed(2));
+      const sMean = sizeMeans[idx] ?? null;
+      const radius =
+        sMean !== null
+          ? Number((0.35 + (sMean / maxSizeMean) * 0.65).toFixed(2))
+          : Math.max(0.35, Number((0.35 + metric.tagSharePct / 100).toFixed(2)));
+
+      let x = (col - (cols - 1) / 2) * 2.4;
+      let z = row * 2.4;
+      if (spec.layout === 'cluster_spheres') {
+        const angle = (idx / Math.max(1, summary.metrics.length)) * Math.PI * 2;
+        const ring = 2.5 + (idx % 2) * 1.4;
+        x = Number((Math.cos(angle) * ring).toFixed(3));
+        z = Number((Math.sin(angle) * ring).toFixed(3));
+      } else if (spec.layout === 'temporal_ribbon') {
+        x = Number((idx * 2.0).toFixed(3));
+        z = Number((Math.sin(idx * 0.6) * 2.2).toFixed(3));
+      }
+
+      return {
+        id: `${primaryField.key}:${metric.token}`,
+        label: metric.token,
+        x: Number(x.toFixed(3)),
+        y: Number((height / 2).toFixed(3)),
+        z: Number(z.toFixed(3)),
+        height,
+        radius,
+        color: resolveNodeColor(matching, idx),
+        paperCount: metric.uniquePaperCount,
+        sharePct: metric.tagSharePct,
+      };
+    });
+  }
 
   return {
     templateId: spec.templateId,
@@ -116,7 +207,7 @@ export function compileTemplate3dScene(
     axes: {
       xLabel: primaryField.label,
       yLabel: 'Unique Paper Count',
-      zLabel: spec.secondaryAxisFieldKey ?? 'Layout Depth',
+      zLabel: secondaryField?.label ?? spec.secondaryAxisFieldKey ?? 'Layout Depth',
     },
     generatedAt: new Date().toISOString(),
   };
@@ -127,11 +218,11 @@ export function renderTemplate2dFallbackSvg(scene: Compiled3DScene): string {
   const height = 420;
   const padX = 56;
   const baseY = 340;
-  const maxPapers = Math.max(1, ...scene.nodes.map((n) => n.paperCount));
-  const barWidth = Math.max(24, Math.min(64, Math.floor((width - padX * 2) / Math.max(1, scene.nodes.length)) - 10));
+  const visibleNodes = scene.nodes.slice(0, 12);
+  const maxPapers = Math.max(1, ...visibleNodes.map((n) => n.paperCount));
+  const barWidth = Math.max(24, Math.min(64, Math.floor((width - padX * 2) / Math.max(1, visibleNodes.length)) - 10));
 
-  const bars = scene.nodes
-    .slice(0, 12)
+  const bars = visibleNodes
     .map((node, idx) => {
       const barH = Math.max(18, Math.round((node.paperCount / maxPapers) * 220));
       const x = padX + idx * (barWidth + 10);

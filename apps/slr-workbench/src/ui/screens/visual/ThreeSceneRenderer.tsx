@@ -164,6 +164,14 @@ export default function ThreeSceneRenderer({
         pausePulse={pausePulse}
         onTogglePausePulse={onTogglePausePulse}
         onSwitchTo2D={onSwitchTo2D}
+        onCapturePng={() => {
+          const url = mountedRef.current?.capturePng();
+          if (!url) return;
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `${(scene.shortId || scene.recordId).replace(/[^a-zA-Z0-9_-]+/g, '_')}_3d.png`;
+          a.click();
+        }}
       />
 
       <div

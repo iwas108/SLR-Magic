@@ -10,6 +10,10 @@ import {
   extractNumericDistribution,
 } from '../metrics/codebook-metrics.js';
 import type { StudioChartId } from './echarts-studio-catalog.js';
+import {
+  buildHistogramBins,
+  computeFieldGroundingRate,
+} from './echarts-studio-helpers.js';
 
 export interface StudioChartContext {
   records: PortablePaperRecordV2[];
@@ -18,6 +22,9 @@ export interface StudioChartContext {
   secondaryFieldKey?: string;
   numericFieldKey?: string;
   prismaCounts?: Record<string, number>;
+  exclusionReasons?: Record<string, number>;
+  qaRubricMaxByKey?: Record<string, number>;
+  chart7Mode?: 'heatmap' | 'bubble';
   consistencyRuns?: ModelConsistencyRun[];
 }
 
@@ -123,27 +130,51 @@ export function buildCodebookAndQualityChartOption(
       cooc.rows.forEach((_, rIdx) => {
         cooc.cols.forEach((_, cIdx) => {
           const cell = cooc.matrix[rIdx]?.[cIdx] ?? 0;
-          points.push([cIdx, rIdx, cell]);
+          if (ctx.chart7Mode === 'bubble') {
+            if (cell > 0) points.push([cIdx, rIdx, cell]);
+          } else {
+            points.push([cIdx, rIdx, cell]);
+          }
         });
       });
+      const maxVal = Math.max(1, ...points.map((p) => p[2]));
+      if (ctx.chart7Mode === 'bubble') {
+        return {
+          title: { text: `Evidence Gap Map: ${primaryField?.label ?? 'A'} × ${secondaryField?.label ?? 'B'}` },
+          tooltip: { trigger: 'item' },
+          xAxis: { type: 'category', data: cooc.cols },
+          yAxis: { type: 'category', data: cooc.rows },
+          series: [
+            {
+              type: 'scatter',
+              data: points,
+              symbolSize: (val: unknown) => {
+                const count = Array.isArray(val) ? Number(val[2] ?? 0) : 0;
+                return Math.max(10, Math.min(48, Math.round((count / maxVal) * 44)));
+              },
+            },
+          ],
+        };
+      }
       return {
         title: { text: `Co-occurrence: ${primaryField?.label ?? 'A'} × ${secondaryField?.label ?? 'B'}` },
         tooltip: { position: 'top' },
         xAxis: { type: 'category', data: cooc.cols },
         yAxis: { type: 'category', data: cooc.rows },
-        visualMap: { min: 0, max: Math.max(1, ...points.map((p) => p[2])), calculable: true },
+        visualMap: { min: 0, max: maxVal, calculable: true },
         series: [{ type: 'heatmap', data: points }],
       };
     }
 
     case 'numeric_histogram': {
       const dist = numericField ? extractNumericDistribution(records, numericField) : null;
+      const bins = buildHistogramBins(dist?.values ?? []);
       return {
-        title: { text: `${numericField?.label ?? 'Numeric Field'} Distribution` },
+        title: { text: `${numericField?.label ?? 'Numeric Field'} Distribution (Histogram)` },
         tooltip: { trigger: 'axis' },
-        xAxis: { type: 'category', data: (dist?.values ?? []).map((_, idx) => `#${idx + 1}`) },
-        yAxis: { type: 'value' },
-        series: [{ name: dist?.unit ?? 'value', type: 'bar', data: dist?.values ?? [] }],
+        xAxis: { type: 'category', data: bins.labels },
+        yAxis: { type: 'value', name: 'Papers' },
+        series: [{ name: dist?.unit ?? 'Count', type: 'bar', data: bins.counts }],
       };
     }
 
@@ -176,26 +207,30 @@ export function buildCodebookAndQualityChartOption(
       });
       return {
         title: { text: 'Quality Appraisal Profile' },
-        radar: { indicator: keys.map((k) => ({ name: k, max: 5 })) },
+        radar: {
+          indicator: keys.map((k) => {
+            const observedMax = Math.max(
+              0,
+              ...records.map((r) => Number(r.quality?.[k])).filter((v) => Number.isFinite(v)),
+            );
+            const max = ctx.qaRubricMaxByKey?.[k] ?? Math.max(5, Math.ceil(observedMax));
+            return { name: k, max };
+          }),
+        },
         series: [{ type: 'radar', data: [{ value: averages, name: 'Cohort Mean' }] }],
       };
     }
 
-    case 'completeness_gauge':
-    case 'evidence_grounding_coverage': {
+    case 'completeness_gauge': {
       const summaries = fields.map((f) => aggregateCodebookFieldMetrics(records, f));
       return {
-        title: {
-          text:
-            chartId === 'completeness_gauge'
-              ? 'Codebook Field Completeness (%)'
-              : 'Codebook Field Population Coverage (%)',
-        },
+        title: { text: 'Codebook Field Completeness (%)' },
         tooltip: { trigger: 'axis' },
         xAxis: { type: 'category', data: summaries.map((s) => s.fieldLabel) },
         yAxis: { type: 'value', max: 100 },
         series: [
           {
+            name: 'Completeness (%)',
             type: 'bar',
             data: summaries.map((s) =>
               s.totalRecords > 0 ? Number(((s.populatedRecords / s.totalRecords) * 100).toFixed(1)) : 0,
@@ -205,16 +240,39 @@ export function buildCodebookAndQualityChartOption(
       };
     }
 
+    case 'evidence_grounding_coverage': {
+      return {
+        title: { text: 'Verified Quote Grounding Coverage (%)' },
+        tooltip: { trigger: 'axis' },
+        xAxis: { type: 'category', data: fields.map((f) => f.label) },
+        yAxis: { type: 'value', max: 100 },
+        series: [
+          {
+            name: 'Verified Grounding (%)',
+            type: 'bar',
+            data: fields.map((f) => computeFieldGroundingRate(records, f)),
+          },
+        ],
+      };
+    }
+
     case 'consistency_kappa_bar': {
       const runs = ctx.consistencyRuns ?? [];
+      const minMetric = Math.min(
+        0,
+        ...runs.flatMap((r) => [r.fleissKappa ?? 0, r.krippendorffAlpha ?? 0]),
+      );
       return {
         title: { text: 'Inter-Model / Inter-Rater Agreement' },
         tooltip: { trigger: 'axis' },
+        legend: { data: ['Agreement', 'Fleiss Kappa', 'Krippendorff Alpha', 'Quote Grounding'] },
         xAxis: { type: 'category', data: runs.map((r) => `Stage ${r.stage}`) },
-        yAxis: { type: 'value', min: 0, max: 1 },
+        yAxis: { type: 'value', min: minMetric < 0 ? -1 : 0, max: 1 },
         series: [
           { name: 'Agreement', type: 'bar', data: runs.map((r) => r.percentAgreement) },
           { name: 'Fleiss Kappa', type: 'bar', data: runs.map((r) => r.fleissKappa ?? 0) },
+          { name: 'Krippendorff Alpha', type: 'bar', data: runs.map((r) => r.krippendorffAlpha ?? 0) },
+          { name: 'Quote Grounding', type: 'bar', data: runs.map((r) => r.quoteGroundingRate) },
         ],
       };
     }

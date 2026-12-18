@@ -22,6 +22,7 @@ import {
   importBatchesTable,
   searchesTable,
 } from '../db/schema';
+import { queryStage3QualityScoresByRecord } from './reporting-stage3-qa-query';
 import { countDeduplicationLogData, queryDeduplicationLogData } from './reporting-dedup-log-query';
 import {
   countCanonicalScreeningExports,
@@ -253,5 +254,12 @@ export class SqliteReportingRepository implements ReportingRepositoryPort {
       return projectScreeningLongFromSnapshot(snapshot as ReportingExportSnapshotData);
     }
     return queryScreeningLongStandalone(this.db, projectId, protocolVersionId, this.sqlite);
+  }
+
+  getStage3QualityScoresByRecord(
+    projectId: string,
+    protocolVersionId?: string
+  ): ReadonlyMap<string, Record<string, number>> {
+    return queryStage3QualityScoresByRecord(this.db, projectId, protocolVersionId);
   }
 }

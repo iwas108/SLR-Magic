@@ -50,7 +50,8 @@ function normalizeToken(raw: unknown): string | null {
   if (typeof raw === 'number') return Number.isFinite(raw) ? String(raw) : null;
   if (typeof raw === 'string') {
     const trimmed = raw.trim();
-    return trimmed.length > 0 ? trimmed : null;
+    if (trimmed.length === 0 || trimmed.toUpperCase() === 'NR') return null;
+    return trimmed;
   }
   if (typeof raw === 'object') {
     const obj = raw as Record<string, unknown>;
@@ -183,6 +184,25 @@ export function buildCooccurrenceMatrix(
   return { rows, cols, matrix };
 }
 
+function parseLeadingNumber(raw: unknown): number {
+  if (typeof raw === 'number') return raw;
+  if (typeof raw === 'object' && raw !== null && 'value' in raw) {
+    return parseLeadingNumber((raw as Record<string, unknown>).value);
+  }
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (trimmed.length === 0 || trimmed.toUpperCase() === 'NR') return Number.NaN;
+    const direct = Number(trimmed);
+    if (Number.isFinite(direct)) return direct;
+    const match = trimmed.match(/^[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/);
+    if (match) {
+      const parsed = Number(match[0]);
+      if (Number.isFinite(parsed)) return parsed;
+    }
+  }
+  return Number.NaN;
+}
+
 export function extractNumericDistribution(
   records: PortablePaperRecordV2[],
   field: CodebookField,
@@ -190,14 +210,7 @@ export function extractNumericDistribution(
   const values: number[] = [];
   for (const record of records) {
     const raw = record.extracted?.[field.key];
-    const candidate =
-      typeof raw === 'number'
-        ? raw
-        : typeof raw === 'object' && raw !== null && 'value' in raw
-          ? Number((raw as Record<string, unknown>).value)
-          : typeof raw === 'string' && raw.trim().length > 0
-            ? Number(raw)
-            : Number.NaN;
+    const candidate = parseLeadingNumber(raw);
     if (Number.isFinite(candidate)) values.push(candidate);
   }
   values.sort((a, b) => a - b);

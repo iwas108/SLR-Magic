@@ -10,15 +10,22 @@ import {
   renderTemplate2dFallbackSvg,
 } from '@slr-magic/visual';
 import type {
+  AuditEventRepositoryPort,
   CodingRepositoryPort,
   IdentificationRepositoryPort,
   ProjectRepositoryPort,
   ProtocolRepositoryPort,
+  ScreeningRepositoryPort,
+  ValidationRepositoryPort,
 } from '@/application/ports';
 import type { HitlDecisionRepositoryPort } from '@/application/ports/hitl-ports';
 import type { ModelConsistencyRepositoryPort } from '@/application/ports/model-consistency-ports';
+import type { ReportingRepositoryPort } from '@/application/ports/reporting-ports';
+import { selectCodingOfRecordByRecordId } from '@/domain/coding/queue-filters';
 import { isLegacyRmnCodebook } from '@/domain/project/workflow-config';
 import { selectActiveProtocolVersion } from '@/domain/protocol/protocol-selection';
+import { parseQaRubricFromStage3Prompt } from '@/domain/protocol/qa-rubric-policy';
+import { computePrisma2020Flow } from '@/domain/reporting/prisma-flow';
 import { err, ok, type Result } from '@/domain/shared/result';
 import {
   mergeHitlDecisions,
@@ -26,6 +33,7 @@ import {
   toPortableRecords,
 } from './codebook-metrics-portable';
 import { exportAuthoritativeCohort } from './hitl-shared';
+import { resolveStage4BlindLockState } from './independent-core-blindness';
 
 export { toContractCodebookFields };
 
@@ -34,6 +42,10 @@ export interface CodebookMetricsDeps {
   readonly protocols: ProtocolRepositoryPort;
   readonly coding: CodingRepositoryPort;
   readonly identification: IdentificationRepositoryPort;
+  readonly reporting?: ReportingRepositoryPort;
+  readonly validation?: ValidationRepositoryPort;
+  readonly auditEvents?: AuditEventRepositoryPort;
+  readonly screening?: ScreeningRepositoryPort;
   readonly hitlDecisions?: HitlDecisionRepositoryPort;
   readonly modelConsistencyRuns?: ModelConsistencyRepositoryPort;
 }
@@ -62,6 +74,8 @@ export interface ProjectCodebookMetricsResult {
   readonly contractFields: readonly CodebookField[];
   readonly portableRecords: readonly PortablePaperRecordV2[];
   readonly prismaCounts: Record<string, number>;
+  readonly exclusionReasons: Record<string, number>;
+  readonly qaRubricMaxByKey: Record<string, number>;
   readonly consistencyRuns: readonly ModelConsistencyRun[];
   readonly provenanceSummary: ProvenanceSummary;
 }
@@ -89,6 +103,8 @@ export function computeProjectCodebookMetrics(
       contractFields: [],
       portableRecords: [],
       prismaCounts: opts?.prismaCounts ?? {},
+      exclusionReasons: {},
+      qaRubricMaxByKey: {},
       consistencyRuns: [],
       provenanceSummary: {
         totalIncluded: 0,
@@ -100,18 +116,29 @@ export function computeProjectCodebookMetrics(
   }
 
   const codebook = activeProtocol.codebook;
-  const codingRecords = deps.coding.listAllCurrent(projectId).filter((r) => r.status !== 'INVALID');
+  const rawCoding = deps.coding.listAllCurrent(projectId).filter((r) => r.status !== 'INVALID');
+  const blindLock = resolveStage4BlindLockState(deps, projectId);
+  const lockedIds = blindLock.lockedRecordIds;
+  const dedupedCoding = Array.from(selectCodingOfRecordByRecordId(rawCoding, activeProtocol.id).values()).filter(
+    (r) => !lockedIds.has(r.recordId),
+  );
   const contractFields = toContractCodebookFields(codebook.fields);
   const rawRecords = deps.identification.listRecords(projectId);
   const recordById = new Map(rawRecords.map((r) => [r.id, r]));
+  const qaByRecordId = deps.reporting?.getStage3QualityScoresByRecord?.(projectId, activeProtocol.id);
   const stage4Cohort = deps.hitlDecisions
     ? exportAuthoritativeCohort(
         { projects: deps.projects, hitlDecisions: deps.hitlDecisions },
-        { projectId, protocolVersionId: activeProtocol.id, stage: 4, cohortPaperIds: rawRecords.map((r) => r.id) },
+        {
+          projectId,
+          protocolVersionId: activeProtocol.id,
+          stage: 4,
+          cohortPaperIds: rawRecords.map((r) => r.id).filter((id) => !lockedIds.has(id)),
+        },
       )
     : null;
   const portableRecords = mergeHitlDecisions(
-    toPortableRecords(codingRecords, codebook, recordById),
+    toPortableRecords(dedupedCoding, codebook, recordById, qaByRecordId),
     stage4Cohort?.ok ? stage4Cohort.value.decisions : [],
     recordById,
   );
@@ -156,6 +183,45 @@ export function computeProjectCodebookMetrics(
     ? deps.modelConsistencyRuns.listByProtocolStage(projectId, activeProtocol.id)
     : [];
 
+  let prismaCounts: Record<string, number> = opts?.prismaCounts ?? { studiesIncludedInReview: portableRecords.length };
+  const exclusionReasons: Record<string, number> = {};
+  if (!opts?.prismaCounts && deps.reporting) {
+    const flow = computePrisma2020Flow({
+      ...deps.reporting.getPrismaFlowData(projectId, activeProtocol.id, lockedIds),
+      projectName: project.name,
+    });
+    prismaCounts = {
+      identifiedDatabases:
+        typeof flow.databaseTotalIdentified === 'number' ? flow.databaseTotalIdentified : 0,
+      identifiedRegisters: 0,
+      identifiedOtherMethods:
+        typeof flow.otherMethodsRecordsIdentified === 'number' ? flow.otherMethodsRecordsIdentified : 0,
+      removedBeforeScreening:
+        flow.databaseDuplicatesRemoved +
+        (typeof flow.databaseAutomationRemoved === 'number' ? flow.databaseAutomationRemoved : 0) +
+        (typeof flow.databaseOtherRemoved === 'number' ? flow.databaseOtherRemoved : 0),
+      recordsScreened: flow.stage1Screened,
+      recordsExcludedTitleAbstract: flow.stage1Excluded,
+      reportsSoughtForRetrieval: flow.fulltextReportsSought,
+      reportsNotRetrieved: flow.fulltextReportsNotRetrieved,
+      reportsAssessedForEligibility: flow.fulltextReportsAssessed,
+      reportsExcludedTotal: flow.fulltextReportsExcluded,
+      studiesIncludedInReview: flow.totalStudiesIncluded,
+    };
+    for (const r of [...flow.stage2ExclusionReasons, ...(flow.otherMethodsExclusionReasons ?? [])]) {
+      const key = r.label || r.code;
+      const prev = exclusionReasons[key];
+      exclusionReasons[key] = (typeof prev === 'number' ? prev : 0) + r.count;
+    }
+  }
+
+  const qaRubricMaxByKey: Record<string, number> = {};
+  for (const item of parseQaRubricFromStage3Prompt(
+    `${activeProtocol.prompts.stage3.systemPrompt}\n${activeProtocol.prompts.stage3.userPrompt}`,
+  )) {
+    qaRubricMaxByKey[item.code] = 2;
+  }
+
   return ok({
     codebookId: codebook.codebook_id,
     projectTitle: project.name,
@@ -165,7 +231,9 @@ export function computeProjectCodebookMetrics(
     template2dSvg,
     contractFields,
     portableRecords,
-    prismaCounts: opts?.prismaCounts ?? { studiesIncludedInReview: portableRecords.length },
+    prismaCounts,
+    exclusionReasons,
+    qaRubricMaxByKey,
     consistencyRuns,
     provenanceSummary: stage4Cohort?.ok
       ? stage4Cohort.value.provenanceSummary

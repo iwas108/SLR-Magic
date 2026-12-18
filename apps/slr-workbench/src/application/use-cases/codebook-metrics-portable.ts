@@ -2,6 +2,7 @@ import type {
   CodebookField,
   HumanDecision,
   PortablePaperRecordV2,
+  QuoteSpan,
 } from '@slr-magic/contracts';
 import {
   isStage4FieldItemList,
@@ -42,25 +43,37 @@ export function toContractCodebookFields(fields: readonly IdeCodebookField[]): C
   }));
 }
 
+function isNrToken(raw: unknown): boolean {
+  return typeof raw === 'string' && raw.trim().toUpperCase() === 'NR';
+}
+
 function extractEntryValue(
   entry: Stage4FieldEntry | undefined,
   labelMap: ReadonlyMap<string, string> | undefined,
 ): unknown {
   if (!entry) return null;
+  if ('status' in entry && entry.status === 'NR') return null;
   if ('codes' in entry && Array.isArray(entry.codes)) {
-    return entry.codes.map((code) => labelMap?.get(code) ?? code);
+    const filtered = entry.codes.filter((c) => !isNrToken(c)).map((code) => labelMap?.get(code) ?? code);
+    return filtered.length > 0 ? filtered : null;
   }
   if (isStage4FieldItemList(entry)) {
-    return entry.items
+    const items = entry.items
       .map(
         (item) =>
           item.metric_verbatim ?? item.model_verbatim ?? item.dimension ?? item.value ?? 'Item',
       )
-      .filter((v): v is string => typeof v === 'string' && v.trim().length > 0);
+      .filter((v): v is string => typeof v === 'string' && v.trim().length > 0 && !isNrToken(v));
+    return items.length > 0 ? items : null;
   }
   if (isStage4FieldMeasurement(entry)) {
-    if (entry.value) return entry.unit ? `${entry.value} ${entry.unit}` : entry.value;
-    return entry.status ?? null;
+    const v = entry.value;
+    if (v !== undefined && v !== null && v !== '' && !isNrToken(v)) {
+      if (typeof v === 'boolean') return v;
+      return entry.unit ? `${v} ${entry.unit}` : v;
+    }
+    if (entry.status && entry.status !== 'NR') return entry.status;
+    return null;
   }
   return null;
 }
@@ -92,10 +105,44 @@ function resolveBibliographicMeta(
   };
 }
 
+const VERIFIED_STATUSES = new Set([
+  'EXACT',
+  'FUZZY',
+  'NORMALISED',
+  'ELLIPSIS',
+  'TABLE_CELLS',
+]);
+
+function extractVerifiedQuotes(r: CodingRecordEntity): QuoteSpan[] {
+  const evidenceById = new Map((r.payload.evidence ?? []).map((ev) => [ev.id, ev]));
+  const quotes: QuoteSpan[] = [];
+  for (const [fieldId, entry] of Object.entries(r.payload.fields ?? {})) {
+    if (!entry) continue;
+    const ids = new Set<string>('evidence_ids' in entry && Array.isArray(entry.evidence_ids) ? entry.evidence_ids : []);
+    if (isStage4FieldItemList(entry)) {
+      for (const item of entry.items) {
+        for (const eid of item.evidence_ids ?? []) ids.add(eid);
+      }
+    }
+    for (const eid of ids) {
+      const ev = evidenceById.get(eid);
+      if (!ev || !ev.quote?.trim()) continue;
+      quotes.push({
+        fieldKey: fieldId,
+        pageNumber: typeof ev.page === 'number' && ev.page >= 1 ? Math.trunc(ev.page) : 1,
+        quoteText: ev.quote,
+        verified: Boolean(ev.quote_verified && VERIFIED_STATUSES.has(ev.quote_verified)),
+      });
+    }
+  }
+  return quotes;
+}
+
 export function toPortableRecords(
   codingRecords: readonly CodingRecordEntity[],
   codebook: Codebook,
   recordById: ReadonlyMap<string, CanonicalRecord>,
+  qaByRecordId?: ReadonlyMap<string, Record<string, number>>,
 ): PortablePaperRecordV2[] {
   const codeLabelMaps = new Map<string, Map<string, string>>();
   for (const field of codebook.fields) {
@@ -113,6 +160,7 @@ export function toPortableRecords(
       r.studyStatus === 'VERIFIED' || r.coderType === 'HUMAN' || r.coderType === 'CONSENSUS'
         ? 'HUMAN_VERIFIED'
         : 'PENDING';
+    const verifiedQuotes = extractVerifiedQuotes(r);
     return {
       id: r.recordId,
       ...resolveBibliographicMeta(r.recordId, recordById),
@@ -120,7 +168,8 @@ export function toPortableRecords(
       finalDecision: 'INCLUDE',
       finalStage: 4,
       extracted,
-      quality: {},
+      quality: qaByRecordId?.get(r.recordId) ?? {},
+      ...(verifiedQuotes.length > 0 ? { verifiedQuotes } : {}),
     };
   });
 }
@@ -130,12 +179,25 @@ export function mergeHitlDecisions(
   decisions: readonly HumanDecision[],
   recordById: ReadonlyMap<string, CanonicalRecord>,
 ): PortablePaperRecordV2[] {
-  const seenIds = new Set(existing.map((r) => r.id));
-  const extra: PortablePaperRecordV2[] = [];
+  const indexById = new Map(existing.map((r, idx) => [r.id, idx]));
+  const merged = [...existing];
   for (const d of decisions) {
-    if (seenIds.has(d.paperId) || d.decision.trim().toUpperCase() !== 'INCLUDE') continue;
-    seenIds.add(d.paperId);
-    extra.push({
+    if (d.decision.trim().toUpperCase() !== 'INCLUDE') continue;
+    const existingIdx = indexById.get(d.paperId);
+    if (existingIdx !== undefined) {
+      const prev = merged[existingIdx]!;
+      merged[existingIdx] = {
+        ...prev,
+        provenanceBadge: d.provenanceBadge,
+        quality: { ...(prev.quality ?? {}), ...(d.quality ?? {}) },
+        verifiedQuotes:
+          d.verifiedQuotes && d.verifiedQuotes.length > 0 ? d.verifiedQuotes : prev.verifiedQuotes,
+        rationale: d.rationale || prev.rationale,
+      };
+      continue;
+    }
+    indexById.set(d.paperId, merged.length);
+    merged.push({
       id: d.paperId,
       ...resolveBibliographicMeta(d.paperId, recordById),
       provenanceBadge: d.provenanceBadge,
@@ -147,5 +209,5 @@ export function mergeHitlDecisions(
       rationale: d.rationale,
     });
   }
-  return [...existing, ...extra];
+  return merged;
 }

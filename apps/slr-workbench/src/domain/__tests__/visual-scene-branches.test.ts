@@ -109,11 +109,20 @@ describe('M5.52a visual domain branch coverage', () => {
         lowest_twin_tier: 'SBC', agri_label: 'Non-Agricultural', hil_flag: true, footprint_status: 'SIZE_MASS',
       },
       qaBand: 'MODERATE',
+      qaMaxTotal: 6,
       companionRecordIds: [],
       template: customTemplate,
       templateFileName: 'edge-dt-anatomy.v1.yaml',
       templateSha256: 'sha',
+      provenanceSummary: {
+        sourceDbs: ['OpenAlex'], searchArm: 'DATABASE', stage1Decision: 'INCLUDE', stage1Actor: 'HUMAN',
+        stage2Decision: 'INCLUDE', stage2Actor: 'HUMAN', fulltextState: 'AVAILABLE', qaBand: 'MODERATE', qaTotal: 4,
+        codingStatus: 'VERIFIED', coderType: 'HUMAN',
+      },
     });
+
+    expect(scene.qaMaxTotal).toBe(6);
+    expect(scene.provenanceSummary?.qaTotal).toBe(4);
 
     expect(scene.nodes.find((n) => n.id === 'asset-main')?.style).toBe('ghost');
     expect(scene.nodes.find((n) => n.id === 'asset-main')?.shape).toBe('box');

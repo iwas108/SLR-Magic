@@ -122,6 +122,10 @@ export interface ReportingRepositoryPort {
     readonly rmnTable: number;
   };
   getExportCountsCacheMarker?(projectId: string): string | null;
+  getStage3QualityScoresByRecord?(
+    projectId: string,
+    protocolVersionId?: string
+  ): ReadonlyMap<string, Record<string, number>>;
 }
 
 export type PrismaSvgToPdfRenderer = (svg: string) => Promise<Uint8Array>;

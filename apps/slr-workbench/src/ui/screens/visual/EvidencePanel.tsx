@@ -82,7 +82,7 @@ export function EvidencePanel({ scene, selectedTarget, onSelect, onFocusIn3D, on
               S2: {scene.provenanceSummary.stage2Decision ?? '—'}
             </span>
             <span className="px-1.5 py-0.5 rounded border border-default bg-subtle text-secondary">
-              S3: {scene.provenanceSummary.qaTotal !== null ? `${scene.provenanceSummary.qaTotal}/8` : '—'}
+              S3: {scene.provenanceSummary.qaTotal !== null ? `${scene.provenanceSummary.qaTotal}${scene.qaMaxTotal ? `/${scene.qaMaxTotal}` : ''}` : '—'}
               {scene.provenanceSummary.qaBand ? ` (${formatVisualLabel(scene.provenanceSummary.qaBand)})` : ''}
             </span>
             <span className="px-1.5 py-0.5 rounded border border-default bg-subtle text-secondary">

@@ -8,6 +8,7 @@ import { Badge } from '@/ui/components/Badge';
 import { Button } from '@/ui/components/Button';
 import { themeTokens } from '@/ui/theme/tokens';
 import { DynamicCodebookSynthesisPanel } from './reports/DynamicCodebookSynthesisPanel';
+import { AnatomyTemplateValidatorDrawer } from './visual/AnatomyTemplateValidatorDrawer';
 import { ChartStudioPanel } from './visual/ChartStudioPanel';
 import { GenericScene3DPanel } from './visual/GenericScene3DPanel';
 import { VisualStudioAnatomyContent } from './visual/VisualStudioContent';
@@ -31,6 +32,7 @@ export interface TwinAnatomyScreenProps {
 export function TwinAnatomyScreen({ initialRecordId }: TwinAnatomyScreenProps): React.ReactElement {
   const wb = useTwinAnatomyWorkbench(initialRecordId);
   const [studioTab, setStudioTab] = useState<StudioTab | null>(null);
+  const [validatorOpen, setValidatorOpen] = useState(false);
   const activeProject = wb.projects.find((p) => p.id === wb.activeProjectId) ?? null;
 
   const hasAnatomyScenes = Boolean(
@@ -62,10 +64,20 @@ export function TwinAnatomyScreen({ initialRecordId }: TwinAnatomyScreenProps): 
             ))
           )}
         </select>
+        {activeProject && (
+          <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => setValidatorOpen((v) => !v)}>
+            Validate YAML
+          </Button>
+        )}
       </div>
     ) : (
-      <div key="tpl-select" className="text-xs text-secondary">
-        Codebook-driven Studio
+      <div key="tpl-select" className="flex items-center gap-2 text-xs text-secondary">
+        <span>Codebook-driven Studio</span>
+        {activeProject && (
+          <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => setValidatorOpen((v) => !v)}>
+            Validate YAML
+          </Button>
+        )}
       </div>
     ),
     <div key="view-tabs" className="flex flex-wrap items-center gap-1" role="group" aria-label="Visual studio view mode">
@@ -116,6 +128,10 @@ export function TwinAnatomyScreen({ initialRecordId }: TwinAnatomyScreenProps): 
             <Badge variant="outline" className="text-xs">
               {wb.data.cohort.totalStudies} coded studies
             </Badge>
+          ) : wb.totalCodedStudies !== null ? (
+            <Badge variant="outline" className="text-xs">
+              {wb.totalCodedStudies} coded studies
+            </Badge>
           ) : undefined
         }
         description="Interactive 19-Chart ECharts Studio, template-driven 3D projection, and dynamic codebook synthesis paired with verbatim evidence."
@@ -136,7 +152,15 @@ export function TwinAnatomyScreen({ initialRecordId }: TwinAnatomyScreenProps): 
           </div>
         )}
 
-        {resolvedTab === 'charts' && activeProject ? (
+        {validatorOpen && activeProject && (
+          <AnatomyTemplateValidatorDrawer projectId={activeProject.id} onClose={() => setValidatorOpen(false)} />
+        )}
+
+        {wb.busy && studioTab === null ? (
+          <div className="flex-1 flex items-center justify-center text-xs text-secondary">
+            Loading 3D &amp; visual scenes...
+          </div>
+        ) : resolvedTab === 'charts' && activeProject ? (
           <div className="flex-1 min-h-0 overflow-y-auto p-6">
             <ChartStudioPanel projectId={activeProject.id} dark={wb.theme === 'dark'} />
           </div>

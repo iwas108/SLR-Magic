@@ -50,11 +50,20 @@ export function GenericScene3DPanel({
   const [layout, setLayout] = useState<VizTemplateSpec['layout']>('grid_pillars');
   const [paletteKey, setPaletteKey] = useState('academic');
   const [axisFieldKey, setAxisFieldKey] = useState('');
+  const [secondaryAxisFieldKey, setSecondaryAxisFieldKey] = useState('');
+  const [colorFieldKey, setColorFieldKey] = useState('');
+  const [sizeFieldKey, setSizeFieldKey] = useState('');
   const [selectedNode, setSelectedNode] = useState<Scene3DNode | null>(null);
   const canvasRef = useRef<GenericScene3DCanvasHandle>(null);
 
   useEffect(() => {
     let active = true;
+    setPayload(null);
+    setSelectedNode(null);
+    setAxisFieldKey('');
+    setSecondaryAxisFieldKey('');
+    setColorFieldKey('');
+    setSizeFieldKey('');
     setLoading(true);
     void fetch(`/api/projects/${encodeURIComponent(projectId)}/visual/codebook-metrics`)
       .then((r) => (r.ok ? r.json() : null))
@@ -74,6 +83,7 @@ export function GenericScene3DPanel({
   const records = useMemo(() => payload?.portableRecords ?? [], [payload]);
   const activeKey = fields.some((f) => f.key === axisFieldKey) ? axisFieldKey : (fields[0]?.key ?? '');
   const activeField = fields.find((f) => f.key === activeKey);
+  const secondaryField = fields.find((f) => f.key === secondaryAxisFieldKey);
 
   const scene = useMemo(() => {
     if (!activeKey) return null;
@@ -83,19 +93,30 @@ export function GenericScene3DPanel({
         templateId: 'slr-magic-projection',
         title: `${payload?.projectTitle ?? 'SLR'} — ${activeField?.label ?? activeKey}`,
         primaryAxisFieldKey: activeKey,
+        ...(secondaryAxisFieldKey ? { secondaryAxisFieldKey } : {}),
+        ...(colorFieldKey ? { colorFieldKey } : {}),
+        ...(sizeFieldKey ? { sizeFieldKey } : {}),
         layout,
         palette,
       },
       [...records],
       [...fields],
     );
-  }, [activeKey, activeField?.label, fields, layout, paletteKey, payload?.projectTitle, records]);
+  }, [activeKey, activeField?.label, secondaryAxisFieldKey, colorFieldKey, sizeFieldKey, fields, layout, paletteKey, payload?.projectTitle, records]);
 
   const fallbackSvg = useMemo(() => (scene ? renderTemplate2dFallbackSvg(scene) : null), [scene]);
   const matchedRecords = useMemo(() => {
     if (!selectedNode || !activeField) return [];
+    if (selectedNode.id.includes('|') && secondaryField) {
+      const [pPart, sPart] = selectedNode.id.split('|');
+      const pTok = pPart?.slice(activeField.key.length + 1) ?? '';
+      const sTok = sPart?.slice(secondaryField.key.length + 1) ?? '';
+      return records.filter(
+        (r) => extractFieldTokens(r, activeField).includes(pTok) && extractFieldTokens(r, secondaryField).includes(sTok),
+      );
+    }
     return records.filter((r) => extractFieldTokens(r, activeField).includes(selectedNode.label));
-  }, [selectedNode, activeField, records]);
+  }, [selectedNode, activeField, secondaryField, records]);
 
   if (loading) {
     return <div className={`${themeTokens.classes.surfaceCard} text-xs text-secondary`}>Loading 3D projection...</div>;
@@ -134,8 +155,15 @@ export function GenericScene3DPanel({
             )}
             <Button type="button" size="sm" variant="outline" className="h-7 px-2.5 text-xs" onClick={() => {
               const png = renderMode === 'threejs' ? canvasRef.current?.capturePng() : null;
-              if (png) void exportImageToPdf({ filename: 'scene3d.pdf', dataUrl: png, widthPx: 1200, heightPx: 680 });
-              else if (fallbackSvg) void exportSvgToPdf(fallbackSvg, { filename: 'scene3d.pdf' });
+              const dims = canvasRef.current?.getDimensions();
+              if (png) {
+                void exportImageToPdf({
+                  filename: 'scene3d.pdf',
+                  dataUrl: png,
+                  widthPx: dims?.width || 760,
+                  heightPx: dims?.height || 420,
+                });
+              } else if (fallbackSvg) void exportSvgToPdf(fallbackSvg, { filename: 'scene3d.pdf' });
             }}>Export PDF</Button>
             <Button type="button" size="sm" variant="default" className="h-7 px-2.5 text-xs" onClick={() => downloadText('scene3d.json', JSON.stringify(scene, null, 2), 'application/json')}>
               Export Scene JSON
@@ -169,6 +197,27 @@ export function GenericScene3DPanel({
             <span className="text-secondary font-medium">Color palette</span>
             <select value={paletteKey} onChange={(e) => setPaletteKey(e.target.value)} className="h-8 px-2 rounded border border-default bg-surface text-primary">
               {Object.entries(PALETTES).map(([k, p]) => <option key={k} value={k}>{p.label}</option>)}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="text-secondary font-medium">Secondary Z-axis</span>
+            <select value={secondaryAxisFieldKey} onChange={(e) => { setSecondaryAxisFieldKey(e.target.value); setSelectedNode(null); }} className="h-8 px-2 rounded border border-default bg-surface text-primary">
+              <option value="">None (Layout depth)</option>
+              {fields.map((f) => <option key={f.key} value={f.key}>{f.label}</option>)}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="text-secondary font-medium">Color field</span>
+            <select value={colorFieldKey} onChange={(e) => { setColorFieldKey(e.target.value); setSelectedNode(null); }} className="h-8 px-2 rounded border border-default bg-surface text-primary">
+              <option value="">Default palette</option>
+              {fields.map((f) => <option key={f.key} value={f.key}>{f.label}</option>)}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="text-secondary font-medium">Size field</span>
+            <select value={sizeFieldKey} onChange={(e) => { setSizeFieldKey(e.target.value); setSelectedNode(null); }} className="h-8 px-2 rounded border border-default bg-surface text-primary">
+              <option value="">Default tag share</option>
+              {fields.filter((f) => f.type === 'number_with_unit').map((f) => <option key={f.key} value={f.key}>{f.label}</option>)}
             </select>
           </label>
         </div>

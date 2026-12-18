@@ -30,6 +30,7 @@ export interface MountedAnatomyScene {
   zoomBy(factor: number): void;
   resetView(): void;
   setOptions(options: Partial<SceneRenderOptions>): void;
+  capturePng(): string | null;
   dispose(): void;
 }
 
@@ -44,7 +45,7 @@ export function mountAnatomyScene(
   if (!hasWebGlContext()) return null;
   let renderer: WebGLRenderer;
   try {
-    renderer = new WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'default' });
+    renderer = new WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'default', preserveDrawingBuffer: true });
   } catch {
     return null;
   }
@@ -268,6 +269,13 @@ export function mountAnatomyScene(
       } else {
         applySelectionAndBarriers();
         if (currentOptions.showBarriers !== prevBarriers) { lastLabelSignature = ''; emitProjected(); }
+      }
+    },
+    capturePng() {
+      try {
+        return renderer.domElement.toDataURL('image/png');
+      } catch {
+        return null;
       }
     },
     dispose() {

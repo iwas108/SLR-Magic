@@ -6,6 +6,7 @@ import type {
 import type { JourneyRepositoryPort } from '@/application/ports/journey-ports';
 import type { CodebookDef } from '@/domain/coding/validate';
 import { selectActiveProtocolVersion } from '@/domain/protocol/protocol-selection';
+import { computeQaMaxTotalFromProtocol } from '@/domain/protocol/qa-rubric-policy';
 import { err, ok, type Result } from '@/domain/shared/result';
 import { computeCohortSummary, type CohortSummary } from '@/domain/visual/cohort';
 import { buildSceneModel, type SceneModel, type SceneProvenanceSummary } from '@/domain/visual/scene-model';
@@ -243,6 +244,11 @@ export function getTwinAnatomyScenes(
       ? []
       : deps.reporting.getIncludedStudiesData?.(projectId, dataset.activeProtocolId ?? undefined, lockedIds) ?? []);
   const includedById = new Map(includedRows.map((r) => [r.recordId, r]));
+  const activeProto = selectActiveProtocolVersion(deps.protocols.listByProject(projectId), resolvedPvId ?? undefined);
+  const qaMaxTotal = computeQaMaxTotalFromProtocol(
+    activeProto ? `${activeProto.prompts.stage3.systemPrompt}\n${activeProto.prompts.stage3.userPrompt}` : null,
+    activeProto?.schemas.stage3,
+  );
 
   const allScenes: SceneModel[] = dataset.items.map((it) => {
     const inc = includedById.get(it.recordId);
@@ -259,6 +265,7 @@ export function getTwinAnatomyScenes(
       payload: it.codingRecord.payload,
       derived: it.codingRecord.derived,
       qaTotal: inc?.qaTotal ?? provenanceSummary?.qaTotal ?? null,
+      qaMaxTotal,
       qaBand: inc?.qaBand ?? provenanceSummary?.qaBand ?? null,
       companionRecordIds: inc?.companionRecordIds ?? it.companionRecordIds,
       template: entry.template!,

@@ -9,6 +9,10 @@ import {
   buildCodebookAndQualityChartOption,
   type StudioChartContext,
 } from './echarts-studio-extra.js';
+import {
+  buildFunnelAndSankeyOption,
+  buildParetoChartOption,
+} from './echarts-studio-helpers.js';
 
 export type { StudioChartContext };
 
@@ -90,38 +94,11 @@ export function buildStudioChartOption(
     }
 
     case 'decision_stage_funnel':
-    case 'prisma_sankey_flow': {
-      const counts = ctx.prismaCounts ?? {
-        identified: records.length,
-        screened: records.length,
-        full_text: records.length,
-        included: records.filter((r) => r.finalDecision === 'INCLUDE').length,
-      };
-      const entries = Object.entries(counts);
-      return {
-        title: { text: chartId === 'decision_stage_funnel' ? 'Screening Funnel' : 'PRISMA Flow Counts' },
-        tooltip: { trigger: 'axis' },
-        xAxis: { type: 'category', data: entries.map(([k]) => k) },
-        yAxis: { type: 'value' },
-        series: [{ name: 'Records', type: 'bar', data: entries.map(([, v]) => v) }],
-      };
-    }
+    case 'prisma_sankey_flow':
+      return buildFunnelAndSankeyOption(chartId, records, ctx.prismaCounts);
 
-    case 'exclusion_reason_pareto': {
-      const counts = new Map<string, number>();
-      for (const r of records) {
-        const key = `${r.finalStage}:${r.finalDecision}`;
-        counts.set(key, (counts.get(key) ?? 0) + 1);
-      }
-      const entries = Array.from(counts.entries());
-      return {
-        title: { text: 'Decision & Stage Distribution' },
-        tooltip: { trigger: 'axis' },
-        xAxis: { type: 'category', data: entries.map(([k]) => k) },
-        yAxis: { type: 'value' },
-        series: [{ type: 'bar', data: entries.map(([, v]) => v) }],
-      };
-    }
+    case 'exclusion_reason_pareto':
+      return buildParetoChartOption(records, ctx.exclusionReasons);
 
     case 'author_productivity_bar': {
       const counts = new Map<string, number>();

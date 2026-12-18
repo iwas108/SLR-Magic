@@ -67,9 +67,9 @@ export function validatePrisma2020(counts: Prisma2020Counts): Prisma2020Validati
     }
   }
 
-  // Invariant 2: Total identified sum
-  const totalIdentified =
-    counts.identifiedDatabases + counts.identifiedRegisters + counts.identifiedOtherMethods;
+  // Invariant 2: Total identified sum (databases+registers vs other methods)
+  const dbIdentified = counts.identifiedDatabases + counts.identifiedRegisters;
+  const totalIdentified = dbIdentified + counts.identifiedOtherMethods;
   if (!isNonNegativeInt(totalIdentified)) {
     violations.push('INV-02: totalIdentified must be a valid non-negative integer');
   }
@@ -81,17 +81,17 @@ export function validatePrisma2020(counts: Prisma2020Counts): Prisma2020Validati
     violations.push('INV-03: totalRemovedBeforeScreening must be a valid non-negative integer');
   }
 
-  // Invariant 4: Removed before screening cannot exceed total identified
-  if (totalRemovedBeforeScreening > totalIdentified) {
+  // Invariant 4: Removed before screening cannot exceed databases+registers identified
+  if (totalRemovedBeforeScreening > dbIdentified) {
     violations.push(
-      `INV-04: totalRemovedBeforeScreening (${totalRemovedBeforeScreening}) > totalIdentified (${totalIdentified})`,
+      `INV-04: totalRemovedBeforeScreening (${totalRemovedBeforeScreening}) > dbIdentified (${dbIdentified})`,
     );
   }
 
-  // Invariant 5: Records screened conservation
-  if (counts.recordsScreened !== totalIdentified - totalRemovedBeforeScreening) {
+  // Invariant 5: Records screened conservation (databases+registers track)
+  if (counts.recordsScreened !== dbIdentified - totalRemovedBeforeScreening) {
     violations.push(
-      `INV-05: recordsScreened (${counts.recordsScreened}) !== totalIdentified - totalRemovedBeforeScreening (${totalIdentified - totalRemovedBeforeScreening})`,
+      `INV-05: recordsScreened (${counts.recordsScreened}) !== dbIdentified - totalRemovedBeforeScreening (${dbIdentified - totalRemovedBeforeScreening})`,
     );
   }
 
@@ -153,6 +153,11 @@ export function validatePrisma2020(counts: Prisma2020Counts): Prisma2020Validati
   }
 
   // Invariant 13: Final included studies conservation (including snowballing additions)
+  if (snowballingAdded > counts.identifiedOtherMethods) {
+    violations.push(
+      `INV-13: snowballingAdded (${snowballingAdded}) > identifiedOtherMethods (${counts.identifiedOtherMethods})`,
+    );
+  }
   const expectedIncluded =
     counts.reportsAssessedForEligibility - totalFullTextExcluded + snowballingAdded;
   if (counts.studiesIncludedInReview !== expectedIncluded) {
@@ -256,6 +261,7 @@ export function renderPrisma2020Svg(
     ]),
     `<line x1="304" y1="422" x2="332" y2="422" stroke="#1f2937" stroke-width="1.5" marker-end="url(#arrow)" />`,
     `<line x1="164" y1="${384 + fullTextBoxHeight}" x2="164" y2="${414 + fullTextBoxHeight}" stroke="#1f2937" stroke-width="1.5" marker-end="url(#arrow)" />`,
+    `<polyline points="803,158 803,${446 + fullTextBoxHeight} 304,${446 + fullTextBoxHeight}" fill="none" stroke="#1f2937" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow)" />`,
     drawBox(24, 414 + fullTextBoxHeight, 280, 64, 'Studies included in review', [
       `Included studies: n = ${counts.studiesIncludedInReview}`,
     ], '#f8fafc'),

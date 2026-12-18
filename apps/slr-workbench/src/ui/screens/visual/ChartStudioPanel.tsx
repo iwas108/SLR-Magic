@@ -12,12 +12,21 @@ import {
 import { Button } from '@/ui/components/Button';
 import { exportImageToPdf } from '@/ui/lib/client-pdf-export';
 import { themeTokens } from '@/ui/theme/tokens';
+import {
+  ChartDrilldownDrawer,
+  CodebookMetricsTableCard,
+  exportCodebookSummaryToCsv,
+  exportStudioOptionToSvg,
+  filterRecordsForChartClick,
+} from './ChartStudioDrilldownAndExport';
 
 export interface StudioMetricsInput {
   readonly codebookId: string | null;
   readonly contractFields?: readonly CodebookField[];
   readonly portableRecords?: readonly PortablePaperRecordV2[];
   readonly prismaCounts?: Record<string, number>;
+  readonly exclusionReasons?: Record<string, number>;
+  readonly qaRubricMaxByKey?: Record<string, number>;
   readonly consistencyRuns?: readonly ModelConsistencyRun[];
 }
 
@@ -42,12 +51,16 @@ export function ChartStudioPanel({
   const [primary, setPrimary] = useState('');
   const [secondary, setSecondary] = useState('');
   const [numericKey, setNumericKey] = useState('');
+  const [chart7Mode, setChart7Mode] = useState<'heatmap' | 'bubble'>('heatmap');
+  const [drilldownLabel, setDrilldownLabel] = useState<string | null>(null);
 
   const chartElRef = useRef<HTMLDivElement | null>(null);
   const chartInstanceRef = useRef<echartsTypes.ECharts | null>(null);
 
   useEffect(() => {
     let active = true;
+    setPayload(null);
+    setDrilldownLabel(null);
     setLoading(true);
     void fetch(`/api/projects/${encodeURIComponent(projectId)}/visual/codebook-metrics`)
       .then((r) => (r.ok ? r.json() : null))
@@ -86,13 +99,16 @@ export function ChartStudioPanel({
         secondaryFieldKey: secondary || fields[0]!.key,
         numericFieldKey: numericKey || fields[0]!.key,
         prismaCounts: payload?.prismaCounts ?? {},
+        exclusionReasons: payload?.exclusionReasons ?? {},
+        qaRubricMaxByKey: payload?.qaRubricMaxByKey ?? {},
+        chart7Mode,
         consistencyRuns: [...(payload?.consistencyRuns ?? [])],
       });
       return { option, error: null };
     } catch (e) {
       return { option: null, error: e instanceof Error ? e.message : String(e) };
     }
-  }, [descriptor.id, fields, records, primary, secondary, numericKey, payload]);
+  }, [descriptor.id, fields, records, primary, secondary, numericKey, chart7Mode, payload]);
 
   useEffect(() => {
     const el = chartElRef.current;
@@ -104,6 +120,14 @@ export function ChartStudioPanel({
       chartInstanceRef.current?.dispose();
       const inst = echarts.init(chartElRef.current, dark ? 'dark' : undefined);
       inst.setOption({ backgroundColor: 'transparent', ...built.option }, true);
+      inst.on('click', (params: { name?: unknown; seriesName?: unknown }) => {
+        const label = typeof params.name === 'string' && params.name.trim()
+          ? params.name.trim()
+          : typeof params.seriesName === 'string' && params.seriesName.trim()
+            ? params.seriesName.trim()
+            : null;
+        if (label) setDrilldownLabel(label);
+      });
       chartInstanceRef.current = inst;
       observer = new ResizeObserver(() => inst.resize());
       observer.observe(chartElRef.current);
@@ -121,6 +145,14 @@ export function ChartStudioPanel({
   const summary = useMemo(
     () => (showMetrics && primaryField ? aggregateCodebookFieldMetrics([...records], primaryField) : null),
     [showMetrics, primaryField, records],
+  );
+
+  const drilldownRecords = useMemo(
+    () =>
+      drilldownLabel
+        ? filterRecordsForChartClick(records, fields, primary, secondary, drilldownLabel, descriptor.id)
+        : [],
+    [drilldownLabel, records, fields, primary, secondary, descriptor.id],
   );
 
   if (loading) {
@@ -200,9 +232,22 @@ export function ChartStudioPanel({
 
       <div className={`${themeTokens.classes.surfaceCard} space-y-3`}>
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-default pb-2">
-          <h3 className="text-sm font-semibold text-primary">{descriptor.index}. {descriptor.title}</h3>
+          <div className="flex items-center gap-2">
+            <h3 className="text-sm font-semibold text-primary">{descriptor.index}. {descriptor.title}</h3>
+            {descriptor.id === 'cross_field_cooccurrence' && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-6 px-2 text-xs"
+                onClick={() => setChart7Mode((m) => (m === 'heatmap' ? 'bubble' : 'heatmap'))}
+              >
+                {chart7Mode === 'heatmap' ? 'Switch to Bubble Gap Map' : 'Switch to Heatmap'}
+              </Button>
+            )}
+          </div>
           {!built.error && (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button type="button" size="sm" variant="outline" className="h-7 px-2.5 text-xs" onClick={() => {
                 const url = captureUrl();
                 if (!url) return;
@@ -212,9 +257,18 @@ export function ChartStudioPanel({
                 a.click();
               }}>Download PNG</Button>
               <Button type="button" size="sm" variant="outline" className="h-7 px-2.5 text-xs" onClick={() => {
+                if (!built.option) return;
+                const rect = chartElRef.current?.getBoundingClientRect();
+                void exportStudioOptionToSvg(built.option, rect?.width || 960, rect?.height || 380, dark, `${safeStem(descriptor.id)}.svg`);
+              }}>Download SVG</Button>
+              <Button type="button" size="sm" variant="outline" className="h-7 px-2.5 text-xs" onClick={() => {
                 const url = captureUrl();
-                if (url) void exportImageToPdf({ filename: `${safeStem(descriptor.id)}.pdf`, dataUrl: url, widthPx: 1200, heightPx: 680 });
+                const rect = chartElRef.current?.getBoundingClientRect();
+                if (url) void exportImageToPdf({ filename: `${safeStem(descriptor.id)}.pdf`, dataUrl: url, widthPx: Math.round((rect?.width || 960) * 2), heightPx: Math.round((rect?.height || 380) * 2) });
               }}>Download PDF</Button>
+              {summary && (
+                <Button type="button" size="sm" variant="outline" className="h-7 px-2.5 text-xs" onClick={() => exportCodebookSummaryToCsv(summary, `${safeStem(summary.fieldKey)}_metrics.csv`)}>Export CSV</Button>
+              )}
             </div>
           )}
         </div>
@@ -225,38 +279,15 @@ export function ChartStudioPanel({
         )}
       </div>
 
-      {summary && (
-        <div className={`${themeTokens.classes.surfaceCard} space-y-2 text-xs`}>
-          <h3 className="text-sm font-semibold text-primary">Codebook Metrics — {summary.fieldLabel}</h3>
-          <p className="text-secondary">
-            <strong>Unique Paper Prevalence (%)</strong> vs. <strong>Hare-Hamilton Tag Share (%)</strong> (sums to 100.0%). Populated: {summary.populatedRecords}/{summary.totalRecords}.
-          </p>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-default text-secondary">
-                  <th className="py-1.5 pr-3">Tag</th>
-                  <th className="py-1.5 pr-3">Unique papers</th>
-                  <th className="py-1.5 pr-3">Prevalence %</th>
-                  <th className="py-1.5 pr-3">Tag mentions</th>
-                  <th className="py-1.5 pr-3">Hare-Hamilton Share %</th>
-                </tr>
-              </thead>
-              <tbody>
-                {summary.metrics.map((m) => (
-                  <tr key={m.token} className="border-b border-default/60">
-                    <td className="py-1.5 pr-3 font-mono font-medium text-primary">{m.token}</td>
-                    <td className="py-1.5 pr-3">{m.uniquePaperCount}</td>
-                    <td className="py-1.5 pr-3">{m.uniquePaperPrevalencePct.toFixed(1)}%</td>
-                    <td className="py-1.5 pr-3">{m.tagShareCount}</td>
-                    <td className="py-1.5 pr-3">{m.tagSharePct.toFixed(1)}%</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+      {drilldownLabel && (
+        <ChartDrilldownDrawer
+          label={drilldownLabel}
+          records={drilldownRecords}
+          onClear={() => setDrilldownLabel(null)}
+        />
       )}
+
+      {summary && <CodebookMetricsTableCard summary={summary} />}
     </div>
   );
 }
