@@ -1,4 +1,16 @@
 import type { WorkbenchArchiveDb } from '@/domain/reporting/workbench-archive-types';
+import {
+  buildPrisma2020ChecklistRows,
+  generatePrisma2020ChecklistCsv,
+  generatePrisma2020ChecklistMarkdown,
+} from '@/domain/reporting/prisma-2020-checklist';
+import {
+  generateIncludedStudiesCslJson,
+  generateIncludedStudiesRis,
+  generateTable1Csv,
+  generateTable1Markdown,
+  type Table1StudyRow,
+} from '@/domain/reporting/table1-and-citations';
 
 function jsonRes(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
@@ -44,6 +56,23 @@ function buildQualityAppraisalFallbackCsv(db: WorkbenchArchiveDb): string {
   return [header, ...rows].join('\r\n');
 }
 
+function buildOfflineTable1Rows(db: WorkbenchArchiveDb): Table1StudyRow[] {
+  return db.journey.records
+    .filter((r) => r.canonicalIntoId === null && (r.buckets.includes('s3_appraised') || r.buckets.includes('s4_coded')))
+    .map((r) => ({
+      id: r.shortId || r.recordId,
+      title: r.title,
+      authors: r.authors ? r.authors.split(/;|\s+and\s+/i).map((a) => a.trim()).filter(Boolean) : [],
+      year: r.year,
+      venue: null,
+      doi: r.doi,
+      arm: r.arm,
+      qaBand: r.qaBand,
+      qaTotal: r.qaTotal,
+      provenance: r.decisionActor,
+    }));
+}
+
 function resolveOfflineExportContent(db: WorkbenchArchiveDb, type: string): string {
   if (db.reportExports[type] !== undefined) return db.reportExports[type]!;
   if (type === 'prisma_counts_csv') return db.reportExports.prisma_counts ?? '';
@@ -54,7 +83,26 @@ function resolveOfflineExportContent(db: WorkbenchArchiveDb, type: string): stri
   if (type === 'independent_core_agreement') return db.validation.independentCoreCsv.detail;
   if (type === 'independent_core_summary') return db.validation.independentCoreCsv.summary;
   if (type === 'stage1_decisions') return buildStage1DecisionsFallbackCsv(db);
-  if (type === 'quality_appraisal') return buildQualityAppraisalFallbackCsv(db);
+  if (type === 'quality_appraisal' || type === 'stage3_decisions') return buildQualityAppraisalFallbackCsv(db);
+  if (type === 'table1_markdown') return generateTable1Markdown(buildOfflineTable1Rows(db));
+  if (type === 'table1_csv') return generateTable1Csv(buildOfflineTable1Rows(db));
+  if (type === 'included_studies_ris') return generateIncludedStudiesRis(buildOfflineTable1Rows(db));
+  if (type === 'included_studies_csl_json') return generateIncludedStudiesCslJson(buildOfflineTable1Rows(db));
+  if (type === 'prisma_checklist_md' || type === 'prisma_checklist_csv') {
+    const rows = buildPrisma2020ChecklistRows({
+      projectName: db.meta.projectName,
+      protocolSemver: db.meta.protocolSemver,
+      hasFrozenProtocol: true,
+      metrics: db.prisma.metrics,
+      codedStudiesCount: db.meta.studyCount,
+      humanVerifiedCount:
+        (db.hitlSummary as { provenanceSummary?: { humanVerifiedCount?: number } } | undefined)?.provenanceSummary?.humanVerifiedCount ?? 0,
+      hasValidationRun: Boolean(db.validation.workbench),
+    });
+    return type === 'prisma_checklist_md'
+      ? generatePrisma2020ChecklistMarkdown(rows)
+      : generatePrisma2020ChecklistCsv(rows);
+  }
   return '';
 }
 
@@ -136,10 +184,17 @@ export function handleReportingVisualRoutes(
   if (/^\/api\/projects\/[^/]+\/reports\/export$/.exec(pathname)) {
     const type = sp.get('type') ?? 'included_studies';
     const content = resolveOfflineExportContent(db, type);
-    const isJson = type === 'prisma_counts_json' || type === 'methods_log' || type === 'protocol_files';
-    const isMd = type === 'decisions_log';
-    const ext = isJson ? 'json' : isMd ? 'md' : 'csv';
-    const mime = isJson ? 'application/json' : isMd ? 'text/markdown' : 'text/csv';
+    const isJson = type === 'prisma_counts_json' || type === 'methods_log' || type === 'protocol_files' || type === 'included_studies_csl_json';
+    const isMd = type === 'decisions_log' || type === 'prisma_checklist_md' || type === 'table1_markdown';
+    const isRis = type === 'included_studies_ris';
+    const ext = isJson ? 'json' : isMd ? 'md' : isRis ? 'ris' : 'csv';
+    const mime = isJson
+      ? 'application/json'
+      : isMd
+        ? 'text/markdown'
+        : isRis
+          ? 'application/x-research-info-systems'
+          : 'text/csv';
     return new Response(content, {
       status: 200,
       headers: {

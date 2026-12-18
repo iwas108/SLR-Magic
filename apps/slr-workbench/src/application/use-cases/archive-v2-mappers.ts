@@ -38,13 +38,17 @@ export function toProtocolDefinition(
     workflowRqs && workflowRqs.length > 0
       ? [...workflowRqs]
       : [{ id: 'RQ1', question: 'Primary systematic review research question' }];
+  const isInclusionCriterion = (c: EligibilityCriterion): boolean =>
+    !c.excludeIf.trim() || c.excludeIf.trim().startsWith('Exclude if not:');
   const incl = rawCriteria
-    .filter((c) => !c.excludeIf.trim())
+    .filter(isInclusionCriterion)
     .map((c) => ({ id: c.code, text: c.title }));
   const excl = rawCriteria
-    .filter((c) => Boolean(c.excludeIf.trim()))
+    .filter((c) => !isInclusionCriterion(c))
     .map((c) => ({ id: c.code, text: c.excludeIf }));
-  const qaRubric = parseQaRubricFromStage3Prompt(p.prompts?.stage3?.systemPrompt);
+  const qaRubric = parseQaRubricFromStage3Prompt(
+    `${p.prompts?.stage3?.systemPrompt ?? ''}\n${p.prompts?.stage3?.userPrompt ?? ''}`,
+  );
 
   return {
     id: p.id,
@@ -189,7 +193,7 @@ export function toPortableRecord(
     title: record.title,
     authors: record.authors
       ? record.authors
-          .split(/[;,]/)
+          .split(/;|\s+and\s+/i)
           .map((a: string) => a.trim())
           .filter(Boolean)
       : [],

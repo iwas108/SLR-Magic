@@ -52,6 +52,7 @@ import {
   throwIfAborted,
 } from './replication-bundle-progress-utils';
 import { generateReplicationBundleReadme } from '@/domain/reporting/replication-bundle-readme';
+import { buildFairAndManuscriptBundleFiles } from './replication-bundle-fair-files';
 
 export function assertReplicationBundleSecurity(
   bundleFiles: Readonly<Record<string, string>>,
@@ -228,6 +229,13 @@ export async function buildReplicationBundleArchive(
 
     await reporter.enterStep('finalize_archive', 'replication_manifest.json', null, signal);
     const exportTimestamp = deps.clock.nowIso();
+    fileContents.push(...buildFairAndManuscriptBundleFiles({
+      projectName: project.name, projectDescription: project.description, protocolSemver: activeProtocol?.semver ?? '1.0.0',
+      hasFrozenProtocol: activeProtocol?.status === 'FROZEN', metrics, includedRows, codedStudiesCount: metrics.studiesCodedInStage4,
+      humanVerifiedCount: includedRows.filter((r) => r.qaBand !== null).length,
+      hasValidationRun: Boolean(pre?.validationWorkbench || validationCsv.length > VALIDATION_RESULTS_CSV_HEADER.length + 4),
+      exportTimestamp, existingFiles: fileContents,
+    }));
     const stageProtocolVersions = metrics.stageSources;
     const blindLock = { active: lockedRecordIds.size > 0, withheldRecordCount: lockedRecordIds.size };
     const readmeContent = generateReplicationBundleReadme({

@@ -17,7 +17,8 @@ const FORBIDDEN_ARCHIVE_KEYS = new Set([
   'fullText',
 ]);
 
-const QUOTE_KEYS = new Set(['quote', 'evidenceText', 'evidence_text', 'text']);
+const QUOTE_KEYS = new Set(['quote', 'evidenceText', 'evidence_text', 'quoteText']);
+const QUOTE_CONTAINER_KEYS = new Set(['quotes', 'evidence', 'quoteSpans', 'verifiedQuotes']);
 const HUMAN_NOTE_KEYS = new Set([
   'humanRationale',
   'humanNote',
@@ -35,13 +36,20 @@ export function truncateQuoteWords(text: string, maxWords = 40): string {
   return `${words.slice(0, maxWords).join(' ')} ...`;
 }
 
-function sanitizeNode(value: unknown, includeHumanNotes: boolean, keyHint?: string): unknown {
+function sanitizeNode(
+  value: unknown,
+  includeHumanNotes: boolean,
+  keyHint?: string,
+  insideQuoteContainer = false,
+): unknown {
   if (typeof value === 'string') {
-    const cleaned = keyHint && QUOTE_KEYS.has(keyHint) ? truncateQuoteWords(value, 40) : value;
+    const isQuoteField =
+      Boolean(keyHint && QUOTE_KEYS.has(keyHint)) || (insideQuoteContainer && keyHint === 'text');
+    const cleaned = isQuoteField ? truncateQuoteWords(value, 40) : value;
     return stripLocalPathsFromText(cleaned);
   }
   if (Array.isArray(value)) {
-    return value.map((item) => sanitizeNode(item, includeHumanNotes));
+    return value.map((item) => sanitizeNode(item, includeHumanNotes, undefined, insideQuoteContainer));
   }
   if (value !== null && typeof value === 'object') {
     const obj = value as Record<string, unknown>;
@@ -64,7 +72,8 @@ function sanitizeNode(value: unknown, includeHumanNotes: boolean, keyHint?: stri
         out[k] = stripPathToBasename(v);
         continue;
       }
-      out[k] = sanitizeNode(v, includeHumanNotes, k);
+      const nextInsideQuote = insideQuoteContainer || QUOTE_CONTAINER_KEYS.has(k);
+      out[k] = sanitizeNode(v, includeHumanNotes, k, nextInsideQuote);
     }
     return out;
   }

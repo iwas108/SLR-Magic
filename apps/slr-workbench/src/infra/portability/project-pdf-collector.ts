@@ -90,6 +90,11 @@ export function resolveIncludedPaperIdsForProject(
   projectId: string,
   protocolVersionId?: string | null,
 ): string[] {
+  const includedRows = container.reporting?.getIncludedStudiesData?.(projectId, protocolVersionId ?? undefined);
+  if (includedRows && includedRows.length > 0) {
+    return [...new Set(includedRows.map((r) => r.recordId))];
+  }
+
   const protocols = container.protocols.listByProject(projectId);
   const candidateProtoIds = [
     ...(protocolVersionId ? [protocolVersionId] : []),
@@ -98,20 +103,21 @@ export function resolveIncludedPaperIdsForProject(
   ];
   if (candidateProtoIds.length === 0) return [];
 
+  const excludedByHuman = new Set<string>();
   const hitlUnion = new Set<string>();
   for (const protoId of candidateProtoIds) {
-    const decisions = container.hitlDecisions.listByProtocolStage(projectId, protoId, 2);
-    for (const d of decisions) {
-      if (d.decision.trim().toUpperCase() === 'INCLUDE') hitlUnion.add(d.paperId);
+    for (const d of container.hitlDecisions.listByProtocolStage(projectId, protoId, 2)) {
+      const dec = d.decision.trim().toUpperCase();
+      if (dec === 'INCLUDE') hitlUnion.add(d.paperId);
+      else if (dec === 'EXCLUDE') excludedByHuman.add(d.paperId);
     }
   }
-  if (hitlUnion.size > 0) return [...hitlUnion];
+  if (hitlUnion.size > 0) return [...hitlUnion].filter((id) => !excludedByHuman.has(id));
 
   const srUnion = new Set<string>();
   for (const protoId of candidateProtoIds) {
-    const stageResults = container.screening.listStageResults(projectId, 'STAGE_2', protoId);
-    for (const r of stageResults) {
-      if (r.decision === 'INCLUDE') srUnion.add(r.recordId);
+    for (const r of container.screening.listStageResults(projectId, 'STAGE_2', protoId)) {
+      if (r.decision === 'INCLUDE' && !excludedByHuman.has(r.recordId)) srUnion.add(r.recordId);
     }
   }
   return [...srUnion];

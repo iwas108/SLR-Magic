@@ -1,9 +1,13 @@
 import { useEffect } from 'react';
 import type { SlrViewerSnapshotV2 } from '@slr-magic/contracts';
-import { importSnapshotFromBytes, type SnapshotRejection } from './importSnapshotV2';
+import {
+  importSnapshotFromBytes,
+  type EmbeddedViewerPdf,
+  type SnapshotRejection,
+} from './importSnapshotV2';
 
 interface UseLauncherBridgeOptions {
-  onSnapshotLoaded: (snapshot: SlrViewerSnapshotV2) => void;
+  onSnapshotLoaded: (snapshot: SlrViewerSnapshotV2, embeddedPdfs?: EmbeddedViewerPdf[]) => void;
   onSnapshotRejected: (rejection: SnapshotRejection) => void;
 }
 
@@ -57,15 +61,32 @@ export function useLauncherBridge({
       void (async () => {
         try {
           let res = await fetch('/api/snapshot');
-          if (!res.ok) res = await fetch('/initial-snapshot');
-          if (!res.ok || cancelled) return;
+          if (res.status === 404) res = await fetch('/initial-snapshot');
+          if (!res.ok) {
+            const errJson = (await res.json().catch(() => null)) as { error?: string } | null;
+            if (!cancelled) {
+              onSnapshotRejected({
+                title: 'Failed to load CLI snapshot',
+                message: errJson?.error ?? `Launcher returned HTTP ${res.status}.`,
+                details: [`Status: ${res.status}`],
+              });
+            }
+            return;
+          }
+          if (cancelled) return;
           const bytes = new Uint8Array(await res.arrayBuffer());
           if (cancelled) return;
           const parsed = await importSnapshotFromBytes(bytes);
-          if ('error' in parsed) onSnapshotRejected(parsed.error);
-          else onSnapshotLoaded(parsed.snapshot);
-        } catch {
-          // ignore CLI autoload failure
+          if (!parsed.ok) onSnapshotRejected(parsed.error);
+          else onSnapshotLoaded(parsed.snapshot, parsed.embeddedPdfs ?? []);
+        } catch (err) {
+          if (!cancelled) {
+            onSnapshotRejected({
+              title: 'Failed to fetch CLI snapshot',
+              message: err instanceof Error ? err.message : String(err),
+              details: [],
+            });
+          }
         }
       })();
     }

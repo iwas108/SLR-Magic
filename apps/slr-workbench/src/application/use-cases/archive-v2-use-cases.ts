@@ -22,6 +22,7 @@ import { createCustomProtocol } from '@/application/use-cases/custom-protocol-us
 import { createManualRecord } from '@/application/use-cases/manual-and-v1-import-use-cases';
 import { freezeProtocol } from '@/application/use-cases/protocol-use-cases';
 import { initProjectStageSettings } from '@/application/use-cases/stage-settings-use-cases';
+import { renderQaRubricIntoStage3Prompt } from '@/domain/protocol/qa-rubric-policy';
 import { err, ok, type Result } from '@/domain/shared/result';
 import { generateUlid } from '@/domain/shared/ulid';
 import {
@@ -77,9 +78,18 @@ export function exportSlrArchiveV2(
     }
   }
 
+  const provenanceRank = (badge: HumanDecision['provenanceBadge']): number =>
+    badge === 'HUMAN_VERIFIED' ? 3 : badge === 'HUMAN_SUPERVISED_UNANIMOUS' ? 2 : 1;
   const decisionByPaper = new Map<string, HumanDecision>();
   for (const d of decisions) {
-    decisionByPaper.set(d.paperId, d);
+    const prev = decisionByPaper.get(d.paperId);
+    if (
+      !prev ||
+      d.stage > prev.stage ||
+      (d.stage === prev.stage && provenanceRank(d.provenanceBadge) >= provenanceRank(prev.provenanceBadge))
+    ) {
+      decisionByPaper.set(d.paperId, d);
+    }
   }
 
   const archive: SlrArchiveV2 = SlrArchiveV2Schema.parse({
@@ -151,6 +161,22 @@ export function importSlrArchiveV2(
     if (!created.ok) {
       return err(created.code, created.error);
     }
+    let draft = created.value;
+    if (proto.qaThresholds) {
+      draft = { ...draft, qaThresholds: proto.qaThresholds };
+      deps.protocols.updateDraft(projectId, draft);
+    }
+    if (proto.qaRubric && proto.qaRubric.length > 0) {
+      const updatedUser = renderQaRubricIntoStage3Prompt(
+        draft.prompts.stage3.userPrompt,
+        proto.qaRubric.map(({ options: _opts, ...q }) => q),
+      );
+      draft = {
+        ...draft,
+        prompts: { ...draft.prompts, stage3: { ...draft.prompts.stage3, userPrompt: updatedUser } },
+      };
+      deps.protocols.updateDraft(projectId, draft);
+    }
     protoIdMap.set(proto.id, created.value.id);
     importedProtocols += 1;
 
@@ -169,6 +195,7 @@ export function importSlrArchiveV2(
       title: rec.title,
       authors: rec.authors.join('; '),
       year: rec.year !== null ? String(rec.year) : '',
+      venue: rec.venue ?? undefined,
       doi: rec.canonicalDoi ?? undefined,
       abstract: '',
     });
@@ -196,6 +223,39 @@ export function importSlrArchiveV2(
       paperId: mappedPaperId,
     });
     importedDecisions += 1;
+  }
+
+  if (deps.coding) {
+    for (const a of archive.amendments) {
+      const mappedProto = protoIdMap.get(a.protocolVersionId) ?? a.protocolVersionId;
+      deps.coding.insertAmendment(projectId, {
+        id: generateUlid(deps.clock.nowMs(), deps.clock.randomBytes(10)),
+        projectId,
+        fromProtocolVersion: mappedProto,
+        toProtocolVersion: mappedProto,
+        fieldId: a.fieldPath,
+        fromCode: String(a.previousValue ?? ''),
+        newCode: String(a.newValue ?? ''),
+        newLabel: String(a.newValue ?? ''),
+        affectedRecordsCount: 0,
+        rationale: a.rationale,
+        author: a.author,
+        createdAt: a.createdAt,
+      });
+    }
+  }
+
+  if (deps.consistencyRuns) {
+    for (const run of archive.consistencyRuns) {
+      const mappedProtoId = protoIdMap.get(run.protocolVersionId) ?? run.protocolVersionId;
+      deps.consistencyRuns.insertRun(projectId, {
+        ...run,
+        id: generateUlid(deps.clock.nowMs(), deps.clock.randomBytes(10)),
+        projectId,
+        protocolVersionId: mappedProtoId,
+        summaryJson: JSON.stringify(run),
+      });
+    }
   }
 
   deps.auditEvents.insertProjectScoped(projectId, {

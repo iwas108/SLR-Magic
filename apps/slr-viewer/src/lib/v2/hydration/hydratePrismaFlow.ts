@@ -30,6 +30,7 @@ export function buildFallbackPrisma(snapshot: SlrViewerSnapshotV2): {
   const stage1Excluded = pc.recordsExcludedTitleAbstract ?? 0;
   const dbScreened = sought + stage1Excluded;
   const dbIdentified = dbScreened + dupes;
+  const dbHitsReported = dbIdentified + automationRemoved + otherRemoved;
 
   const stage1Decisions: Array<{
     recordId: string;
@@ -89,7 +90,7 @@ export function buildFallbackPrisma(snapshot: SlrViewerSnapshotV2): {
 
   const metrics = computePrisma2020Flow({
     projectName: snapshot.projectTitle,
-    databaseSearches: [{ hitsReported: dbIdentified, rowsImported: dbIdentified }],
+    databaseSearches: [{ hitsReported: dbHitsReported, rowsImported: dbIdentified }],
     databaseRecordsIdentified: dbIdentified,
     databaseDuplicatesRemoved: dupes,
     databaseAutomationRemoved: automationRemoved,

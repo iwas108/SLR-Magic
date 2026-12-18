@@ -3,9 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { stripEmbeddedPdfFields } from '@slr-magic/contracts';
 import { sha256Bytes } from '@/domain/shared/sha256';
 import {
+  computeSnapshotDataBlockSha256,
   importSnapshotFromBytes,
   importSnapshotFromText,
   importSnapshotFromUnknown,
+  verifySnapshotV2Sha256,
 } from '@viewer/lib/v2/importSnapshotV2';
 import { hydrateWorkbenchDb } from '@viewer/lib/v2/hydrateWorkbenchDb';
 import { buildSampleSnapshotV2 } from '@viewer/lib/v2/sampleSnapshotV2';
@@ -169,5 +171,37 @@ describe('SLR-Viewer v2.0 unified IDE mirror', () => {
     expect(db.journey.records.find((r) => r.recordId === 'p-mod')?.buckets).toContain('s4_pending');
     expect(db.journey.records.find((r) => r.recordId === 'p-low')?.qaBand).toBe('LOW');
     expect(db.journey.records.find((r) => r.recordId === 'p-low')?.buckets).toContain('db_excluded_s2');
+  });
+
+  it('verifies snapshot SHA-256 and synthesizes fallback Table 1, RIS, CSL-JSON, and PRISMA checklist exports', async () => {
+    const sample = buildSampleSnapshotV2();
+    const db = hydrateWorkbenchDb({
+      ...sample,
+      prismaCounts: {
+        ...sample.prismaCounts,
+        automationIneligible: 3,
+        otherRemovedBeforeScreening: 2,
+      },
+    });
+    expect(db.reportExports.table1_markdown).toContain('# Table 1');
+    expect(db.reportExports.included_studies_ris).toContain('TY  - JOUR');
+    expect(db.reportExports.prisma_checklist_md).toContain('# PRISMA 2020 Compliance Matrix');
+    expect(db.prisma.metrics.databaseTotalIdentified).toBeGreaterThanOrEqual(5);
+
+    const wbPayload = { meta: { dataBlockSha256: '' }, sample: 1 } as never;
+    const expectedSha = await computeSnapshotDataBlockSha256({ ...sample, workbench: wbPayload });
+    expect(expectedSha).toMatch(/^[a-f0-9]{64}$/);
+    const okVerify = await verifySnapshotV2Sha256({
+      ...sample,
+      dataBlockSha256: expectedSha ?? undefined,
+      workbench: { meta: { dataBlockSha256: expectedSha ?? '' }, sample: 1 } as never,
+    });
+    expect(okVerify.status).toBe('VERIFIED');
+    const badVerify = await verifySnapshotV2Sha256({
+      ...sample,
+      dataBlockSha256: expectedSha ?? undefined,
+      workbench: { meta: { dataBlockSha256: expectedSha ?? '' }, sample: 999 } as never,
+    });
+    expect(badVerify.status).toBe('MISMATCH');
   });
 });

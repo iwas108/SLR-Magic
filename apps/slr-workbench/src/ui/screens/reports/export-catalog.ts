@@ -1,5 +1,6 @@
 import type { ExportCountEntry } from '@/domain/reporting/types';
 import type { ReportingExportType } from './reporting-workbench-types';
+import { MANUSCRIPT_AND_STAGE_EXPORT_CATALOG } from './export-catalog-manuscript';
 
 export interface ExportCatalogItem {
   readonly id: string;
@@ -256,6 +257,7 @@ export const EXPORT_CATALOG: ReadonlyArray<ExportCatalogItem> = [
     buttonText: 'Export HTML',
     description: 'Self-contained offline read-only SLR Workbench (PRISMA, Record journey, Twin anatomy, Protocol, Records, Review, Coding) with gzipped sanitized archive DB, optional in-browser local PDF viewing, and zero API keys, embedded PDFs, or abstracts.',
   },
+  ...MANUSCRIPT_AND_STAGE_EXPORT_CATALOG,
 ];
 
 export function formatExportCountBadge(

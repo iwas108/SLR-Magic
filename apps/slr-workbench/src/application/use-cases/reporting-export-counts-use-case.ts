@@ -145,6 +145,12 @@ export function getReportExportCounts(
           filter: 'ALL_SCREENED', s1SourcePvId: s1Source, s2SourcePvId: s2Source, s3SourcePvId: s3Source,
         })
       : 0;
+  const stage2Count =
+    pvId && scrDeps.screening?.countStageDecisionsExport
+      ? scrDeps.screening.countStageDecisionsExport(projectId, 'STAGE_2', pvId, {
+          filter: 'ALL_SCREENED', s1SourcePvId: s1Source, s2SourcePvId: s2Source, s3SourcePvId: s3Source,
+        })
+      : 0;
   const qaCount =
     pvId && scrDeps.screening?.countStageDecisionsExport
       ? scrDeps.screening.countStageDecisionsExport(projectId, 'STAGE_3', pvId, {
@@ -197,6 +203,8 @@ export function getReportExportCounts(
       search_and_import_log: { count: fast.searchAndImportLog, unit: 'rows', available: true },
       deduplication_log: { count: fast.deduplicationLog, unit: 'rows', available: true },
       stage1_decisions: { count: stage1Count, unit: 'rows', available: Boolean(pvId) },
+      stage2_decisions: { count: stage2Count, unit: 'rows', available: Boolean(pvId) },
+      stage3_decisions: { count: qaCount, unit: 'rows', available: Boolean(pvId) },
       screening_decisions: { count: fast.screeningLong, unit: 'rows', available: true },
       evidence_quotes: { count: fast.evidenceQuotes, unit: 'rows', available: true },
       quality_appraisal: { count: qaCount, unit: 'rows', available: Boolean(pvId) },
@@ -222,6 +230,12 @@ export function getReportExportCounts(
       independent_core_summary: { count: d38SummaryCsv ? countCsvDataRows(d38SummaryCsv) : 0, unit: 'rows', available: Boolean(d38SummaryCsv) },
       prisma_counts_csv: { count: PRISMA_COUNTS_CSV_ROW_COUNT, unit: 'rows', available: true },
       prisma_counts_json: { count: 1, unit: 'file', available: true },
+      prisma_checklist_md: { count: 1, unit: 'file', available: true },
+      prisma_checklist_csv: { count: 29, unit: 'rows', available: true },
+      table1_markdown: { count: fast.primaryStudiesIncluded, unit: 'primary studies', available: true },
+      table1_csv: { count: fast.primaryStudiesIncluded, unit: 'rows', available: true },
+      included_studies_ris: { count: fast.primaryStudiesIncluded, unit: 'primary studies', available: true },
+      included_studies_csl_json: { count: fast.primaryStudiesIncluded, unit: 'primary studies', available: true },
       prisma_flow: { count: 1, unit: 'file', available: true },
       prisma_flow_pdf: { count: 1, unit: 'file', available: true },
       methods_log: { count: 1, unit: 'file', secondaryLabel: `${fast.methodsLogEntries} run logs`, available: true },

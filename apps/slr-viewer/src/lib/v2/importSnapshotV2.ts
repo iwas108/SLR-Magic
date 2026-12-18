@@ -158,6 +158,31 @@ export async function importSnapshotFromBytes(bytes: Uint8Array): Promise<Snapsh
   }
 }
 
+export async function computeSnapshotDataBlockSha256(
+  snapshot: SlrViewerSnapshotV2,
+): Promise<string | null> {
+  if (!snapshot.workbench || typeof snapshot.workbench !== 'object') return null;
+  const wb = snapshot.workbench as Record<string, unknown>;
+  const meta = wb.meta && typeof wb.meta === 'object' ? (wb.meta as Record<string, unknown>) : null;
+  const normalized = meta
+    ? { ...wb, meta: { ...meta, dataBlockSha256: '' } }
+    : wb;
+  const bytes = new TextEncoder().encode(JSON.stringify(normalized));
+  return digestSha256Hex(bytes);
+}
+
+export async function verifySnapshotV2Sha256(snapshot: SlrViewerSnapshotV2): Promise<{
+  readonly status: 'VERIFIED' | 'MISMATCH' | 'UNVERIFIED';
+  readonly expected: string | null;
+  readonly actual: string | null;
+}> {
+  const expected = snapshot.dataBlockSha256 ?? null;
+  if (!expected) return { status: 'UNVERIFIED', expected: null, actual: null };
+  const actual = await computeSnapshotDataBlockSha256(snapshot);
+  if (!actual) return { status: 'UNVERIFIED', expected, actual: null };
+  return { status: actual === expected ? 'VERIFIED' : 'MISMATCH', expected, actual };
+}
+
 export async function importSnapshotFromFile(file: File): Promise<SnapshotImportResult> {
   const buf = new Uint8Array(await file.arrayBuffer());
   return importSnapshotFromBytes(buf);

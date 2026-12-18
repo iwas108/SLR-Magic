@@ -10,6 +10,7 @@ import {
   exportProtocolFiles,
   exportRetrievalLog,
 } from '@/application/use-cases/reporting-additional-exports-use-cases';
+import { exportFairManuscriptArtifact } from '@/application/use-cases/replication-bundle-fair-files';
 import type { AppContainer } from '@/infra/container';
 
 function textDownload(content: string, contentType: string, fileName: string, extraHeaders?: Record<string, string>): Response {
@@ -83,6 +84,10 @@ export function handleAdditionalReportExport(params: {
     const res = exportProtocolFiles(container, projectId, protocolVersionId);
     if (!res.ok) return Response.json({ error: res.error }, { status: res.code === 'NOT_FOUND' ? 404 : 400 });
     return textDownload(res.value.json, 'application/json; charset=utf-8', res.value.fileName);
+  }
+  const fair = exportFairManuscriptArtifact(container, projectId, exportType, protocolVersionId);
+  if (fair) {
+    return textDownload(fair.content, fair.contentType, fair.fileName, blindHeader);
   }
   return null;
 }

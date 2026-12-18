@@ -2,6 +2,8 @@ package main
 
 import (
 	"embed"
+	"encoding/json"
+	"flag"
 	"fmt"
 	"io/fs"
 	"log"
@@ -13,6 +15,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 )
@@ -50,38 +53,54 @@ func openBrowser(url string) error {
 	}
 }
 
-func handleVersionFlag() {
-	if len(os.Args) <= 1 {
-		return
-	}
-	arg := strings.ToLower(os.Args[1])
-	if arg == "--version" || arg == "-v" || arg == "version" {
-		fmt.Printf("SLR Viewer %s (Build Time: %s)\n", AppVersion, BuildTime)
-		os.Exit(0)
+var (
+	shutdownMu    sync.Mutex
+	shutdownTimer *time.Timer
+)
+
+func cancelPendingShutdown() {
+	shutdownMu.Lock()
+	defer shutdownMu.Unlock()
+	if shutdownTimer != nil {
+		shutdownTimer.Stop()
+		shutdownTimer = nil
 	}
 }
 
-func loadCliSnapshot() ([]byte, string, bool) {
-	if len(os.Args) <= 1 || strings.HasPrefix(os.Args[1], "-") {
-		return nil, "", false
+func scheduleGracefulShutdown() {
+	shutdownMu.Lock()
+	defer shutdownMu.Unlock()
+	if shutdownTimer != nil {
+		shutdownTimer.Stop()
 	}
-	candidatePath := os.Args[1]
+	shutdownTimer = time.AfterFunc(4*time.Second, func() {
+		log.Println("Browser session closed (shutdown grace period elapsed). Terminating SLR Viewer...")
+		os.Exit(0)
+	})
+}
+
+func loadCliSnapshot(candidatePath string) ([]byte, string, bool, string) {
+	if candidatePath == "" {
+		return nil, "", false, ""
+	}
 	absPath, err := filepath.Abs(candidatePath)
 	if err != nil {
-		return nil, "", false
+		return nil, "", false, fmt.Sprintf("Unable to resolve path %s: %v", candidatePath, err)
 	}
 	data, err := os.ReadFile(absPath)
 	if err != nil {
-		log.Printf("Warning: Unable to read file at %s: %v", candidatePath, err)
-		return nil, "", false
+		errMsg := fmt.Sprintf("Unable to read snapshot file %s: %v", absPath, err)
+		log.Printf("Warning: %s", errMsg)
+		return nil, "", false, errMsg
 	}
 	name := filepath.Base(absPath)
 	log.Printf("Loaded input snapshot from CLI: %s (%d bytes)", name, len(data))
-	return data, name, true
+	return data, name, true, ""
 }
 
-func registerApiHandlers(lastHeartbeat *int64, snapshotBytes []byte, snapshotFilename string, hasSnapshot bool) {
+func registerApiHandlers(lastHeartbeat *int64, snapshotBytes []byte, snapshotFilename string, hasSnapshot bool, snapshotLoadErr string) {
 	http.HandleFunc("/api/heartbeat", func(w http.ResponseWriter, r *http.Request) {
+		cancelPendingShutdown()
 		atomic.StoreInt64(lastHeartbeat, time.Now().Unix())
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
@@ -92,14 +111,16 @@ func registerApiHandlers(lastHeartbeat *int64, snapshotBytes []byte, snapshotFil
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
 		w.Write([]byte(`{"status":"shutting_down"}`))
-		go func() {
-			time.Sleep(500 * time.Millisecond)
-			log.Println("Browser session closed (shutdown beacon received). Terminating SLR Viewer...")
-			os.Exit(0)
-		}()
+		scheduleGracefulShutdown()
 	})
 
 	snapshotHandler := func(w http.ResponseWriter, r *http.Request) {
+		if snapshotLoadErr != "" {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusInternalServerError)
+			_ = json.NewEncoder(w).Encode(map[string]string{"error": snapshotLoadErr})
+			return
+		}
 		if !hasSnapshot {
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusNotFound)
@@ -123,6 +144,9 @@ func registerStaticHandler() {
 	fileServer := http.FileServer(http.FS(subFS))
 	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		path := strings.TrimPrefix(r.URL.Path, "/")
+		if path == "" || path == "index.html" {
+			cancelPendingShutdown()
+		}
 		if path != "" && !strings.HasPrefix(path, "api/") && path != "initial-snapshot" {
 			if f, err := subFS.Open(path); err != nil {
 				if strings.HasPrefix(path, "assets/") || strings.HasPrefix(path, "fonts/") {
@@ -130,6 +154,7 @@ func registerStaticHandler() {
 					return
 				}
 				r.URL.Path = "/"
+				cancelPendingShutdown()
 			} else {
 				f.Close()
 			}
@@ -152,12 +177,30 @@ func startHeartbeatMonitor(lastHeartbeat *int64) {
 }
 
 func main() {
-	handleVersionFlag()
-	snapshotBytes, snapshotFilename, hasSnapshot := loadCliSnapshot()
+	portFlag := flag.Int("port", 0, "TCP port on 127.0.0.1 to bind (0 = dynamic port)")
+	noBrowserFlag := flag.Bool("no-browser", false, "Do not automatically open the browser")
+	versionFlag := flag.Bool("version", false, "Print version and exit")
+	shortVersionFlag := flag.Bool("v", false, "Print version and exit")
+	flag.Usage = func() {
+		fmt.Fprintf(os.Stderr, "Usage: slr-viewer [flags] [snapshot.slr-viewer]\n")
+		flag.PrintDefaults()
+	}
+	flag.Parse()
 
-	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if *versionFlag || *shortVersionFlag || (flag.NArg() > 0 && strings.ToLower(flag.Arg(0)) == "version") {
+		fmt.Printf("SLR Viewer %s (Build Time: %s)\n", AppVersion, BuildTime)
+		os.Exit(0)
+	}
+
+	snapshotArg := ""
+	if flag.NArg() > 0 {
+		snapshotArg = flag.Arg(0)
+	}
+	snapshotBytes, snapshotFilename, hasSnapshot, snapshotLoadErr := loadCliSnapshot(snapshotArg)
+
+	listener, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", *portFlag))
 	if err != nil {
-		log.Fatalf("Fatal: Failed to bind to dynamic loopback port: %v", err)
+		log.Fatalf("Fatal: Failed to bind to loopback port %d: %v", *portFlag, err)
 	}
 	defer listener.Close()
 
@@ -165,12 +208,12 @@ func main() {
 	var lastHeartbeat int64
 	atomic.StoreInt64(&lastHeartbeat, time.Now().Unix())
 
-	registerApiHandlers(&lastHeartbeat, snapshotBytes, snapshotFilename, hasSnapshot)
+	registerApiHandlers(&lastHeartbeat, snapshotBytes, snapshotFilename, hasSnapshot, snapshotLoadErr)
 	registerStaticHandler()
 	startHeartbeatMonitor(&lastHeartbeat)
 
 	targetURL := fmt.Sprintf("http://127.0.0.1:%d/", port)
-	if hasSnapshot {
+	if hasSnapshot || snapshotLoadErr != "" {
 		targetURL = fmt.Sprintf("http://127.0.0.1:%d/?autoload=initial-snapshot", port)
 	}
 
@@ -180,12 +223,14 @@ func main() {
 	log.Printf(" Press Ctrl+C or close browser window to terminate.")
 	log.Printf("=========================================================")
 
-	go func() {
-		time.Sleep(250 * time.Millisecond)
-		if err := openBrowser(targetURL); err != nil {
-			log.Printf("Notice: Please open your browser manually at %s", targetURL)
-		}
-	}()
+	if !*noBrowserFlag {
+		go func() {
+			time.Sleep(250 * time.Millisecond)
+			if err := openBrowser(targetURL); err != nil {
+				log.Printf("Notice: Please open your browser manually at %s", targetURL)
+			}
+		}()
+	}
 
 	server := &http.Server{}
 	if err := server.Serve(listener); err != nil && err != http.ErrServerClosed {

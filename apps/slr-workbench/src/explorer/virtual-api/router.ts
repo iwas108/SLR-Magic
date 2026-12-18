@@ -14,6 +14,10 @@ const LAUNCHER_PASSTHROUGH_PATHS = new Set([
   '/initial-snapshot',
 ]);
 
+export function getActiveVirtualApiDb(): WorkbenchArchiveDb | null {
+  return activeDb;
+}
+
 export function setVirtualApiDb(db: WorkbenchArchiveDb): void {
   activeDb = db;
 }

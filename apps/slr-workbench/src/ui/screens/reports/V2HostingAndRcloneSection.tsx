@@ -1,6 +1,7 @@
 'use client';
 
 import { Button } from '@/ui/components/Button';
+import type { RcloneRunResultDto } from './v2GovernanceApi';
 
 export interface V2HostingAndRcloneSectionProps {
   readonly busy: boolean;
@@ -12,6 +13,7 @@ export interface V2HostingAndRcloneSectionProps {
   readonly remoteName: string;
   readonly remotePath: string;
   readonly rcloneMode: 'DRY_RUN' | 'COPY_VERBATIM' | 'SYNC_VERBATIM';
+  readonly rcloneOutput?: RcloneRunResultDto | null;
   readonly onHostingModeChange: (v: 'loopback' | 'lan') => void;
   readonly onHostingPortChange: (v: string) => void;
   readonly onLanAckChange: (v: boolean) => void;
@@ -56,7 +58,7 @@ export function V2HostingAndRcloneSection(props: V2HostingAndRcloneSectionProps)
           </label>
         )}
         {props.launchCommand && (
-          <div className="p-2 rounded border border-default bg-subtle font-mono text-[11px] break-all">
+          <div className="p-2 rounded border border-default bg-subtle font-mono text-xs break-all">
             Launch CLI: {props.launchCommand}
           </div>
         )}
@@ -94,6 +96,16 @@ export function V2HostingAndRcloneSection(props: V2HostingAndRcloneSectionProps)
             Run rclone
           </Button>
         </div>
+        {props.rcloneOutput && (
+          <div className="p-2 rounded border border-default bg-subtle font-mono text-xs space-y-1">
+            <div>Exit: {props.rcloneOutput.exitCode} · rclone {props.rcloneOutput.commandArgs.join(' ')}</div>
+            {(props.rcloneOutput.stdout || props.rcloneOutput.stderr) && (
+              <pre className="max-h-28 overflow-auto whitespace-pre-wrap text-secondary">
+                {[props.rcloneOutput.stdout, props.rcloneOutput.stderr].filter(Boolean).join('\n')}
+              </pre>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -96,7 +96,7 @@ export async function handleImportArchiveV2(
   if (!result.ok) return failureResponse(result);
   const recordIdMap = new Map(Object.entries(result.value.recordIdMap));
   const importedPdfs = restoreEmbeddedPdfsToProject(container, result.value.projectId, recordIdMap, unpacked.pdfs);
-  return Response.json({ ...result.value, importedPdfs }, { status: 201 });
+  return Response.json({ ...result.value, importedPdfs, needsTextIndexing: importedPdfs > 0 }, { status: 201 });
 }
 
 const SnapshotQuerySchema = z.object({

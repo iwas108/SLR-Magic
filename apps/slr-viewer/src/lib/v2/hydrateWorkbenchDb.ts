@@ -1,5 +1,18 @@
 import type { SlrViewerSnapshotV2 } from '@slr-magic/contracts';
 import type { WorkbenchArchiveDb } from '@/domain/reporting/workbench-archive-types';
+import {
+  buildPrisma2020ChecklistRows,
+  generatePrisma2020ChecklistCsv,
+  generatePrisma2020ChecklistMarkdown,
+} from '@/domain/reporting/prisma-2020-checklist';
+import {
+  generateIncludedStudiesCslJson,
+  generateIncludedStudiesRis,
+  generateTable1Csv,
+  generateTable1Markdown,
+  toTable1RowsFromPortable,
+} from '@/domain/reporting/table1-and-citations';
+import { generatePrismaCountsCsv, generatePrismaCountsJson } from '@/domain/reporting/additional-exports';
 import { buildCodebookMetrics } from './hydration/hydrateCodebookMetrics';
 import { buildFallbackPrisma, buildHydratedProtocolVersion } from './hydration/hydratePrismaFlow';
 import { buildHydratedJourneyRecords, buildHydratedRecordsItems } from './hydration/hydrateRecordsAndReview';
@@ -25,6 +38,26 @@ export function hydrateWorkbenchDb(snapshot: SlrViewerSnapshotV2): WorkbenchArch
   const protocolVersion = buildHydratedProtocolVersion(snapshot);
   const journeyRecords = buildHydratedJourneyRecords(snapshot);
   const { codingItems, detailsByRecordId } = buildHydratedCodingAndDetails(snapshot);
+  const table1Rows = toTable1RowsFromPortable(snapshot.records);
+  const checklistRows = buildPrisma2020ChecklistRows({
+    projectName: snapshot.projectTitle,
+    protocolSemver: snapshot.protocol.version,
+    hasFrozenProtocol: Boolean(snapshot.protocol.frozenAt),
+    metrics,
+    codedStudiesCount: snapshot.records.filter((r) => r.finalStage === 4).length,
+    humanVerifiedCount: snapshot.provenanceSummary.humanVerifiedCount,
+    hasValidationRun: snapshot.consistencyRuns.length > 0,
+  });
+  const reportExports: Record<string, string> = {
+    prisma_counts_csv: generatePrismaCountsCsv(metrics),
+    prisma_counts_json: generatePrismaCountsJson(metrics),
+    prisma_checklist_md: generatePrisma2020ChecklistMarkdown(checklistRows),
+    prisma_checklist_csv: generatePrisma2020ChecklistCsv(checklistRows),
+    table1_markdown: generateTable1Markdown(table1Rows),
+    table1_csv: generateTable1Csv(table1Rows),
+    included_studies_ris: generateIncludedStudiesRis(table1Rows),
+    included_studies_csl_json: generateIncludedStudiesCslJson(table1Rows),
+  };
 
   return {
     schemaVersion: 'slr-workbench-archive/2.0',
@@ -112,7 +145,7 @@ export function hydrateWorkbenchDb(snapshot: SlrViewerSnapshotV2): WorkbenchArch
       },
       exports: { long: '', wide: '', supplement: '', agreement: '' },
     },
-    reportExports: {},
+    reportExports,
     runs: [],
     workflowConfig: null,
     codebookMetrics,

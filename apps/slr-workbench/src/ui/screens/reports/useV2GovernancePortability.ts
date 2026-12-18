@@ -11,8 +11,10 @@ import {
   runProjectRcloneSync,
   saveProjectHostingConfig,
   stripPdfsViaApi,
+  triggerRestoredPdfTextIndexing,
   type PdfEstimateDto,
   type ProvenanceCounts,
+  type RcloneRunResultDto,
 } from './v2GovernanceApi';
 
 export function useV2GovernancePortability({
@@ -49,13 +51,38 @@ export function useV2GovernancePortability({
   const [remoteName, setRemoteName] = useState('');
   const [remotePath, setRemotePath] = useState('');
   const [rcloneMode, setRcloneMode] = useState<'DRY_RUN' | 'COPY_VERBATIM' | 'SYNC_VERBATIM'>('DRY_RUN');
+  const [rcloneOutput, setRcloneOutput] = useState<RcloneRunResultDto | null>(null);
+
+  useEffect(() => {
+    if (!projectId || typeof window === 'undefined') return;
+    try {
+      const raw = window.localStorage.getItem(`slr.rclone.${projectId}`);
+      if (!raw) return;
+      const saved = JSON.parse(raw) as { enabled?: boolean; remoteName?: string; remotePath?: string; mode?: 'DRY_RUN' | 'COPY_VERBATIM' | 'SYNC_VERBATIM' };
+      setRcloneEnabled(Boolean(saved.enabled));
+      setRemoteName(saved.remoteName ?? '');
+      setRemotePath(saved.remotePath ?? '');
+      if (saved.mode) setRcloneMode(saved.mode);
+    } catch { /* ignore storage errors */ }
+  }, [projectId]);
+
+  useEffect(() => {
+    if (!projectId || typeof window === 'undefined') return;
+    try {
+      window.localStorage.setItem(
+        `slr.rclone.${projectId}`,
+        JSON.stringify({ enabled: rcloneEnabled, remoteName, remotePath, mode: rcloneMode }),
+      );
+    } catch { /* ignore storage errors */ }
+  }, [projectId, rcloneEnabled, remoteName, remotePath, rcloneMode]);
 
   const [snapshotStage, setSnapshotStage] = useState<'1' | '2' | '3' | '4'>('4');
   const [compressSnapshot, setCompressSnapshot] = useState(true);
-  const [embedPdfs, setEmbedPdfs] = useState<'none' | 'included'>('none');
+  const [embedPdfs, setEmbedPdfs] = useState<'none' | 'included' | 'all'>('none');
   const [pdfEstimate, setPdfEstimate] = useState<PdfEstimateDto | null>(null);
   const [snapshotVariant, setSnapshotVariant] = useState<'full' | 'light'>('full');
   const [provenance, setProvenance] = useState<ProvenanceCounts | null>(null);
+  const [importedProjectNeedingIndex, setImportedProjectNeedingIndex] = useState<string | null>(null);
 
   useEffect(() => {
     if (!projectId || embedPdfs === 'none') {
@@ -63,11 +90,11 @@ export function useV2GovernancePortability({
       return;
     }
     let active = true;
-    void fetchPdfPackagingEstimate({ projectId, protocolVersionId, embedPdfs })
+    void fetchPdfPackagingEstimate({ projectId, protocolVersionId, stage: snapshotStage, embedPdfs })
       .then((res) => { if (active) setPdfEstimate(res); })
       .catch(() => { if (active) setPdfEstimate(null); });
     return () => { active = false; };
-  }, [projectId, protocolVersionId, embedPdfs]);
+  }, [projectId, protocolVersionId, snapshotStage, embedPdfs]);
 
   const runAction = async (fn: () => Promise<void>): Promise<void> => {
     setBusy(true);
@@ -93,7 +120,7 @@ export function useV2GovernancePortability({
         protocolVersionId,
         stage: snapshotStage,
         compress: compressSnapshot,
-        embedPdfs,
+        embedPdfs: embedPdfs === 'all' ? 'included' : embedPdfs,
         variant: snapshotVariant,
       });
       setStatusMessage(msg);
@@ -115,8 +142,19 @@ export function useV2GovernancePortability({
     return runAction(async () => {
       const body = await importArchiveV2(projectId, file);
       const pdfNote = body.importedPdfs ? `, ${body.importedPdfs} PDFs` : '';
+      setImportedProjectNeedingIndex(body.needsTextIndexing && body.projectId ? body.projectId : null);
       setStatusMessage(`Imported .slr-archive v2.0 into project ${body.projectId} (${body.importedRecords ?? 0} records${pdfNote}).`);
       onImported?.();
+    });
+  };
+
+  const handleIndexRestoredPdfs = (): Promise<void> => {
+    if (!importedProjectNeedingIndex) return Promise.resolve();
+    const targetId = importedProjectNeedingIndex;
+    return runAction(async () => {
+      const res = await triggerRestoredPdfTextIndexing(targetId);
+      setImportedProjectNeedingIndex(null);
+      setStatusMessage(res.message ?? `Indexed restored PDFs for project ${targetId} (${res.processed ?? 0} processed).`);
     });
   };
 
@@ -143,13 +181,14 @@ export function useV2GovernancePortability({
 
   const handleRunRclone = (): Promise<void> =>
     runAction(async () => {
-      const exitCode = await runProjectRcloneSync(projectId, {
+      const res = await runProjectRcloneSync(projectId, {
         enabled: rcloneEnabled,
         remoteName,
         remotePath,
         mode: rcloneMode,
       });
-      setStatusMessage(`rclone ${rcloneMode} completed (exit ${exitCode}).`);
+      setRcloneOutput(res);
+      setStatusMessage(`rclone ${rcloneMode} completed (exit ${res.exitCode}).`);
     });
 
   const handleRefreshProvenance = (): Promise<void> => {
@@ -166,11 +205,11 @@ export function useV2GovernancePortability({
   return {
     statusMessage, errorMessage, busy,
     hostingMode, setHostingMode, hostingPort, setHostingPort, lanAck, setLanAck, launchCommand,
-    rcloneEnabled, setRcloneEnabled, remoteName, setRemoteName, remotePath, setRemotePath, rcloneMode, setRcloneMode,
+    rcloneEnabled, setRcloneEnabled, remoteName, setRemoteName, remotePath, setRemotePath, rcloneMode, setRcloneMode, rcloneOutput,
     snapshotStage, setSnapshotStage, compressSnapshot, setCompressSnapshot, embedPdfs, setEmbedPdfs, pdfEstimate,
-    snapshotVariant, setSnapshotVariant,
+    snapshotVariant, setSnapshotVariant, importedProjectNeedingIndex,
     provenance,
-    handleExportViewerSnapshot, handleExportArchive, handleImportArchive, handleStripPdfs,
+    handleExportViewerSnapshot, handleExportArchive, handleImportArchive, handleIndexRestoredPdfs, handleStripPdfs,
     handleSaveHosting, handleRunRclone, handleRefreshProvenance,
   };
 }

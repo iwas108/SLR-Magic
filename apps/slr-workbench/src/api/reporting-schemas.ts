@@ -26,6 +26,12 @@ export const reportingExportQuerySchema = z.object({
     'prisma_counts_json',
     'decisions_log',
     'protocol_files',
+    'prisma_checklist_md',
+    'prisma_checklist_csv',
+    'table1_markdown',
+    'table1_csv',
+    'included_studies_ris',
+    'included_studies_csl_json',
   ]),
 });
 

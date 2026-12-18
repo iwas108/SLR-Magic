@@ -67,6 +67,7 @@ export function ExportCenterPanel({
   const [explorerNotes, setExplorerNotes] = useState(true);
   const [explorerMeta, setExplorerMeta] = useState<ExplorerMetaDto | null>(null);
   const [explorerMetaBusy, setExplorerMetaBusy] = useState(false);
+  const [excludeLowQuality, setExcludeLowQuality] = useState(false);
 
   useEffect(() => {
     if (isReadOnly || !onFetchExplorerMeta) return;
@@ -101,7 +102,13 @@ export function ExportCenterPanel({
     if (item.specialAction === 'verification_pack') { onExportVerificationPack?.(verificationPackSince || undefined); return; }
     if (item.specialAction === 'zotero_zip') { onDownloadZoteroZip?.(zoteroScope); return; }
     if (item.specialAction === 'review_explorer') { onDownloadExplorer?.(explorerVariant, explorerNotes); return; }
-    if (item.exportType) onExportType(item.exportType);
+    if (item.exportType) {
+      const extra =
+        (item.id === 'quality_appraisal' || item.id === 'stage3_decisions') && excludeLowQuality
+          ? { excludeLowQuality: 'true' }
+          : undefined;
+      onExportType(item.exportType, extra);
+    }
   };
 
   return (
@@ -124,8 +131,7 @@ export function ExportCenterPanel({
             isReadOnly &&
             (item.specialAction === 'review_explorer' ||
               item.specialAction === 'verification_pack' ||
-              item.specialAction === 'zotero_zip' ||
-              item.specialAction === 'pdf')
+              item.specialAction === 'zotero_zip')
           ) {
             return null;
           }
@@ -182,7 +188,7 @@ export function ExportCenterPanel({
                           onClick={() =>
                             item.exportType && onExportType(item.exportType, { sampleId: sup.id })
                           }
-                          className="text-[11px] px-2 py-0.5 rounded border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                          className="text-xs px-2 py-0.5 rounded border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
                         >
                           Download superseded ({sup.seed})
                         </button>
@@ -192,15 +198,18 @@ export function ExportCenterPanel({
               </div>
 
               <div className="pt-2 border-t border-[var(--border-default)] flex flex-wrap items-center justify-between gap-2">
+                {(item.id === 'quality_appraisal' || item.id === 'stage3_decisions') && !isReadOnly && (
+                  <label className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)] cursor-pointer select-none">
+                    <input type="checkbox" checked={excludeLowQuality} onChange={(e) => setExcludeLowQuality(e.target.checked)} />
+                    <span>Exclude low quality</span>
+                  </label>
+                )}
                 {item.specialAction === 'verification_pack' && (
                   <label className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
                     <span>Changes since</span>
                     <input
-                      type="date"
-                      aria-label="Stage 2 decision changes since date"
-                      data-testid="verification-pack-since-input"
-                      value={verificationPackSince}
-                      onChange={(e) => setVerificationPackSince(e.target.value)}
+                      type="date" aria-label="Stage 2 decision changes since date" data-testid="verification-pack-since-input"
+                      value={verificationPackSince} onChange={(e) => setVerificationPackSince(e.target.value)}
                       className="h-7 px-2 rounded border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] font-mono text-xs focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]"
                     />
                   </label>

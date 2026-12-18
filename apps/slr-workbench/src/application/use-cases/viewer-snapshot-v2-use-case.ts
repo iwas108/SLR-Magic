@@ -6,6 +6,7 @@ import {
   type SlrViewerSnapshotV2,
 } from '@slr-magic/contracts';
 import { exportAuthoritativeCohort } from '@/application/use-cases/hitl-shared';
+import { computePrisma2020Flow } from '@/domain/reporting/prisma-flow';
 import type { WorkbenchArchiveVariant } from '@/domain/reporting/workbench-archive-types';
 import { err, ok, type Result } from '@/domain/shared/result';
 import type { ArchiveV2Deps } from './archive-v2-use-cases';
@@ -68,9 +69,43 @@ export function exportSlrViewerSnapshotV2(
     ? deps.consistencyRuns.listByProtocolStage(input.projectId, input.protocolVersionId, input.stage)
     : [];
 
+  let realPrismaCounts: Record<string, number> | undefined;
+  const fullDeps = deps as unknown as Partial<WorkbenchArchiveBuilderDeps>;
+  if (!input.prismaCounts && fullDeps.reporting) {
+    const flow = computePrisma2020Flow({
+      ...fullDeps.reporting.getPrismaFlowData(input.projectId, input.protocolVersionId),
+      projectName: project.name,
+    });
+    const dbIdent = typeof flow.databaseTotalIdentified === 'number' ? flow.databaseTotalIdentified : 0;
+    const otherIdent = typeof flow.otherMethodsRecordsIdentified === 'number' ? flow.otherMethodsRecordsIdentified : 0;
+    const autoRem = typeof flow.databaseAutomationRemoved === 'number' ? flow.databaseAutomationRemoved : 0;
+    const otherRem = typeof flow.databaseOtherRemoved === 'number' ? flow.databaseOtherRemoved : 0;
+    if (dbIdent + otherIdent > 0 && (flow.stage1Screened > 0 || flow.totalStudiesIncluded > 0)) {
+      realPrismaCounts = {
+        identifiedDatabases: dbIdent,
+        identifiedRegisters: 0,
+        identifiedOtherMethods: otherIdent,
+        duplicatesRemoved: flow.databaseDuplicatesRemoved,
+        automationIneligible: autoRem,
+        otherRemovedBeforeScreening: otherRem,
+        recordsScreened: flow.stage1Screened,
+        recordsExcludedTitleAbstract: flow.stage1Excluded,
+        reportsSoughtForRetrieval: flow.fulltextReportsSought,
+        reportsNotRetrieved: flow.fulltextReportsNotRetrieved,
+        reportsAssessedForEligibility: flow.fulltextReportsAssessed,
+        studiesIncludedInReview: flow.totalStudiesIncluded,
+        snowballingAdded: typeof flow.otherMethodsStudiesIncluded === 'number' ? flow.otherMethodsStudiesIncluded : 0,
+      };
+      for (const r of [...flow.stage2ExclusionReasons, ...(flow.otherMethodsExclusionReasons ?? [])]) {
+        const key = `reportsExcluded:${r.label || r.code}`;
+        const prev = realPrismaCounts[key];
+        realPrismaCounts[key] = (typeof prev === 'number' ? prev : 0) + r.count;
+      }
+    }
+  }
+
   let workbench: SlrViewerSnapshotV2['workbench'] | undefined;
   let dataBlockSha256: string | undefined;
-  const fullDeps = deps as unknown as Partial<WorkbenchArchiveBuilderDeps>;
   if (fullDeps.reporting && fullDeps.coding && fullDeps.screening) {
     const wbRes = buildWorkbenchArchiveDb(fullDeps as WorkbenchArchiveBuilderDeps, input.projectId, {
       variant: input.variant === 'light' ? 'light' : 'full',
@@ -81,6 +116,12 @@ export function exportSlrViewerSnapshotV2(
     if (wbRes.ok) {
       const enriched = {
         ...wbRes.value,
+        coding: {
+          ...wbRes.value.coding,
+          workbench: wbRes.value.coding.workbench
+            ? { ...wbRes.value.coding.workbench, amendments }
+            : null,
+        },
         hitlSummary: {
           provenanceSummary: cohortRes.value.provenanceSummary,
           consistencyRuns,
@@ -105,6 +146,7 @@ export function exportSlrViewerSnapshotV2(
     provenanceSummary: cohortRes.value.provenanceSummary,
     prismaCounts:
       input.prismaCounts ??
+      realPrismaCounts ??
       buildConservedPrismaCounts({
         rawRecords,
         stage: input.stage,

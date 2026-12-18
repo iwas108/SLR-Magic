@@ -54,11 +54,12 @@ export function V2GovernanceAndPortabilityPanel({
           <select
             aria-label="PDF packaging"
             value={g.embedPdfs}
-            onChange={(e) => g.setEmbedPdfs(e.target.value as 'none' | 'included')}
+            onChange={(e) => g.setEmbedPdfs(e.target.value as 'none' | 'included' | 'all')}
             className="h-7 px-2 rounded border border-default bg-surface text-xs"
           >
             <option value="none">No PDFs (Publication-Safe)</option>
             <option value="included">Embed Included PDFs (Internal Only)</option>
+            <option value="all">Embed All Project PDFs (.slr-archive Internal Only)</option>
           </select>
           <label className="flex items-center gap-1 text-xs cursor-pointer select-none">
             <input
@@ -83,7 +84,11 @@ export function V2GovernanceAndPortabilityPanel({
                   type="file"
                   accept=".json,.slr,.slr-archive,.gz,.zip"
                   className="hidden"
-                  onChange={(e) => void g.handleImportArchive(e.target.files?.[0] ?? null)}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0] ?? null;
+                    e.currentTarget.value = '';
+                    void g.handleImportArchive(file);
+                  }}
                 />
               </label>
               <label className="inline-flex items-center px-3 py-1.5 rounded border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 text-xs font-medium cursor-pointer hover:bg-emerald-500/10">
@@ -92,9 +97,18 @@ export function V2GovernanceAndPortabilityPanel({
                   type="file"
                   accept=".slr-review,.slr-viewer,.slr-archive,.json,.gz,.zip"
                   className="hidden"
-                  onChange={(e) => void g.handleStripPdfs(e.target.files?.[0] ?? null)}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0] ?? null;
+                    e.currentTarget.value = '';
+                    void g.handleStripPdfs(file);
+                  }}
                 />
               </label>
+              {g.importedProjectNeedingIndex && (
+                <Button size="sm" variant="outline" disabled={g.busy} onClick={() => void g.handleIndexRestoredPdfs()}>
+                  Index Restored PDFs (v3 Text)
+                </Button>
+              )}
             </>
           )}
         </div>
@@ -138,6 +152,7 @@ export function V2GovernanceAndPortabilityPanel({
           remoteName={g.remoteName}
           remotePath={g.remotePath}
           rcloneMode={g.rcloneMode}
+          rcloneOutput={g.rcloneOutput}
           onHostingModeChange={g.setHostingMode}
           onHostingPortChange={g.setHostingPort}
           onLanAckChange={g.setLanAck}

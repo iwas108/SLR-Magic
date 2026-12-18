@@ -50,8 +50,8 @@ export default function App() {
   );
 
   const onBridgeLoaded = useCallback(
-    (s: SlrViewerSnapshotV2) => {
-      void handleLoadSnapshot(s);
+    (s: SlrViewerSnapshotV2, pdfs?: EmbeddedViewerPdf[]) => {
+      void handleLoadSnapshot(s, pdfs ?? []);
     },
     [handleLoadSnapshot],
   );

@@ -26,13 +26,15 @@ function triggerBlobDownload(blob: Blob, fileName: string): void {
 export async function fetchPdfPackagingEstimate(params: {
   projectId: string;
   protocolVersionId?: string | null;
-  embedPdfs: 'none' | 'included';
+  stage?: '1' | '2' | '3' | '4';
+  embedPdfs: 'none' | 'included' | 'all';
 }): Promise<PdfEstimateDto | null> {
   if (params.embedPdfs === 'none') return null;
-  const qs = params.protocolVersionId
-    ? `protocolVersionId=${encodeURIComponent(params.protocolVersionId)}&stage=4&embedPdfs=included&estimate=1`
-    : 'embedPdfs=included&estimate=1';
-  const endpoint = params.protocolVersionId ? 'viewer-snapshot-v2' : 'archive-v2';
+  const useArchive = params.embedPdfs === 'all' || !params.protocolVersionId;
+  const qs = useArchive
+    ? `embedPdfs=${params.embedPdfs}&estimate=1`
+    : `protocolVersionId=${encodeURIComponent(params.protocolVersionId!)}&stage=${params.stage ?? '4'}&embedPdfs=included&estimate=1`;
+  const endpoint = useArchive ? 'archive-v2' : 'viewer-snapshot-v2';
   const res = await fetch(`/api/projects/${encodeURIComponent(params.projectId)}/${endpoint}?${qs}`);
   if (!res.ok) return null;
   return (await res.json()) as PdfEstimateDto;
@@ -75,7 +77,7 @@ export async function exportViewerSnapshotV2(params: {
 export async function exportArchiveV2(params: {
   projectId: string;
   compress: boolean;
-  embedPdfs: 'none' | 'included';
+  embedPdfs: 'none' | 'included' | 'all';
 }): Promise<string> {
   const qs = new URLSearchParams({
     compress: params.compress ? '1' : '0',
@@ -87,7 +89,7 @@ export async function exportArchiveV2(params: {
     throw new Error(errBody.error ?? `Archive export failed (${res.status})`);
   }
   const blob = await res.blob();
-  const isBinary = params.compress || params.embedPdfs === 'included';
+  const isBinary = params.compress || params.embedPdfs !== 'none';
   triggerBlobDownload(blob, isBinary ? `${params.projectId}.slr-archive` : `${params.projectId}.slr-archive.json`);
   const pdfCount = Number(res.headers.get('x-slr-pdf-count') ?? '0') || 0;
   const mb = (blob.size / (1024 * 1024)).toFixed(2);
@@ -100,7 +102,7 @@ export async function exportArchiveV2(params: {
 export async function importArchiveV2(
   projectId: string,
   file: File
-): Promise<{ projectId?: string; importedRecords?: number; importedPdfs?: number }> {
+): Promise<{ projectId?: string; importedRecords?: number; importedPdfs?: number; needsTextIndexing?: boolean }> {
   const res = await fetch(`/api/projects/${encodeURIComponent(projectId)}/archive-v2`, {
     method: 'POST',
     headers: { 'content-type': 'application/octet-stream' },
@@ -111,8 +113,20 @@ export async function importArchiveV2(
     projectId?: string;
     importedRecords?: number;
     importedPdfs?: number;
+    needsTextIndexing?: boolean;
   };
   if (!res.ok) throw new Error(body.error ?? `Archive import failed (${res.status})`);
+  return body;
+}
+
+export async function triggerRestoredPdfTextIndexing(
+  projectId: string
+): Promise<{ processed?: number; message?: string }> {
+  const res = await fetch(`/api/projects/${encodeURIComponent(projectId)}/fulltexts/re-extract-v2`, {
+    method: 'POST',
+  });
+  const body = (await res.json().catch(() => ({}))) as { error?: string; processed?: number; message?: string };
+  if (!res.ok) throw new Error(body.error ?? `PDF indexing failed (${res.status})`);
   return body;
 }
 
@@ -172,18 +186,36 @@ export async function saveProjectHostingConfig(
   return body.binding ? { ...body.binding, launchCommand: body.launchCommand } : undefined;
 }
 
+export interface RcloneRunResultDto {
+  readonly exitCode: number;
+  readonly stdout: string;
+  readonly stderr: string;
+  readonly commandArgs: string[];
+}
+
 export async function runProjectRcloneSync(
   projectId: string,
   config: { enabled: boolean; remoteName: string; remotePath: string; mode: 'DRY_RUN' | 'COPY_VERBATIM' | 'SYNC_VERBATIM' }
-): Promise<number> {
+): Promise<RcloneRunResultDto> {
   const res = await fetch(`/api/projects/${encodeURIComponent(projectId)}/sync/rclone`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ config }),
   });
-  const body = (await res.json()) as { error?: string; exitCode?: number };
+  const body = (await res.json()) as {
+    error?: string;
+    exitCode?: number;
+    stdout?: string;
+    stderr?: string;
+    commandArgs?: string[];
+  };
   if (!res.ok) throw new Error(body.error ?? `rclone sync failed (${res.status})`);
-  return body.exitCode ?? 0;
+  return {
+    exitCode: body.exitCode ?? 0,
+    stdout: body.stdout ?? '',
+    stderr: body.stderr ?? '',
+    commandArgs: body.commandArgs ?? [],
+  };
 }
 
 export async function fetchHitlProvenance(
