@@ -4,7 +4,16 @@ import {
   exportSlrViewerSnapshotV2,
   importSlrArchiveV2,
 } from '@/application/use-cases/archive-v2-use-cases';
-import { buildFairAndManuscriptBundleFiles } from '@/application/use-cases/replication-bundle-fair-files';
+import {
+  buildFairAndManuscriptBundleFiles,
+  exportFairManuscriptArtifact,
+} from '@/application/use-cases/replication-bundle-fair-files';
+import {
+  buildConservedPrismaCounts,
+  mapContractCriteriaToEligibility,
+} from '@/application/use-cases/archive-v2-mappers';
+import { computeProjectCodebookMetrics } from '@/application/use-cases/codebook-metrics-use-case';
+import { toPortableRecords } from '@/application/use-cases/codebook-metrics-portable';
 import type { Prisma2020FlowMetrics } from '@/domain/reporting/types';
 import { createContainer } from '@/infra/container';
 import { createProject } from '../use-cases/project-use-cases';
@@ -180,5 +189,76 @@ describe('Stage 14: Lossless .slr-archive v2.0, .slr-viewer v2.0 & FAIR Bundle',
         'datapackage.json',
       ]),
     );
+  });
+
+  it('exports individual FAIR manuscript artifacts and returns null for unknown types or missing project', async () => {
+    const c = await createContainer({ dbPath: ':memory:' });
+    try {
+      const proj = createProject(c, { name: 'Artifact Export Test' });
+      if (!proj.ok) throw new Error(proj.error);
+      const pid = proj.value.id;
+      expect(exportFairManuscriptArtifact(c, 'missing', 'table1_markdown')).toBeNull();
+      expect(exportFairManuscriptArtifact(c, pid, 'unknown_type')).toBeNull();
+      for (const t of [
+        'table1_markdown',
+        'table1_csv',
+        'included_studies_ris',
+        'included_studies_csl_json',
+        'prisma_checklist_md',
+        'prisma_checklist_csv',
+      ]) {
+        const res = exportFairManuscriptArtifact(c, pid, t);
+        expect(res).not.toBeNull();
+        expect(typeof res?.content).toBe('string');
+      }
+      const noProtoMetrics = computeProjectCodebookMetrics(c, pid);
+      expect(noProtoMetrics.ok).toBe(true);
+      const s1Counts = buildConservedPrismaCounts({
+        rawRecords: [{ id: 'r1' } as never, { id: 'r2' } as never],
+        stage: 1,
+        stage1Decisions: [],
+        activeStageDecisions: [{ paperId: 'r1', decision: 'INCLUDE' } as never],
+      });
+      expect(s1Counts.recordsExcludedTitleAbstract).toBe(1);
+      const dupCrit = mapContractCriteriaToEligibility({
+        inclusionCriteria: [{ id: 'IC1', text: 'A' }, { id: 'IC1', text: 'B' }],
+        exclusionCriteria: [{ id: 'IC1', text: 'C' }],
+      } as never);
+      expect(dupCrit.map((x) => x.code)).toEqual(['IC1', 'IC1_1', 'IC1_2']);
+      const portableExtra = toPortableRecords(
+        [
+          {
+            id: 'cr-x',
+            projectId: pid,
+            recordId: 'r-x',
+            protocolVersionId: 'pv',
+            codebookVersion: '1.0.0',
+            coderType: 'HUMAN',
+            codingRole: 'FULL_REVIEW',
+            status: 'VALID',
+            supersededBy: null,
+            studyStatus: 'VERIFIED',
+            payload: {
+              evidence: [{ id: 'e1', quote: 'Item quote', location: 'p.1', page: 1, quote_verified: 'FUZZY' }],
+              fields: {
+                items_f: { status: 'CODED', items: [{ metric_verbatim: 'Latency', evidence_ids: ['e1'] }] },
+                nr_f: { status: 'NR', value: 'NR', evidence_ids: [] },
+                nr_coded_f: { status: 'CODED', value: 'NR', evidence_ids: [] },
+              },
+            },
+            derived: {},
+            createdAt: '2026-01-01T00:00:00.000Z',
+            updatedAt: '2026-01-01T00:00:00.000Z',
+          } as never,
+        ],
+        { codebook_id: 'cb', version: '1.0.0', unit_of_analysis: 'study', global_rules: [], fields: [] },
+        new Map(),
+      );
+      expect(portableExtra[0]?.extracted.items_f).toEqual(['Latency']);
+      expect(portableExtra[0]?.extracted.nr_f).toBeUndefined();
+      expect(portableExtra[0]?.extracted.nr_coded_f).toBe('CODED');
+    } finally {
+      c.close();
+    }
   });
 });

@@ -18,6 +18,8 @@ import {
   generateFrictionlessDataPackageJson,
 } from '@/domain/reporting/fair-metadata';
 import { sanitizeWorkbenchArchive } from '@/domain/reporting/workbench-archive-sanitizer';
+import { computeBenchmarkRecallSummary } from '@/domain/reporting/benchmark-recall-summary';
+import { deriveSearchDateSummary } from '@/domain/reporting/prisma-helpers';
 import type { WorkbenchArchiveDb } from '@/domain/reporting/workbench-archive-types';
 
 const SAMPLE_METRICS: Prisma2020FlowMetrics = {
@@ -149,8 +151,21 @@ describe('Stage 14: Pure-Domain Reporting, Table 1, RIS/CSL-JSON, PRISMA Checkli
     ];
     const table1Rows = toTable1RowsFromPortable(portable);
     expect(table1Rows).toHaveLength(2);
-    const mdDefault = generateTable1Markdown([{ ...table1Rows[0]!, qaTotal: 7, qaBand: null }]);
+    const mdDefault = generateTable1Markdown([
+      { ...table1Rows[0]!, qaTotal: 7, qaBand: null },
+      { ...table1Rows[1]!, title: 'Study, "Quoted"', authors: ['Smith,'], qaTotal: null, qaBand: null },
+    ]);
     expect(mdDefault).toContain('| 7 |');
+    expect(mdDefault).toContain('| — |');
+    const cslSpecial = JSON.parse(generateIncludedStudiesCslJson([
+      { ...table1Rows[1]!, authors: ['Smith,', ' , John'] },
+    ])) as Array<{ author: Array<{ family: string; given?: string }> }>;
+    expect(cslSpecial[0]?.author[0]).toEqual({ family: 'Smith' });
+    expect(cslSpecial[0]?.author[1]).toEqual({ family: ', John', given: 'John' });
+    const csvQuoted = generateTable1Csv([
+      { ...table1Rows[1]!, title: 'Study, "Quoted"', venue: 'Conf, 1' },
+    ]);
+    expect(csvQuoted).toContain('"Study, ""Quoted"""');
     const md = generateTable1Markdown(
       [
         { ...table1Rows[0]!, qaTotal: 7, qaBand: 'HIGH' },
@@ -233,5 +248,26 @@ describe('Stage 14: Pure-Domain Reporting, Table 1, RIS/CSL-JSON, PRISMA Checkli
     };
     expect(sanitized.researchQuestions[0]?.text).toBe(long55);
     expect(sanitized.quotes[0]?.text.endsWith(' ...')).toBe(true);
+  });
+
+  it('covers benchmark recall summary and search date summary tie-break branches', () => {
+    const recall = computeBenchmarkRecallSummary({
+      totalBenchmarks: 2,
+      stage1Included: 2,
+      stage1Recall: 1,
+      stage1RecallCi95: { lower: 0.5, upper: 1 },
+      databaseBenchmarksCount: 1,
+      citationChasingRecoveryByStudy: [
+        { benchmarkId: 'b1', found: true, foundVia: 'CITATION_CHASING', stage1Decision: 'INCLUDE' },
+      ],
+    } as never);
+    expect(recall).not.toBeNull();
+    const dateSummary = deriveSearchDateSummary([
+      { prismaColumn: 'OTHER_METHODS', sourceDb: 'CrossRef', searchDate: '2026-01-01' },
+      { prismaColumn: 'OTHER_METHODS', sourceDb: 'OpenAlex', searchDate: '2026-01-01' },
+      { prismaColumn: 'DATABASES', sourceDb: 'Scopus', searchDate: '2026-01-01' },
+    ]);
+    expect(dateSummary).toContain('search');
+    expect(dateSummary).toContain('CrossRef');
   });
 });

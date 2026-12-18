@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { StorageService } from '../StorageService';
-import { computeSha256Hex } from '../lib/sha256';
+import { sha256Bytes } from '../lib/sha256';
 import { getStageMeta } from '../lib/slrReviewV2';
 import { useReviewShortcuts } from './useReviewShortcuts';
 import {
@@ -168,7 +168,7 @@ export function useReviewSession(sessionId, onNavigate) {
   const handleAttachLocalPdf = useCallback(async (fileName, bytes) => {
     const activePaper = papers[currentIndex];
     if (!activePaper || !sessionId) return;
-    const sha256 = await computeSha256Hex(bytes);
+    const sha256 = sha256Bytes(bytes);
     const entry = { fileName, sha256, bytes };
     const map = new Map([[activePaper.Paper_ID, entry]]);
     await StorageService.saveSessionPdfBlobs(sessionId, map);
