@@ -1,10 +1,19 @@
+import type { AppSettingsRepositoryPort, ProtocolRepositoryPort } from '@/application/ports';
+import type { HitlDecisionRepositoryPort } from '@/application/ports/hitl-ports';
 import type { JourneyRepositoryPort } from '@/application/ports/journey-ports';
 import type { ReportingExportSnapshot } from '@/application/ports/reporting-ports';
+import { isEdgeDtCodebook } from '@/domain/coding/generic-consistency-dsl';
+import type { CodebookDef } from '@/domain/coding/validate';
 import { buildJourneyFlowGraph } from '@/domain/journey/flow-builder';
-import type { JourneyArm, JourneyFlowGraph, JourneyRecordRowDto, RecordJourneyDetailDto } from '@/domain/journey/types';
+import type { JourneyArm, JourneyFlowGraph, JourneyHitlProvenanceEntry, JourneyRecordRowDto, RecordJourneyDetailDto } from '@/domain/journey/types';
+import type { EnabledStagesConfig } from '@/domain/project/workflow-config';
+import { selectActiveProtocolVersion } from '@/domain/protocol/protocol-selection';
+import { computeQaMaxTotalFromProtocol } from '@/domain/protocol/qa-rubric-policy';
 import type { Prisma2020FlowMetrics } from '@/domain/reporting/types';
 import type { CodingDatasetDepsWithLock, LoadedCodingDataset } from './coding-record-dataset';
+import { projectWorkflowConfigKey } from './project-workflow-use-cases';
 import { buildRecordJourneyDetailDto } from './record-journey-detail-builder';
+import { mapHitlDecisionsToProvenance } from './record-journey-stage4-fields';
 import {
   getJourneyFlow,
   getRecordJourneyDetail,
@@ -45,7 +54,12 @@ function computeArchiveJourneyFlowFromRows(params: {
 }
 
 export function buildArchiveJourneySection(params: {
-  readonly deps: CodingDatasetDepsWithLock & { readonly journey?: JourneyRepositoryPort };
+  readonly deps: CodingDatasetDepsWithLock & {
+    readonly journey?: JourneyRepositoryPort;
+    readonly appSettings?: AppSettingsRepositoryPort;
+    readonly protocols?: ProtocolRepositoryPort;
+    readonly hitlDecisions?: HitlDecisionRepositoryPort;
+  };
   readonly projectId: string;
   readonly pvId?: string;
   readonly variant: 'light' | 'full';
@@ -108,6 +122,16 @@ export function buildArchiveJourneySection(params: {
     ? records
     : records.filter((r) => r.buckets.includes('total_included') || r.buckets.includes('db_assessed') || r.buckets.includes('other_assessed'));
 
+  const activeProto = deps.protocols ? selectActiveProtocolVersion(deps.protocols.listByProject(projectId), pvId) : null;
+  const enabledStages = deps.appSettings?.get<{ enabledStages?: EnabledStagesConfig }>(projectWorkflowConfigKey(projectId))?.enabledStages;
+  const qaMaxTotal = computeQaMaxTotalFromProtocol(activeProto?.prompts.stage3.systemPrompt, activeProto?.schemas.stage3);
+  const isEdgeDt = activeProto ? isEdgeDtCodebook(activeProto.codebook as unknown as CodebookDef) : false;
+  const hitlByPaper = new Map<string, JourneyHitlProvenanceEntry[]>();
+  for (const h of deps.hitlDecisions?.listByProject?.(projectId) ?? []) {
+    const arr = hitlByPaper.get(h.paperId) ?? [];
+    arr.push(...mapHitlDecisionsToProvenance([h]));
+    hitlByPaper.set(h.paperId, arr);
+  }
   const detailsByRecordId: Record<string, RecordJourneyDetailDto> = {};
   if (deps.journey.listRecordJourneyRawDetailsBulk) {
     const rawMap = deps.journey.listRecordJourneyRawDetailsBulk(
@@ -129,6 +153,11 @@ export function buildArchiveJourneySection(params: {
         blindLockState: dataset.blindLockState,
         activeCodebookSha256,
         supersessionCount,
+        enabledStages,
+        qaMaxTotal,
+        isEdgeDt,
+        codebook: activeProto?.codebook ?? null,
+        hitlProvenance: hitlByPaper.get(row.recordId) ?? [],
       });
     }
   } else {

@@ -1,12 +1,12 @@
 import { z } from 'zod';
 
 export const journeyQuerySchema = z.object({
-  view: z.enum(['flow', 'records', 'sources', 'diff', 'export']).optional(),
+  view: z.enum(['flow', 'records', 'sources', 'diff', 'export', 'dossier']).optional(),
   recordId: z.string().min(1).optional(),
   sourceRowId: z.string().min(1).optional(),
   protocolVersionId: z.string().min(1).optional(),
   compareProtocolVersionId: z.string().min(1).optional(),
-  format: z.enum(['csv', 'json']).optional(),
+  format: z.enum(['csv', 'json', 'md']).optional(),
   arm: z.enum(['ALL', 'DATABASES', 'OTHER_METHODS']).optional(),
   scope: z.enum(['canonical', 'all_with_dupes', 'sources']).optional(),
   bucket: z.string().min(1).optional(),

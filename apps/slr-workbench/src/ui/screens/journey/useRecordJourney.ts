@@ -1,8 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { safeStorageGet } from '@/ui/lib/workbench-mode';
-import { readInitialJourneyFromUrl } from './journey-fetch-helpers';
+import { safeStorageGet, syncWorkbenchSearchParams } from '@/ui/lib/workbench-mode';
+import { buildJourneyUrlParams, readInitialJourneyFromUrl } from './journey-fetch-helpers';
 import {
   areJourneyUrlFiltersEqual,
   buildInitialJourneyState,
@@ -53,7 +53,10 @@ export function useRecordJourney(initial?: RecordJourneyInitialParams) {
   const [records, setRecords] = useState<readonly JourneyRecordRowDto[]>([]);
   const [sourceRows, setSourceRows] = useState<readonly JourneySourceRowDto[]>([]);
   const [sourceDbs, setSourceDbs] = useState<readonly string[]>([]);
+  const [exclusionCodes, setExclusionCodes] = useState<readonly string[]>([]);
   const [total, setTotal] = useState(0);
+  const urlReadyRef = useRef(false);
+  const lastSyncedQsRef = useRef<string>('');
   const [selectedRecordId, setSelectedRecordId] = useState<string | null>(() => ssrInit.recordId);
   const [focusStage, setFocusStage] = useState<'stage3' | 'stage4' | null>(() =>
     initial?.initialFocus === 'stage3' || initial?.initialFocus === 'stage4'
@@ -77,6 +80,7 @@ export function useRecordJourney(initial?: RecordJourneyInitialParams) {
       setFocusStage(next.focusStage);
     };
     syncFromUrl();
+    urlReadyRef.current = true;
     window.addEventListener('hashchange', syncFromUrl);
     window.addEventListener('slr:workbench-navigate', syncFromUrl);
     return () => {
@@ -84,6 +88,15 @@ export function useRecordJourney(initial?: RecordJourneyInitialParams) {
       window.removeEventListener('slr:workbench-navigate', syncFromUrl);
     };
   }, []);
+
+  useEffect(() => {
+    if (!urlReadyRef.current || typeof window === 'undefined') return;
+    const qs = buildJourneyUrlParams(filters, selectedRecordId);
+    const str = qs.toString();
+    if (str === lastSyncedQsRef.current) return;
+    lastSyncedQsRef.current = str;
+    syncWorkbenchSearchParams(qs);
+  }, [filters, selectedRecordId]);
 
   const loadProjects = useCallback(async () => {
     try {
@@ -153,6 +166,7 @@ export function useRecordJourney(initial?: RecordJourneyInitialParams) {
         setRecords(result.items);
         setTotal(result.total);
         setSourceDbs(result.sourceDbs);
+        if (result.exclusionCodes) setExclusionCodes(result.exclusionCodes);
         if (result.items.length > 0) setSelectedRecordId((prev) => prev ?? result.items[0]!.recordId);
       }
     } catch (err) {
@@ -224,7 +238,7 @@ export function useRecordJourney(initial?: RecordJourneyInitialParams) {
   return {
     projects, activeProjectId, protocols, activeProtocolId, setActiveProtocolId,
     filters, updateFilters, resetFilters, selectBucket, flow, records, sourceRows,
-    sourceDbs, total, selectedRecordId, setSelectedRecordId, detail, detailError,
+    sourceDbs, exclusionCodes, total, selectedRecordId, setSelectedRecordId, detail, detailError,
     loadingList, loadingDetail, error, focusStage,
     reload: () => { void loadFlow(); void loadList(); },
   };

@@ -3,7 +3,7 @@
 import React from 'react';
 import { Badge } from '@/ui/components/Badge';
 import { ENUM_DISPLAY_LABELS, formatEnumLabel } from '@/ui/lib/enum-labels';
-import { useWorkbenchMode, WorkbenchLink } from '@/ui/lib/workbench-mode';
+import { WorkbenchLink } from '@/ui/lib/workbench-mode';
 import type { JourneyStageScreeningProof } from './journey-types';
 import {
   criterionStatusVariant,
@@ -46,7 +46,6 @@ export function JourneyScreeningProofSection({
   readonly recordId?: string;
   readonly stage?: 'STAGE_1' | 'STAGE_2';
 }): React.ReactElement {
-  const { isReadOnly } = useWorkbenchMode();
   return (
     <div id={id} className="border-t border-default pt-3.5 flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -112,7 +111,7 @@ export function JourneyScreeningProofSection({
                         <Badge variant={quoteMatchVariant(q.matchStatus)} className="text-xs px-1.5 py-0">
                           {labelJourneyEnum(q.matchStatus)}{q.page ? `, p.${q.page}` : ''}
                         </Badge>
-                        {isReadOnly && recordId && stage === 'STAGE_2' && q.text && (
+                        {recordId && stage === 'STAGE_2' && q.text && (
                           <WorkbenchLink
                             href={`/?screen=review&stage=STAGE_2&filter=ALL_SCREENED&record=${encodeURIComponent(recordId)}&view=pdf${q.page ? `&page=${q.page}` : ''}&quote=${encodeURIComponent(q.text)}`}
                             className="text-xs underline text-[var(--accent-primary)] hover:opacity-80"

@@ -1,5 +1,5 @@
 import type { DeriveRecordJourneyInput } from '@/domain/journey/record-journey-deriver';
-import type { JourneySourceRowDto } from '@/domain/journey/types';
+import type { JourneySnowballDescendant, JourneySourceRowDto } from '@/domain/journey/types';
 import type { StageResult } from '@/domain/screening/types';
 import type { ReportingExportSnapshot } from './reporting-ports';
 
@@ -48,6 +48,7 @@ export interface JourneyDetailRawData {
     readonly iterationId: string;
     readonly createdAt: string;
   }>;
+  readonly snowballDescendants?: ReadonlyArray<JourneySnowballDescendant>;
   readonly mergedChildren: ReadonlyArray<{ readonly id: string; readonly shortId: string; readonly title: string }>;
   readonly companionRecords: ReadonlyArray<{ readonly id: string; readonly shortId: string; readonly title: string }>;
   readonly dedupeDecisions: ReadonlyArray<{

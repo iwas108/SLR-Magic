@@ -1,16 +1,27 @@
 import type { SlrViewerSnapshotV2 } from '@slr-magic/contracts';
-import type { JourneyRecordRowDto } from '@/domain/journey/types';
+import type { JourneyBucketId, JourneyRecordRowDto } from '@/domain/journey/types';
+import { deriveHydratedQa } from './hydrateCodingAndJourney';
 
 export function buildHydratedJourneyRecords(snapshot: SlrViewerSnapshotV2): JourneyRecordRowDto[] {
   return snapshot.records.map((r) => {
     const isInc = r.finalDecision.toUpperCase() === 'INCLUDE';
     const actor = r.provenanceBadge === 'PENDING' ? 'AI_ONLY' : 'HUMAN_CONFIRMED';
     const codingStatus = r.finalStage === 4 ? 'CODED' : 'PENDING';
-    const terminalBucket = isInc ? 'db_included' : 'db_excluded_s1';
-    const qaBand = r.provenanceBadge === 'HUMAN_VERIFIED' ? 'HIGH' : 'MODERATE';
-    const qualityEntries = Object.entries(r.quality ?? {});
-    const qaNums = qualityEntries.map(([, v]) => (typeof v === 'number' ? v : Number(v))).filter(Number.isFinite);
-    const qaTotal = qaNums.length > 0 ? qaNums.reduce((a, b) => a + b, 0) : null;
+    const { qaBand, qaTotal } = deriveHydratedQa(r.quality, snapshot.protocol);
+    const buckets: JourneyBucketId[] = ['db_identified', 'db_screened'];
+    let terminalBucket: JourneyBucketId;
+    if (isInc) {
+      buckets.push('db_sought', 'db_assessed', 'db_included', 'total_included');
+      if (qaBand !== null) buckets.push('s3_appraised');
+      terminalBucket = r.finalStage === 4 ? 's4_coded' : 's4_pending';
+      buckets.push(terminalBucket);
+    } else if (r.finalStage >= 2) {
+      buckets.push('db_sought', 'db_assessed', 'db_excluded_s2');
+      terminalBucket = 'db_excluded_s2';
+    } else {
+      buckets.push('db_excluded_s1');
+      terminalBucket = 'db_excluded_s1';
+    }
     return {
       recordId: r.id,
       shortId: r.id,
@@ -24,20 +35,21 @@ export function buildHydratedJourneyRecords(snapshot: SlrViewerSnapshotV2): Jour
       sourceDb: 'Snapshot',
       isBenchmark: false,
       terminalBucket,
-      terminalLabel: isInc ? 'Included' : 'Excluded',
+      terminalLabel: isInc ? (r.finalStage === 4 ? 'Stage 4 coded' : 'Pending coding') : 'Excluded',
       primaryReason: r.rationale ?? null,
       decisionActor: actor,
       qaBand,
       qaTotal,
       codingStatus,
       rCount: null,
-      buckets: isInc
-        ? ['db_identified', 'db_screened', 'db_included', 'total_included']
-        : ['db_identified', 'db_screened', 'db_excluded_s1'],
+      buckets,
       steps: [
+        { stage: 'IN', status: 'PASSED', summary: 'Snapshot' },
+        { stage: 'DEDUP', status: 'PASSED', summary: 'Canonical' },
         { stage: 'S1', status: 'PASSED', summary: 'Screened' },
+        { stage: 'RET', status: 'PASSED', summary: 'Retrieved' },
         { stage: 'S2', status: isInc ? 'PASSED' : 'EXCLUDED', summary: r.finalDecision },
-        { stage: 'S3', status: 'PASSED', summary: qaBand },
+        { stage: 'S3', status: qaBand ? 'PASSED' : 'PENDING', summary: qaBand ?? 'Pending QA' },
         { stage: 'S4', status: r.finalStage === 4 ? 'PASSED' : 'PENDING', summary: r.provenanceBadge },
       ],
     };

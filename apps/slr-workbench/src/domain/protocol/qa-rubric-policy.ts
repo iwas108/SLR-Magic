@@ -86,3 +86,46 @@ export function validateQaRubricItems(
   }
   return ok(normalized);
 }
+
+/** Computes maximum possible QA total from Stage 3 schema or prompt rubric. */
+export function computeQaMaxTotalFromProtocol(
+  stage3Prompt?: string | null,
+  stage3Schema?: Record<string, unknown> | null
+): number | null {
+  const props = (stage3Schema?.properties as Record<string, unknown> | undefined)
+    ?.items as Record<string, unknown> | undefined;
+  const itemProps = props?.properties as Record<string, unknown> | undefined;
+  if (itemProps && typeof itemProps === 'object') {
+    const entries = Object.values(itemProps);
+    if (entries.length > 0) {
+      let sum = 0;
+      for (const rawItem of entries) {
+        const scoreSchema = (
+          (rawItem as Record<string, unknown> | null)?.properties as
+            | Record<string, unknown>
+            | undefined
+        )?.score as Record<string, unknown> | undefined;
+        const enumVals = Array.isArray(scoreSchema?.enum)
+          ? scoreSchema.enum
+              .map((v) => (typeof v === 'number' ? v : Number(v)))
+              .filter(Number.isFinite)
+          : [];
+        if (enumVals.length > 0) {
+          sum += Math.max(...enumVals);
+        } else if (typeof scoreSchema?.maximum === 'number') {
+          sum += scoreSchema.maximum;
+        } else {
+          sum += 1;
+        }
+      }
+      if (sum > 0) return sum;
+    }
+  }
+  const items = parseQaRubricFromStage3Prompt(stage3Prompt);
+  if (items.length === 0) return null;
+  let total = 0;
+  for (const item of items) {
+    total += item.maxScore ?? 1;
+  }
+  return total > 0 ? total : null;
+}

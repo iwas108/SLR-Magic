@@ -23,6 +23,7 @@ interface JourneyRecordsTableProps {
   readonly filters: JourneyUiFilters;
   readonly records: readonly JourneyRecordRowDto[];
   readonly sourceDbs: readonly string[];
+  readonly exclusionCodes?: readonly string[];
   readonly total: number;
   readonly selectedRecordId: string | null;
   readonly loading: boolean;
@@ -44,6 +45,7 @@ export function JourneyRecordsTable({
   filters,
   records,
   sourceDbs,
+  exclusionCodes,
   total,
   selectedRecordId,
   loading,
@@ -55,6 +57,7 @@ export function JourneyRecordsTable({
 }: JourneyRecordsTableProps): React.ReactElement {
   const totalPages = Math.max(1, Math.ceil(total / 50));
   const hasActiveFilter = countActiveJourneyFilters(filters) > 0;
+  const effectiveExclusionCodes = exclusionCodes && exclusionCodes.length > 0 ? exclusionCodes : EXCLUSION_CODE_OPTIONS;
 
   return (
     <div className="flex flex-col h-full min-h-0">
@@ -127,7 +130,7 @@ export function JourneyRecordsTable({
 
           <select aria-label="Filter exclusion code" value={filters.exclusionCode} onChange={(e) => onUpdateFilters({ exclusionCode: e.target.value })} className={selectClass(filters.exclusionCode !== 'ALL')}>
             <option value="ALL">All exclusions</option>
-            {EXCLUSION_CODE_OPTIONS.map((code) => (
+            {effectiveExclusionCodes.map((code) => (
               <option key={code} value={code}>{code}</option>
             ))}
           </select>
@@ -191,6 +194,7 @@ export function JourneyRecordsTable({
                 return (
                   <tr
                     key={row.recordId}
+                    data-record-id={row.recordId}
                     aria-selected={isSelected}
                     onClick={() => onSelectRecord(row.recordId)}
                     onMouseEnter={() => onHoverRecord?.(row)}

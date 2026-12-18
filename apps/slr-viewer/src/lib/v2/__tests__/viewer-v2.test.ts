@@ -137,4 +137,37 @@ describe('SLR-Viewer v2.0 unified IDE mirror', () => {
     const badRes = await importSnapshotFromBytes(tamperedZip);
     expect(badRes.ok).toBe(false);
   });
+
+  it('hydrates EXACT quote_verified, scalar values, threshold-based qaBand, and full Sankey buckets', () => {
+    const sample = buildSampleSnapshotV2();
+    const custom = {
+      ...sample,
+      protocol: {
+        ...sample.protocol,
+        qaRubric: [
+          { code: 'rigor', title: 'Rigor', rubric: '0-5', maxScore: 5 },
+          { code: 'reporting', title: 'Reporting', rubric: '0-5', maxScore: 5 },
+          { code: 'bias_control', title: 'Bias', rubric: '0-5', maxScore: 5 },
+        ],
+        qaThresholds: { highMin: 12, moderateMin: 7 },
+      },
+      records: [
+        { ...sample.records[0]!, id: 'p-high', finalDecision: 'INCLUDE', finalStage: 4, quality: { rigor: 5, reporting: 4, bias_control: 4 } },
+        { ...sample.records[0]!, id: 'p-mod', finalDecision: 'INCLUDE', finalStage: 3, quality: { rigor: 3, reporting: 3, bias_control: 2 } },
+        { ...sample.records[0]!, id: 'p-low', finalDecision: 'EXCLUDE', finalStage: 2, quality: { rigor: 1, reporting: 1, bias_control: 1 } },
+      ],
+    };
+    const db = hydrateWorkbenchDb(custom);
+    const items = (db.coding.workbench as { items: Array<{ codingRecord: { payload: { evidence: Array<{ quote_verified: string }>; fields: Record<string, { status?: string }> } } }> }).items;
+    expect(items[0]?.codingRecord.payload.evidence[0]?.quote_verified).toBe('EXACT');
+    expect(items[0]?.codingRecord.payload.fields.open_data?.status).toBe('CODED');
+    expect(db.journey.records.find((r) => r.recordId === 'p-high')?.qaBand).toBe('HIGH');
+    expect(db.journey.records.find((r) => r.recordId === 'p-high')?.buckets).toEqual(
+      expect.arrayContaining(['db_sought', 'db_assessed', 's3_appraised', 's4_coded'])
+    );
+    expect(db.journey.records.find((r) => r.recordId === 'p-mod')?.qaBand).toBe('MODERATE');
+    expect(db.journey.records.find((r) => r.recordId === 'p-mod')?.buckets).toContain('s4_pending');
+    expect(db.journey.records.find((r) => r.recordId === 'p-low')?.qaBand).toBe('LOW');
+    expect(db.journey.records.find((r) => r.recordId === 'p-low')?.buckets).toContain('db_excluded_s2');
+  });
 });

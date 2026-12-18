@@ -53,6 +53,21 @@ export function queryRecordJourneyRawDetail(
     )
     .all(projectId, recordId) as JourneyDetailRawData['snowballLinks'][number][];
 
+  const snowballDescendants = (
+    sqlite
+      .prepare(
+        `SELECT sl.id, sl.direction, sl.found_record_id AS foundRecordId,
+                COALESCE(r.title, '') AS foundTitle, sl.iteration_id AS iterationId, sl.created_at AS createdAt
+         FROM snowball_links sl
+         LEFT JOIN records r ON r.id = sl.found_record_id AND r.project_id = sl.project_id
+         WHERE sl.project_id = ? AND sl.seed_record_id = ?
+         ORDER BY sl.created_at ASC`
+      )
+      .all(projectId, recordId) as Array<{
+      id: string; direction: string; foundRecordId: string; foundTitle: string; iterationId: string; createdAt: string;
+    }>
+  ).map((row) => ({ ...row, foundShortId: row.foundRecordId.slice(-8) }));
+
   const mergedChildren = (
     sqlite
       .prepare(`SELECT id, title FROM records WHERE project_id = ? AND canonical_into_id = ? ORDER BY created_at ASC`)
@@ -190,14 +205,18 @@ export function queryRecordJourneyRawDetail(
   const auditEvents = sqlite
     .prepare(
       `SELECT id, event_type AS eventType, created_at AS createdAt, payload_json AS payloadJson
-       FROM audit_events WHERE project_id = ? AND entity_id = ? ORDER BY created_at ASC LIMIT 50`
+       FROM audit_events
+       WHERE project_id = ?
+         AND (entity_id = ? OR entity_id IN (SELECT id FROM coding_records WHERE project_id = ? AND record_id = ?))
+       ORDER BY created_at DESC, rowid DESC LIMIT 50`
     )
-    .all(projectId, recordId) as JourneyDetailRawData['auditEvents'][number][];
+    .all(projectId, recordId, projectId, recordId) as JourneyDetailRawData['auditEvents'][number][];
 
   return {
     record: { ...rec, isBenchmark },
     sources,
     snowballLinks,
+    snowballDescendants,
     mergedChildren,
     companionRecords,
     dedupeDecisions,

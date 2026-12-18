@@ -6,6 +6,7 @@ import {
   type StoredFile,
 } from '@/domain/fulltext/fulltext-rules';
 import type { FileCheckDecisionRecord } from '@/domain/fulltext/pdf-checks';
+import type { EnabledStagesConfig } from '@/domain/project/workflow-config';
 import type { JourneyStepBadge } from '@/domain/journey/types';
 import {
   computeEffectiveScreeningStatus,
@@ -170,7 +171,8 @@ export function computeDetailEffectiveRetrieval(raw: JourneyDetailRawData): {
 
 export function computeRecordJourneySteps(
   raw: JourneyDetailRawData,
-  stage4Status: 'CODED' | 'PENDING' | 'WITHHELD_D38' | 'COMPANION_D23' | 'NA'
+  stage4Status: 'CODED' | 'PENDING' | 'WITHHELD_D38' | 'COMPANION_D23' | 'NA',
+  opts?: { readonly enabledStages?: EnabledStagesConfig; readonly qaMaxTotal?: number | null }
 ): JourneyStepBadge[] {
   const primarySrc = raw.sources.find((s) => s.status === 'PRIMARY') ?? raw.sources[0];
   const srcLabel = primarySrc?.sourceDb ?? 'Import';
@@ -201,6 +203,9 @@ export function computeRecordJourneySteps(
         ? { stage: 'S1', status: 'NOT_ASSESSED', summary: s1.errorCode ?? 'Not assessed' }
         : { stage: 'S1', status: 'PENDING', summary: s1.needsHuman ? 'Awaiting human' : 'Awaiting Stage 1' };
 
+  const s2Disabled = opts?.enabledStages?.stage2 === false;
+  const s3Disabled = opts?.enabledStages?.stage3 === false;
+  const s4Disabled = opts?.enabledStages?.stage4 === false;
   const ret = computeDetailEffectiveRetrieval(raw);
   const s2Results = raw.stageResults.filter((r) => r.stage === 'STAGE_2');
   const s2Humans = toDomainHumanDecisions(raw, 'STAGE_2');
@@ -208,29 +213,33 @@ export function computeRecordJourneySteps(
   const isRetrieved = hasS2 || ret.status === 'RETRIEVED';
   const retStep: JourneyStepBadge = !s1Included
     ? { stage: 'RET', status: 'SKIPPED', summary: 'Stopped at Stage 1' }
-    : isRetrieved
-      ? { stage: 'RET', status: 'PASSED', summary: 'Retrieved' }
-      : ret.status === 'NOT_RETRIEVED'
-        ? { stage: 'RET', status: 'NOT_RETRIEVED', summary: ret.notRetrievedReason ?? 'Not retrieved' }
-        : { stage: 'RET', status: 'PENDING', summary: 'Awaiting retrieval' };
+    : s2Disabled && !isRetrieved
+      ? { stage: 'RET', status: 'SKIPPED', summary: 'Not required' }
+      : isRetrieved
+        ? { stage: 'RET', status: 'PASSED', summary: 'Retrieved' }
+        : ret.status === 'NOT_RETRIEVED'
+          ? { stage: 'RET', status: 'NOT_RETRIEVED', summary: ret.notRetrievedReason ?? 'Not retrieved' }
+          : { stage: 'RET', status: 'PENDING', summary: 'Awaiting retrieval' };
 
   const s2 = computeEffectiveScreeningStatus({
     recordId: raw.record.id,
     stageResults: s2Results,
     humanDecisions: s2Humans,
   });
-  const s2Included = isStage2IncludedFinal(s2);
-  const s2Excluded = isStage2ExcludedFinal(s2);
+  const s2Included = s2Disabled ? s1Included : isStage2IncludedFinal(s2);
+  const s2Excluded = !s2Disabled && isStage2ExcludedFinal(s2);
   const isCompanion = raw.record.primaryStudyRecordId !== null;
-  const s2Step: JourneyStepBadge = !s1Included || !isRetrieved
-    ? { stage: 'S2', status: 'SKIPPED', summary: !s1Included ? 'Stopped at Stage 1' : 'No full text' }
-    : s2Included
-      ? { stage: 'S2', status: isCompanion ? 'COMPANION' : 'PASSED', summary: isCompanion ? 'Companion' : 'Included' }
-      : s2Excluded
-        ? { stage: 'S2', status: 'EXCLUDED', summary: String(s2.effectivePrimaryCode ?? 'Excluded') }
-        : s2.source === 'AI' && s2.outcomeStatus === 'NOT_ASSESSED'
-          ? { stage: 'S2', status: 'NOT_ASSESSED', summary: s2.errorCode ?? 'Not assessed' }
-          : { stage: 'S2', status: 'PENDING', summary: s2.needsHuman ? 'Awaiting human' : 'Awaiting Stage 2' };
+  const s2Step: JourneyStepBadge = s2Disabled
+    ? { stage: 'S2', status: 'SKIPPED', summary: 'Stage 2 disabled' }
+    : !s1Included || !isRetrieved
+      ? { stage: 'S2', status: 'SKIPPED', summary: !s1Included ? 'Stopped at Stage 1' : 'No full text' }
+      : s2Included
+        ? { stage: 'S2', status: isCompanion ? 'COMPANION' : 'PASSED', summary: isCompanion ? 'Companion' : 'Included' }
+        : s2Excluded
+          ? { stage: 'S2', status: 'EXCLUDED', summary: String(s2.effectivePrimaryCode ?? 'Excluded') }
+          : s2.source === 'AI' && s2.outcomeStatus === 'NOT_ASSESSED'
+            ? { stage: 'S2', status: 'NOT_ASSESSED', summary: s2.errorCode ?? 'Not assessed' }
+            : { stage: 'S2', status: 'PENDING', summary: s2.needsHuman ? 'Awaiting human' : 'Awaiting Stage 2' };
 
   const s3 = computeEffectiveScreeningStatus({
     recordId: raw.record.id,
@@ -239,23 +248,31 @@ export function computeRecordJourneySteps(
   });
   const qaBand = s3.effectiveQaBand ?? null;
   const qaTotal = s3.effectiveQaTotal ?? null;
+  const qaMax = opts?.qaMaxTotal;
+  const qaSummary = qaTotal !== null
+    ? (qaMax && qaMax > 0 ? `QA: ${qaTotal}/${qaMax} (${qaBand})` : `QA: ${qaTotal} (${qaBand})`)
+    : `QA: ${qaBand}`;
   const s3Step: JourneyStepBadge = !s2Included
-    ? { stage: 'S3', status: 'SKIPPED', summary: 'Stopped at Stage 2' }
+    ? { stage: 'S3', status: 'SKIPPED', summary: s2Disabled ? 'Stopped at Stage 1' : 'Stopped at Stage 2' }
     : isCompanion
       ? { stage: 'S3', status: 'COMPANION', summary: 'Companion (D23)' }
-      : qaBand
-        ? { stage: 'S3', status: 'PASSED', summary: qaTotal !== null ? `QA: ${qaTotal}/8 (${qaBand})` : `QA: ${qaBand}` }
-        : { stage: 'S3', status: 'PENDING', summary: 'Awaiting QA' };
+      : s3Disabled
+        ? { stage: 'S3', status: 'SKIPPED', summary: 'Stage 3 disabled' }
+        : qaBand
+          ? { stage: 'S3', status: 'PASSED', summary: qaSummary }
+          : { stage: 'S3', status: 'PENDING', summary: 'Awaiting QA' };
 
   const s4Step: JourneyStepBadge = !s2Included
-    ? { stage: 'S4', status: 'SKIPPED', summary: 'Stopped at Stage 2' }
-    : stage4Status === 'CODED'
-      ? { stage: 'S4', status: 'PASSED', summary: 'Coded' }
-      : stage4Status === 'WITHHELD_D38'
-        ? { stage: 'S4', status: 'WITHHELD', summary: 'Blind locked (D38)' }
-        : stage4Status === 'COMPANION_D23'
-          ? { stage: 'S4', status: 'COMPANION', summary: 'Companion (D23)' }
-          : { stage: 'S4', status: 'PENDING', summary: 'Pending coding' };
+    ? { stage: 'S4', status: 'SKIPPED', summary: s2Disabled ? 'Stopped at Stage 1' : 'Stopped at Stage 2' }
+    : s4Disabled
+      ? { stage: 'S4', status: 'SKIPPED', summary: 'Stage 4 disabled' }
+      : stage4Status === 'CODED'
+        ? { stage: 'S4', status: 'PASSED', summary: 'Coded' }
+        : stage4Status === 'WITHHELD_D38'
+          ? { stage: 'S4', status: 'WITHHELD', summary: 'Blind locked (D38)' }
+          : stage4Status === 'COMPANION_D23'
+            ? { stage: 'S4', status: 'COMPANION', summary: 'Companion (D23)' }
+            : { stage: 'S4', status: 'PENDING', summary: 'Pending coding' };
 
   return [
     { stage: 'IN', status: 'PASSED', summary: srcLabel },

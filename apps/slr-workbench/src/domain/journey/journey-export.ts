@@ -1,3 +1,4 @@
+import type { JourneyProtocolDiffResult } from './protocol-diff';
 import type { JourneyRecordRowDto, JourneySourceRowDto } from './types';
 
 function csvCell(val: string | number): string {
@@ -110,4 +111,32 @@ export function serializeJourneyFilteredJson(
     return row;
   });
   return JSON.stringify({ meta, items: sanitized }, null, 2);
+}
+
+/** Serializes protocol version diff rows to RFC 4180 CSV. */
+export function serializeJourneyProtocolDiffCsv(
+  diff: JourneyProtocolDiffResult
+): string {
+  const header = [
+    'record_id', 'short_id', 'title', 'arm', 'shifts',
+    'base_protocol', 'compare_protocol', 'base_bucket', 'compare_bucket',
+    'base_label', 'compare_label', 'base_reason', 'compare_reason',
+    'base_actor', 'compare_actor', 'base_qa_band', 'compare_qa_band',
+    'base_coding_status', 'compare_coding_status',
+  ].join(',');
+  const lines = diff.changedRows.map((r) =>
+    [
+      r.recordId, r.shortId, r.title, r.arm, r.shifts.join(' | '),
+      diff.baseProtocolLabel, diff.compareProtocolLabel,
+      r.baseTerminalBucket ?? '', r.compareTerminalBucket ?? '',
+      r.baseTerminalLabel, r.compareTerminalLabel,
+      r.baseReason ?? '', r.compareReason ?? '',
+      r.baseActor ?? '', r.compareActor ?? '',
+      r.baseQaBand ?? '', r.compareQaBand ?? '',
+      r.baseCodingStatus ?? '', r.compareCodingStatus ?? '',
+    ]
+      .map(csvCell)
+      .join(',')
+  );
+  return [header, ...lines].join('\r\n');
 }

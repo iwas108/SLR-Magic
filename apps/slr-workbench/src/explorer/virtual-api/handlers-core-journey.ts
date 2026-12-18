@@ -1,5 +1,9 @@
 import type { WorkbenchArchiveDb } from '@/domain/reporting/workbench-archive-types';
 import {
+  serializeRecordDossierJson,
+  serializeRecordDossierMarkdown,
+} from '@/domain/journey/dossier-export';
+import {
   serializeJourneyFilteredJson,
   serializeJourneyRecordsCsv,
   serializeJourneySourceRowsCsv,
@@ -8,8 +12,21 @@ import type { JourneyBucketId } from '@/domain/journey/types';
 import { jsonCoreRes } from './handlers-core-records';
 
 export function handleJourneyRoute(db: WorkbenchArchiveDb, sp: URLSearchParams): Response {
+  const view = sp.get('view') ?? 'flow';
   const recId = sp.get('recordId');
   const sourceRowId = sp.get('sourceRowId');
+  if (view === 'dossier' && recId) {
+    const detail = db.journey.detailsByRecordId[recId];
+    if (!detail) return jsonCoreRes({ error: 'Record journey detail not included in this archive variant.' }, 404);
+    const isMd = sp.get('format') !== 'json';
+    return new Response(isMd ? serializeRecordDossierMarkdown(detail) : serializeRecordDossierJson(detail), {
+      status: 200,
+      headers: {
+        'Content-Type': isMd ? 'text/markdown; charset=utf-8' : 'application/json; charset=utf-8',
+        'Content-Disposition': `attachment; filename="record-dossier-${detail.shortId}.${isMd ? 'md' : 'json'}"`,
+      },
+    });
+  }
   if (recId || sourceRowId) {
     let targetId = recId;
     if (!targetId && sourceRowId) {
@@ -19,7 +36,6 @@ export function handleJourneyRoute(db: WorkbenchArchiveDb, sp: URLSearchParams):
     const detail = targetId ? db.journey.detailsByRecordId[targetId] : undefined;
     return detail ? jsonCoreRes(detail) : jsonCoreRes({ error: 'Record journey detail not included in this archive variant.' }, 404);
   }
-  const view = sp.get('view') ?? 'flow';
   if (view === 'flow') {
     const arm = sp.get('arm') ?? 'ALL';
     if (arm === 'DATABASES') return jsonCoreRes(db.journey.flowDatabases);
@@ -93,8 +109,15 @@ export function handleJourneyRoute(db: WorkbenchArchiveDb, sp: URLSearchParams):
     return jsonCoreRes({ items: filtered.slice((page - 1) * pageSize, page * pageSize), total: filtered.length });
   }
   const filtered = filterRecRows();
+  const exclusionCodes = Array.from(
+    new Set(
+      db.journey.records
+        .filter((r) => (r.terminalBucket === 'db_excluded_s1' || r.terminalBucket === 'db_excluded_s2') && r.primaryReason && r.primaryReason !== 'NONE')
+        .map((r) => r.primaryReason as string)
+    )
+  ).sort();
   return jsonCoreRes({
     items: filtered.slice((page - 1) * pageSize, page * pageSize),
-    total: filtered.length, page, pageSize, sourceDbs: db.journey.sourceDbs,
+    total: filtered.length, page, pageSize, sourceDbs: db.journey.sourceDbs, exclusionCodes,
   });
 }

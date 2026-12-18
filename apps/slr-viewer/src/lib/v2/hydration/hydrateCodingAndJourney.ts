@@ -2,10 +2,30 @@ import type { CodebookField, SlrViewerSnapshotV2 } from '@slr-magic/contracts';
 import { buildJourneyFlowGraph } from '@/domain/journey/flow-builder';
 import type {
   JourneyFlowGraph,
+  JourneyStage4ExtractedField,
   JourneyStageQualityProof,
   RecordJourneyDetailDto,
 } from '@/domain/journey/types';
+import { DEFAULT_QA_THRESHOLDS } from '@/domain/protocol/protocol-version';
 import type { Prisma2020FlowMetrics } from '@/domain/reporting/types';
+import { computeQaBand } from '@/domain/screening/stage3-deriver';
+
+export function deriveHydratedQa(
+  quality: Record<string, unknown> | undefined,
+  protocol: SlrViewerSnapshotV2['protocol'],
+): { qaTotal: number | null; qaMaxTotal: number | null; qaBand: string | null } {
+  const entries = Object.entries(quality ?? {});
+  const nums = entries.map(([, v]) => (typeof v === 'number' ? v : Number(v))).filter(Number.isFinite);
+  const qaTotal = nums.length > 0 ? nums.reduce((a, b) => a + b, 0) : null;
+  const qaMaxTotal =
+    protocol.qaRubric && protocol.qaRubric.length > 0
+      ? protocol.qaRubric.reduce((sum, it) => sum + (it.maxScore ?? 1), 0)
+      : null;
+  if (qaTotal === null) return { qaTotal: null, qaMaxTotal, qaBand: null };
+  const thresholds = protocol.qaThresholds
+    ?? (qaMaxTotal && qaMaxTotal > 0 ? { highMin: qaMaxTotal * 0.75, moderateMin: qaMaxTotal * 0.5 } : DEFAULT_QA_THRESHOLDS);
+  return { qaTotal, qaMaxTotal, qaBand: computeQaBand(qaTotal, thresholds) };
+}
 
 export function buildHydratedFlowGraph(
   arm: JourneyFlowGraph['arm'],
@@ -31,7 +51,7 @@ function mapExtractedFieldEntry(
   evIds: string[],
 ) {
   if (Array.isArray(val)) return [key, { codes: val.map(String), evidence_ids: evIds }];
-  if (typeof val === 'boolean') return [key, { codes: [val ? 'YES' : 'NO'], evidence_ids: evIds }];
+  if (typeof val === 'boolean') return [key, { status: 'CODED', value: val, codes: [val ? 'YES' : 'NO'], evidence_ids: evIds }];
   if (typeof val === 'number') {
     return [key, { status: 'CODED', value: String(val), unit: field?.unit ?? '', evidence_ids: evIds }];
   }
@@ -47,10 +67,12 @@ function mapExtractedFieldEntry(
     ];
   }
   if (typeof val === 'object' && val !== null && 'quote' in val) {
-    return [key, { codes: ['OTHER'], other_text: String((val as { quote?: unknown }).quote ?? ''), evidence_ids: evIds }];
+    const qStr = String((val as { quote?: unknown }).quote ?? '');
+    return [key, { status: 'CODED', value: qStr, codes: ['OTHER'], other_text: qStr, evidence_ids: evIds }];
   }
   if (field && (field.type === 'quote_anchored_text' || field.type === 'string')) {
-    return [key, { codes: ['OTHER'], other_text: String(val ?? ''), evidence_ids: evIds }];
+    const sVal = String(val ?? '');
+    return [key, { status: 'CODED', value: sVal, codes: ['OTHER'], other_text: sVal, evidence_ids: evIds }];
   }
   return [key, { codes: [String(val)], evidence_ids: evIds }];
 }
@@ -73,7 +95,7 @@ export function buildHydratedCodingAndDetails(snapshot: SlrViewerSnapshotV2) {
         page: q.pageNumber,
         location: `Page ${q.pageNumber}`,
         quote: q.quoteText,
-        quote_verified: (q.verified ? 'VERIFIED' : 'UNVERIFIED') as 'VERIFIED' | 'UNVERIFIED',
+        quote_verified: (q.verified ? 'EXACT' : 'UNVERIFIED') as 'EXACT' | 'UNVERIFIED',
       };
     });
 
@@ -86,14 +108,13 @@ export function buildHydratedCodingAndDetails(snapshot: SlrViewerSnapshotV2) {
       ),
     };
 
-    const qaBand = r.provenanceBadge === 'HUMAN_VERIFIED' ? 'HIGH' : 'MODERATE';
     const qualityEntries = Object.entries(r.quality ?? {});
-    const qaNums = qualityEntries.map(([, v]) => (typeof v === 'number' ? v : Number(v))).filter(Number.isFinite);
-    const qaTotal = qaNums.length > 0 ? qaNums.reduce((a, b) => a + b, 0) : null;
+    const { qaTotal, qaMaxTotal, qaBand } = deriveHydratedQa(r.quality, snapshot.protocol);
     const stage3: JourneyStageQualityProof = {
-      status: 'ASSESSED',
+      status: qualityEntries.length > 0 ? 'ASSESSED' : 'PENDING',
       primaryStudyRecordId: null,
       qaTotal,
+      qaMaxTotal,
       qaBand,
       actor,
       items: qualityEntries.map(([code, score]) => ({
@@ -105,6 +126,23 @@ export function buildHydratedCodingAndDetails(snapshot: SlrViewerSnapshotV2) {
       })),
       humanRationale: r.rationale ?? null,
     };
+
+    const evById = new Map(evidence.map((e) => [e.id, e]));
+    const extractedFields: JourneyStage4ExtractedField[] = Object.entries(r.extracted).map(([k, v]) => {
+      const fMeta = fieldByKey.get(k);
+      const valStr = Array.isArray(v)
+        ? v.map(String).join(', ')
+        : typeof v === 'object' && v !== null && 'value' in v
+          ? `${String((v as { value?: unknown }).value ?? '')}${(v as { unit?: unknown }).unit ? ` ${String((v as { unit?: unknown }).unit)}` : ''}`
+          : typeof v === 'object' && v !== null && 'quote' in v
+            ? String((v as { quote?: unknown }).quote ?? '')
+            : String(v ?? '');
+      const quotes = (evidenceIdsByField.get(k) ?? [])
+        .map((id) => evById.get(id))
+        .filter((e): e is NonNullable<typeof e> => Boolean(e))
+        .map((e) => ({ id: e.id, text: e.quote, page: e.page ?? null, matchStatus: e.quote_verified }));
+      return { key: k, label: fMeta?.label ?? k, value: valStr, quotes };
+    });
 
     detailsByRecordId[r.id] = {
       recordId: r.id,
@@ -119,13 +157,17 @@ export function buildHydratedCodingAndDetails(snapshot: SlrViewerSnapshotV2) {
       arm: 'DATABASES',
       isBenchmark: false,
       steps: [
+        { stage: 'IN', status: 'PASSED', summary: 'Snapshot' },
+        { stage: 'DEDUP', status: 'PASSED', summary: 'Canonical' },
         { stage: 'S1', status: 'PASSED', summary: 'Screened' },
+        { stage: 'RET', status: 'PASSED', summary: 'Retrieved' },
         { stage: 'S2', status: isInc ? 'PASSED' : 'EXCLUDED', summary: r.finalDecision },
-        { stage: 'S3', status: 'PASSED', summary: qaBand },
+        { stage: 'S3', status: qaBand ? 'PASSED' : 'PENDING', summary: qaBand ?? 'Pending QA' },
         { stage: 'S4', status: r.finalStage === 4 ? 'PASSED' : 'PENDING', summary: r.provenanceBadge },
       ],
       stage0Sources: [],
       snowballLinks: [],
+      snowballDescendants: [],
       dedupe: { canonicalTargetId: null, mergedChildren: [], companionRecords: [], decisions: [] },
       stage1: { effectiveDecision: r.finalDecision, actor, outcomeStatus: r.finalDecision, primaryReason: r.rationale ?? null, needsHuman: false, aiRun: null, criteria: [], humanDecision: null, v1Reference: null },
       retrieval: { effectiveStatus: 'RETRIEVED', notRetrievedReason: null, files: [], derivatives: [], events: [] },
@@ -144,7 +186,11 @@ export function buildHydratedCodingAndDetails(snapshot: SlrViewerSnapshotV2) {
         validationFlags: [],
         supersessionCount: 0,
         humanNote: r.rationale ?? null,
+        extractedFields,
       },
+      hitlProvenance: r.provenanceBadge !== 'PENDING'
+        ? [{ id: `hitl-${r.id}`, stage: r.finalStage, track: 'SNAPSHOT', reviewerId: 'reviewer', decision: r.finalDecision, provenanceBadge: r.provenanceBadge, rationale: r.rationale ?? '', signedAt: snapshot.exportedAt }]
+        : [],
       auditEvents: [],
     };
 

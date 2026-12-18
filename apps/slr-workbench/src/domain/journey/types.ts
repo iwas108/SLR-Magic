@@ -1,4 +1,15 @@
 import type { Prisma2020FlowMetrics } from '@/domain/reporting/types';
+import type {
+  JourneyHitlProvenanceEntry,
+  JourneySnowballDescendant,
+  JourneyStage4ExtractedField,
+} from './detail-types';
+
+export type {
+  JourneyHitlProvenanceEntry,
+  JourneySnowballDescendant,
+  JourneyStage4ExtractedField,
+};
 
 export type JourneyArm = 'ALL' | 'DATABASES' | 'OTHER_METHODS';
 export type JourneyScope = 'canonical' | 'all_with_dupes' | 'sources';
@@ -211,12 +222,16 @@ export interface RecordJourneyDetailDto {
     readonly hostTier?: string | null;
     readonly topology?: string | null;
     readonly coreTriadR?: boolean | null;
+    readonly extractedFields?: ReadonlyArray<JourneyStage4ExtractedField>;
   };
+  readonly snowballDescendants?: ReadonlyArray<JourneySnowballDescendant>;
+  readonly hitlProvenance?: ReadonlyArray<JourneyHitlProvenanceEntry>;
   readonly auditEvents: ReadonlyArray<{
     readonly id: string;
     readonly eventType: string;
     readonly createdAt: string;
     readonly summary: string;
+    readonly payload?: Readonly<Record<string, unknown>> | null;
   }>;
 }
 
@@ -261,6 +276,7 @@ export interface JourneyStageQualityProof {
   readonly status: 'ASSESSED' | 'COMPANION_D23' | 'PENDING';
   readonly primaryStudyRecordId: string | null;
   readonly qaTotal: number | null;
+  readonly qaMaxTotal?: number | null;
   readonly qaBand: string | null;
   readonly actor: 'AI_ONLY' | 'HUMAN_CONFIRMED' | 'HUMAN_OVERRIDDEN' | 'UNSCREENED';
   readonly items: ReadonlyArray<{

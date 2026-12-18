@@ -74,7 +74,9 @@ export function queryRecordJourneyRawDetailsBulk(
     pushTo(srcByRec, rid, rest);
   }
 
+  const recTitleById = new Map(recs.map((r) => [r.id, r.title]));
   const snowByRec = new Map<string, JourneyDetailRawData['snowballLinks'][number][]>();
+  const snowDescByRec = new Map<string, NonNullable<JourneyDetailRawData['snowballDescendants']>[number][]>();
   const snowRows = sqlite
     .prepare(
       `SELECT found_record_id AS foundRecordId, id, direction, seed_record_id AS seedRecordId,
@@ -83,9 +85,21 @@ export function queryRecordJourneyRawDetailsBulk(
     )
     .all(projectId) as Array<JourneyDetailRawData['snowballLinks'][number] & { foundRecordId: string }>;
   for (const row of snowRows) {
-    if (!targetSet.has(row.foundRecordId)) continue;
-    const { foundRecordId, ...rest } = row;
-    pushTo(snowByRec, foundRecordId, rest);
+    if (targetSet.has(row.foundRecordId)) {
+      const { foundRecordId, ...rest } = row;
+      pushTo(snowByRec, foundRecordId, rest);
+    }
+    if (targetSet.has(row.seedRecordId)) {
+      pushTo(snowDescByRec, row.seedRecordId, {
+        id: row.id,
+        direction: row.direction,
+        foundRecordId: row.foundRecordId,
+        foundShortId: row.foundRecordId.slice(-8),
+        foundTitle: recTitleById.get(row.foundRecordId) ?? '',
+        iterationId: row.iterationId,
+        createdAt: row.createdAt,
+      });
+    }
   }
 
   const dedupeByRec = new Map<string, JourneyDetailRawData['dedupeDecisions'][number][]>();
@@ -223,16 +237,23 @@ export function queryRecordJourneyRawDetailsBulk(
     pushTo(retByRec, rid, rest);
   }
 
+  const codingIdToRecId = new Map<string, string>();
+  const codingRecRows = sqlite
+    .prepare(`SELECT id, record_id AS recordId FROM coding_records WHERE project_id = ?`)
+    .all(projectId) as Array<{ id: string; recordId: string }>;
+  for (const cr of codingRecRows) codingIdToRecId.set(cr.id, cr.recordId);
+
   const auditByRec = new Map<string, JourneyDetailRawData['auditEvents'][number][]>();
   const auditRows = sqlite
-    .prepare(`SELECT entity_id AS entityId, id, event_type AS eventType, created_at AS createdAt, payload_json AS payloadJson FROM audit_events WHERE project_id = ? ORDER BY created_at ASC`)
+    .prepare(`SELECT entity_id AS entityId, id, event_type AS eventType, created_at AS createdAt, payload_json AS payloadJson FROM audit_events WHERE project_id = ? ORDER BY created_at DESC, rowid DESC`)
     .all(projectId) as Array<JourneyDetailRawData['auditEvents'][number] & { entityId: string }>;
   for (const a of auditRows) {
-    if (!targetSet.has(a.entityId)) continue;
-    const existing = auditByRec.get(a.entityId);
+    const recId = targetSet.has(a.entityId) ? a.entityId : codingIdToRecId.get(a.entityId);
+    if (!recId || !targetSet.has(recId)) continue;
+    const existing = auditByRec.get(recId);
     if (existing && existing.length >= 50) continue;
-    const { entityId, ...rest } = a;
-    pushTo(auditByRec, entityId, rest);
+    const { entityId: _ignored, ...rest } = a;
+    pushTo(auditByRec, recId, rest);
   }
 
   for (const rec of recs) {
@@ -241,6 +262,7 @@ export function queryRecordJourneyRawDetailsBulk(
       record: { ...rec, isBenchmark: benchmarkSet.has(rec.id) },
       sources: srcByRec.get(rec.id) ?? [],
       snowballLinks: snowByRec.get(rec.id) ?? [],
+      snowballDescendants: snowDescByRec.get(rec.id) ?? [],
       mergedChildren: mergedByParent.get(rec.id) ?? [],
       companionRecords: compByPrimary.get(rec.id) ?? [],
       dedupeDecisions: dedupeByRec.get(rec.id) ?? [],

@@ -1,5 +1,10 @@
 import {
+  serializeRecordDossierJson,
+  serializeRecordDossierMarkdown,
+} from '@/domain/journey/dossier-export';
+import {
   serializeJourneyFilteredJson,
+  serializeJourneyProtocolDiffCsv,
   serializeJourneyRecordsCsv,
   serializeJourneySourceRowsCsv,
 } from '@/domain/journey/journey-export';
@@ -9,6 +14,7 @@ import { selectActiveProtocolVersion } from '@/domain/protocol/protocol-selectio
 import { err, ok, type Result } from '@/domain/shared/result';
 import {
   buildAllJourneyRows,
+  getRecordJourneyDetail,
   type JourneyRecordsFilter,
   type RecordJourneyUseCaseDeps,
 } from './record-journey-use-case';
@@ -134,4 +140,44 @@ export function exportJourneyFiltered(
         )
       : serializeJourneyRecordsCsv(filtered);
   return ok({ body, contentType, fileName: `record-journey-${options.scope}.${ext}` });
+}
+
+export function exportJourneyProtocolDiffCsv(
+  deps: RecordJourneyUseCaseDeps,
+  projectId: string,
+  options: {
+    readonly baseProtocolVersionId?: string;
+    readonly compareProtocolVersionId?: string;
+    readonly arm?: JourneyArm;
+  }
+): Result<{ readonly body: string; readonly contentType: string; readonly fileName: string }> {
+  const diffRes = getJourneyProtocolDiff(deps, projectId, options);
+  if (!diffRes.ok) return diffRes;
+  return ok({
+    body: serializeJourneyProtocolDiffCsv(diffRes.value),
+    contentType: 'text/csv; charset=utf-8',
+    fileName: 'record-journey-protocol-diff.csv',
+  });
+}
+
+export function exportRecordDossier(
+  deps: RecordJourneyUseCaseDeps,
+  projectId: string,
+  options: {
+    readonly recordId: string;
+    readonly protocolVersionId?: string;
+    readonly format: 'json' | 'md';
+  }
+): Result<{ readonly body: string; readonly contentType: string; readonly fileName: string }> {
+  const detRes = getRecordJourneyDetail(deps, projectId, {
+    recordId: options.recordId,
+    protocolVersionId: options.protocolVersionId,
+  });
+  if (!detRes.ok) return detRes;
+  const isMd = options.format === 'md';
+  return ok({
+    body: isMd ? serializeRecordDossierMarkdown(detRes.value) : serializeRecordDossierJson(detRes.value),
+    contentType: isMd ? 'text/markdown; charset=utf-8' : 'application/json; charset=utf-8',
+    fileName: `record-dossier-${detRes.value.shortId}.${isMd ? 'md' : 'json'}`,
+  });
 }

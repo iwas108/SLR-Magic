@@ -2,17 +2,15 @@
 
 import React from 'react';
 import { Badge } from '@/ui/components/Badge';
-import { useWorkbenchMode, WorkbenchLink } from '@/ui/lib/workbench-mode';
+import { WorkbenchLink } from '@/ui/lib/workbench-mode';
 import { JourneyScreeningProofSection, labelJourneyEnum } from './JourneyScreeningProofSection';
-import { JourneyStage4AnatomyStrip } from './JourneyStage4AnatomyStrip';
+import { JourneyStage4AndAuditCards } from './JourneyStage4AndAuditCards';
 import type { RecordJourneyDetailDto } from './journey-types';
 import {
   qaBandVariant,
   qaScoreVariant,
   retrievalStatusVariant,
-  rmnDimVariant,
   sourceRowStatusVariant,
-  stage4StatusVariant,
 } from './journey-ui-helpers';
 
 const labelEnum = labelJourneyEnum;
@@ -26,7 +24,6 @@ export function JourneyStageProofCards({
   readonly focusStage?: 'stage3' | 'stage4' | null;
   readonly onSelectRecord?: (recordId: string) => void;
 }): React.ReactElement {
-  const { isReadOnly } = useWorkbenchMode();
   const retStep = detail.steps.find((s) => s.stage === 'RET');
   const retrievalSkipped =
     retStep?.status === 'SKIPPED' && detail.retrieval.files.length === 0 && detail.retrieval.derivatives.length === 0;
@@ -77,6 +74,18 @@ export function JourneyStageProofCards({
             {renderRecordLink(sb.seedRecordId)}
           </div>
         ))}
+        {(detail.snowballDescendants?.length ?? 0) > 0 && (
+          <div className="flex flex-col gap-1 pt-1">
+            <span className="text-xs font-medium text-primary">Outgoing Snowball Descendants ({detail.snowballDescendants!.length})</span>
+            {detail.snowballDescendants!.map((desc) => (
+              <div key={desc.id} className="text-xs text-secondary flex flex-wrap items-center gap-1.5">
+                <Badge variant="outline" className="text-xs px-1.5 py-0">{labelEnum(desc.direction)}</Badge>
+                {renderRecordLink(desc.foundRecordId, desc.foundShortId)}
+                {desc.foundTitle && <span className="text-muted truncate max-w-[320px]">{desc.foundTitle}</span>}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {(detail.dedupe.canonicalTargetId ||
@@ -162,7 +171,7 @@ export function JourneyStageProofCards({
                 ? 'Companion (D23)'
                 : detail.stage3.status === 'PENDING'
                   ? 'Pending (not assessed)'
-                  : `${detail.stage3.qaBand ? labelEnum(detail.stage3.qaBand) : 'Not reported'} (${detail.stage3.qaTotal ?? '-'}/8) · ${labelEnum(detail.stage3.actor)}`}
+                  : `${detail.stage3.qaBand ? labelEnum(detail.stage3.qaBand) : 'Not reported'} (${detail.stage3.qaTotal ?? '-'}${detail.stage3.qaMaxTotal ? `/${detail.stage3.qaMaxTotal}` : ''}) · ${labelEnum(detail.stage3.actor)}`}
             </Badge>
           ) : (
             <span className="text-xs text-muted">Not reached</span>
@@ -181,14 +190,12 @@ export function JourneyStageProofCards({
                   <div className="rounded-r border-l-2 border-[var(--accent-primary)] bg-subtle/60 px-2.5 py-1.5 text-muted italic">
                     <span className="text-primary">&ldquo;{it.quote}&rdquo;</span>
                     {it.page ? <span className="not-italic ml-1">(p.{it.page})</span> : ''}
-                    {isReadOnly && (
-                      <WorkbenchLink
-                        href={`/?screen=review&stage=STAGE_3&filter=ALL_SCREENED&record=${encodeURIComponent(detail.recordId)}&view=pdf${it.page ? `&page=${it.page}` : ''}&quote=${encodeURIComponent(it.quote)}`}
-                        className="ml-2 not-italic underline text-[var(--accent-primary)] hover:opacity-80"
-                      >
-                        Verify in PDF
-                      </WorkbenchLink>
-                    )}
+                    <WorkbenchLink
+                      href={`/?screen=review&stage=STAGE_3&filter=ALL_SCREENED&record=${encodeURIComponent(detail.recordId)}&view=pdf${it.page ? `&page=${it.page}` : ''}&quote=${encodeURIComponent(it.quote)}`}
+                      className="ml-2 not-italic underline text-[var(--accent-primary)] hover:opacity-80"
+                    >
+                      Verify in PDF
+                    </WorkbenchLink>
                   </div>
                 )}
               </div>
@@ -203,67 +210,7 @@ export function JourneyStageProofCards({
         )}
       </div>
 
-      <div
-        id="journey-proof-stage4"
-        className={`border-t border-default pt-3.5 flex flex-col gap-2 text-xs ${focusStage === 'stage4' ? 'rounded-md p-2.5 ring-1 ring-[var(--accent-primary)] bg-surface' : ''}`}
-      >
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[13px] font-semibold text-primary">Stage 4 — Structured Coding</span>
-          {detail.stage4.status === 'NA' ? (
-            <span className="text-xs text-muted">Not applicable</span>
-          ) : (
-            <Badge variant={stage4StatusVariant(detail.stage4.status)} className="text-xs">
-              {labelEnum(detail.stage4.status)}
-            </Badge>
-          )}
-        </div>
-        {detail.stage4.status === 'WITHHELD_D38' && (
-          <div className="rounded-md border border-[var(--status-review-border)] bg-[var(--status-review-bg)] p-2.5 text-[var(--status-review-text)]">
-            Independent Core Blind Lock (D38): Stage 4 coding fields are withheld until blind independent coding completes.
-          </div>
-        )}
-        {detail.stage4.status === 'COMPANION_D23' && detail.stage4.primaryStudyRecordId && (
-          <div className="rounded-md border border-default bg-subtle p-4 text-secondary flex items-center gap-1">
-            <span>Companion report (D23) linked to primary study</span>
-            {renderRecordLink(detail.stage4.primaryStudyRecordId, detail.stage4.primaryStudyRecordId)}
-          </div>
-        )}
-        {detail.stage4.status === 'CODED' && (
-          <div className="rounded-md border border-default bg-surface p-4 flex flex-col gap-2">
-            <div className="text-muted font-mono text-xs tabular-nums">
-              Coder: {detail.stage4.coderType ? labelEnum(detail.stage4.coderType) : 'Unknown'} · Codebook {detail.stage4.codebookVersion ? `v${detail.stage4.codebookVersion}` : '—'} · R:{detail.stage4.rCount} M:{detail.stage4.mCount} N:{detail.stage4.nCount} · Supersessions: {detail.stage4.supersessionCount}
-            </div>
-            {detail.stage4.rmnDimensions && (
-              <div className="flex flex-wrap gap-1">
-                {Object.entries(detail.stage4.rmnDimensions).map(([dim, st]) => (
-                  <Badge key={dim} variant={rmnDimVariant(st)} className="text-xs px-1.5 py-0 font-mono">
-                    {labelEnum(dim)}: {st}
-                  </Badge>
-                ))}
-              </div>
-            )}
-            {detail.stage4.validationFlags.length > 0 && (
-              <div className="text-[var(--status-review-text)]">Flags: {detail.stage4.validationFlags.join('; ')}</div>
-            )}
-            {detail.stage4.humanNote && <div className="text-secondary">Note: {detail.stage4.humanNote}</div>}
-            <JourneyStage4AnatomyStrip recordId={detail.recordId} stage4={detail.stage4} />
-          </div>
-        )}
-      </div>
-
-      {detail.auditEvents.length > 0 && (
-        <div className="border-t border-default pt-3.5 flex flex-col gap-1.5 text-xs">
-          <span className="text-[13px] font-semibold text-primary">Audit Trail ({detail.auditEvents.length})</span>
-          <div className="rounded-md border border-default bg-surface divide-y divide-default overflow-hidden">
-            {detail.auditEvents.slice(-8).map((ev) => (
-              <div key={ev.id} className="px-3 py-1.5 text-muted font-mono text-xs tabular-nums flex items-center justify-between gap-2">
-                <span data-identifier="true">{ev.createdAt.slice(0, 19).replace('T', ' ')}</span>
-                <span className="text-secondary font-sans">{labelEnum(ev.eventType)}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      <JourneyStage4AndAuditCards detail={detail} focusStage={focusStage} renderRecordLink={renderRecordLink} />
     </div>
   );
 }

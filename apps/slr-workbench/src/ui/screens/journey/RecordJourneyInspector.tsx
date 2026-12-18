@@ -1,10 +1,10 @@
 'use client';
 
 import React, { useEffect } from 'react';
-import { ArrowUpRight, FileSearch } from 'lucide-react';
+import { ArrowUpRight, Download, FileSearch } from 'lucide-react';
 import { Badge } from '@/ui/components/Badge';
 import { Button } from '@/ui/components/Button';
-import { WorkbenchLink } from '@/ui/lib/workbench-mode';
+import { useWorkbenchMode, workbenchDownload, WorkbenchLink } from '@/ui/lib/workbench-mode';
 import { formatJourneyDisplayText, stepStatusClass, type RecordJourneyDetailDto } from './journey-types';
 import { shortStageLabel, stageAnchorId } from './journey-ui-helpers';
 import { JourneyStageProofCards } from './JourneyStageProofCards';
@@ -14,6 +14,8 @@ interface RecordJourneyInspectorProps {
   readonly loading: boolean;
   readonly detailError?: string | null;
   readonly focusStage?: 'stage3' | 'stage4' | null;
+  readonly activeProjectId?: string | null;
+  readonly activeProtocolId?: string;
   readonly onSelectRecord?: (recordId: string) => void;
 }
 
@@ -30,8 +32,11 @@ export function RecordJourneyInspector({
   loading,
   detailError = null,
   focusStage = null,
+  activeProjectId = null,
+  activeProtocolId = '',
   onSelectRecord,
 }: RecordJourneyInspectorProps): React.ReactElement {
+  const { isReadOnly } = useWorkbenchMode();
   useEffect(() => {
     if (!detail || !focusStage || typeof document === 'undefined') return;
     const el = document.getElementById(`journey-proof-${focusStage}`);
@@ -94,13 +99,29 @@ export function RecordJourneyInspector({
               {detail.isBenchmark && <Badge variant="review" className="text-xs px-1.5 py-0">Benchmark</Badge>}
             </div>
           </div>
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
             <Button asChild size="sm" variant="outline" className="h-7 px-2.5 text-xs gap-1">
               <WorkbenchLink href={buildReviewHref(detail)}>
                 <span>Review</span>
                 <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
               </WorkbenchLink>
             </Button>
+            {!isReadOnly && (
+              <Button asChild size="sm" variant="outline" className="h-7 px-2.5 text-xs gap-1">
+                <WorkbenchLink href={`/?screen=fulltexts&record=${encodeURIComponent(detail.recordId)}`}>
+                  <span>Full Texts</span>
+                  <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                </WorkbenchLink>
+              </Button>
+            )}
+            {(detail.stage4.status === 'CODED' || detail.stage4.status === 'PENDING' || detail.stage4.status === 'WITHHELD_D38') && (
+              <Button asChild size="sm" variant="outline" className="h-7 px-2.5 text-xs gap-1">
+                <WorkbenchLink href={`/?screen=coding&record=${encodeURIComponent(detail.recordId)}`}>
+                  <span>Open in Coding</span>
+                  <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                </WorkbenchLink>
+              </Button>
+            )}
             {detail.stage4.status === 'CODED' && (
               <Button asChild size="sm" variant="outline" className="h-7 px-2.5 text-xs gap-1">
                 <WorkbenchLink href={`/?screen=anatomy&record=${encodeURIComponent(detail.recordId)}`}>
@@ -108,6 +129,38 @@ export function RecordJourneyInspector({
                   <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
                 </WorkbenchLink>
               </Button>
+            )}
+            {activeProjectId && (
+              <>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-7 px-2 text-xs gap-1"
+                  data-testid="journey-dossier-md"
+                  onClick={() => {
+                    const qs = new URLSearchParams({ view: 'dossier', recordId: detail.recordId, format: 'md' });
+                    if (activeProtocolId) qs.set('protocolVersionId', activeProtocolId);
+                    void workbenchDownload(`/api/projects/${activeProjectId}/journey?${qs.toString()}`, `record-dossier-${detail.shortId}.md`);
+                  }}
+                >
+                  <Download className="h-3 w-3" aria-hidden="true" />
+                  <span>Dossier MD</span>
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-7 px-2 text-xs gap-1"
+                  data-testid="journey-dossier-json"
+                  onClick={() => {
+                    const qs = new URLSearchParams({ view: 'dossier', recordId: detail.recordId, format: 'json' });
+                    if (activeProtocolId) qs.set('protocolVersionId', activeProtocolId);
+                    void workbenchDownload(`/api/projects/${activeProjectId}/journey?${qs.toString()}`, `record-dossier-${detail.shortId}.json`);
+                  }}
+                >
+                  <Download className="h-3 w-3" aria-hidden="true" />
+                  <span>Dossier JSON</span>
+                </Button>
+              </>
             )}
           </div>
         </div>

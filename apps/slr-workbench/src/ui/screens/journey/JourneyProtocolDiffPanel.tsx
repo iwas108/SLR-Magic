@@ -1,8 +1,10 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { Download } from 'lucide-react';
 import type { JourneyProtocolDiffResult, JourneyProtocolShiftKind } from '@/domain/journey/protocol-diff';
 import { Badge } from '@/ui/components/Badge';
+import { Button } from '@/ui/components/Button';
 import { formatJourneyDisplayText } from './journey-types';
 
 const SHIFT_LABELS: Record<JourneyProtocolShiftKind, string> = {
@@ -20,12 +22,14 @@ export function JourneyProtocolDiffPanel({
   error,
   selectedRecordId,
   onSelectRecord,
+  onExportCsv,
 }: {
   readonly diff: JourneyProtocolDiffResult | null;
   readonly loading: boolean;
   readonly error: string | null;
   readonly selectedRecordId: string | null;
   readonly onSelectRecord: (recordId: string) => void;
+  readonly onExportCsv?: () => void;
 }): React.ReactElement {
   const [shiftFilter, setShiftFilter] = useState<'ALL' | JourneyProtocolShiftKind>('ALL');
 
@@ -57,17 +61,25 @@ export function JourneyProtocolDiffPanel({
           <Badge variant="exclude" className="text-xs tabular-nums">−{diff.summary.newlyExcluded} excluded</Badge>
           <span className="text-muted tabular-nums">Unchanged: {diff.summary.unchangedCount}</span>
         </div>
-        <select
-          aria-label="Filter protocol shift kind"
-          value={shiftFilter}
-          onChange={(e) => setShiftFilter(e.target.value as 'ALL' | JourneyProtocolShiftKind)}
-          className="h-7 px-2 rounded border border-default bg-surface text-xs cursor-pointer"
-        >
-          <option value="ALL">All shifts ({diff.changedRows.length})</option>
-          {(Object.keys(SHIFT_LABELS) as JourneyProtocolShiftKind[]).map((k) => (
-            <option key={k} value={k}>{SHIFT_LABELS[k]}</option>
-          ))}
-        </select>
+        <div className="flex items-center gap-1.5">
+          {onExportCsv && (
+            <Button size="sm" variant="outline" className="h-7 px-2 text-xs gap-1" data-testid="journey-export-diff-csv" onClick={onExportCsv}>
+              <Download className="h-3 w-3" aria-hidden="true" />
+              <span>Export Diff CSV</span>
+            </Button>
+          )}
+          <select
+            aria-label="Filter protocol shift kind"
+            value={shiftFilter}
+            onChange={(e) => setShiftFilter(e.target.value as 'ALL' | JourneyProtocolShiftKind)}
+            className="h-7 px-2 rounded border border-default bg-surface text-xs cursor-pointer"
+          >
+            <option value="ALL">All shifts ({diff.changedRows.length})</option>
+            {(Object.keys(SHIFT_LABELS) as JourneyProtocolShiftKind[]).map((k) => (
+              <option key={k} value={k}>{SHIFT_LABELS[k]}</option>
+            ))}
+          </select>
+        </div>
       </div>
 
       <div className="flex-1 overflow-auto">

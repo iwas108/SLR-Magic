@@ -1,5 +1,7 @@
 import {
   exportJourneyFiltered,
+  exportJourneyProtocolDiffCsv,
+  exportRecordDossier,
   getJourneyProtocolDiff,
 } from '@/application/use-cases/record-journey-export-diff';
 import {
@@ -35,6 +37,22 @@ export async function handleGetJourney(
   const deps = explicitDeps ?? (await getDefaultContainer());
   const q = parsed.data;
 
+  if (q.view === 'dossier' && q.recordId) {
+    const res = exportRecordDossier(deps, projectId, {
+      recordId: q.recordId,
+      protocolVersionId: q.protocolVersionId,
+      format: q.format === 'json' ? 'json' : 'md',
+    });
+    if (!res.ok) return Response.json({ error: res.error }, { status: errorStatus(res.code) });
+    return new Response(res.value.body, {
+      status: 200,
+      headers: {
+        'Content-Type': res.value.contentType,
+        'Content-Disposition': `attachment; filename="${res.value.fileName}"`,
+      },
+    });
+  }
+
   if (q.recordId || q.sourceRowId) {
     const res = getRecordJourneyDetail(deps, projectId, {
       recordId: q.recordId,
@@ -59,6 +77,21 @@ export async function handleGetJourney(
   }
 
   if (q.view === 'diff') {
+    if (q.format === 'csv') {
+      const csvRes = exportJourneyProtocolDiffCsv(deps, projectId, {
+        baseProtocolVersionId: q.protocolVersionId,
+        compareProtocolVersionId: q.compareProtocolVersionId,
+        arm: q.arm,
+      });
+      if (!csvRes.ok) return Response.json({ error: csvRes.error }, { status: errorStatus(csvRes.code) });
+      return new Response(csvRes.value.body, {
+        status: 200,
+        headers: {
+          'Content-Type': csvRes.value.contentType,
+          'Content-Disposition': `attachment; filename="${csvRes.value.fileName}"`,
+        },
+      });
+    }
     const res = getJourneyProtocolDiff(deps, projectId, {
       baseProtocolVersionId: q.protocolVersionId,
       compareProtocolVersionId: q.compareProtocolVersionId,
@@ -72,7 +105,7 @@ export async function handleGetJourney(
     const scope = q.scope ?? 'canonical';
     const res = exportJourneyFiltered(deps, projectId, {
       scope,
-      format: q.format ?? 'csv',
+      format: q.format === 'json' ? 'json' : 'csv',
       sourceStatus: q.status,
       batchId: q.batchId,
       filters: {

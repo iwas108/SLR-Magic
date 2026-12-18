@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { GitCompareArrows } from 'lucide-react';
 import { AppShell } from '@/ui/shell/AppShell';
 import { formatEnumLabel } from '@/ui/lib/enum-labels';
@@ -36,9 +36,31 @@ export function RecordJourneyScreen(props: RecordJourneyScreenProps = {}): React
   const [hoveredRecord, setHoveredRecord] = useState<JourneyRecordRowDto | null>(null);
   const highlightedRow = hoveredRecord ?? j.records.find((r) => r.recordId === j.selectedRecordId) ?? null;
 
+  useEffect(() => {
+    const ids = diff.compareEnabled
+      ? (diff.diffResult?.changedRows.map((r) => r.recordId) ?? [])
+      : j.filters.scope !== 'sources'
+        ? j.records.map((r) => r.recordId)
+        : [];
+    if (ids.length === 0) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target as HTMLElement | null)?.isContentEditable) return;
+      e.preventDefault();
+      const idx = j.selectedRecordId ? ids.indexOf(j.selectedRecordId) : -1;
+      const nextIdx = e.key === 'ArrowDown' ? Math.min(ids.length - 1, idx + 1) : Math.max(0, idx <= 0 ? 0 : idx - 1);
+      const nextId = ids[nextIdx];
+      if (nextId) j.setSelectedRecordId(nextId);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [diff.compareEnabled, diff.diffResult, j.filters.scope, j.records, j.selectedRecordId, j.setSelectedRecordId]);
+
   const handleExport = (format: 'csv' | 'json') => {
     if (!j.activeProjectId) return;
-    const qs = new URLSearchParams({ view: 'export', format, scope: j.filters.scope, arm: j.filters.arm });
+    const effectiveArm = j.filters.bucket === 'db_removed_pre' ? 'DATABASES' : j.filters.arm;
+    const qs = new URLSearchParams({ view: 'export', format, scope: j.filters.scope, arm: effectiveArm });
     if (j.activeProtocolId) qs.set('protocolVersionId', j.activeProtocolId);
     if (j.filters.bucket !== 'ALL') qs.set('bucket', j.filters.bucket);
     if (j.filters.q.trim()) qs.set('q', j.filters.q.trim());
@@ -93,8 +115,9 @@ export function RecordJourneyScreen(props: RecordJourneyScreenProps = {}): React
                   <select
                     aria-label="Select Protocol Version"
                     value={j.activeProtocolId}
+                    disabled={isReadOnly}
                     onChange={(e) => j.setActiveProtocolId(e.target.value)}
-                    className="h-7 px-2 rounded-md border border-default bg-surface text-xs font-mono focus:outline-none focus:ring-2 focus:ring-accent"
+                    className="h-7 px-2 rounded-md border border-default bg-surface text-xs font-mono focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-60 disabled:cursor-not-allowed"
                   >
                     {j.protocols.map((p) => (
                       <option key={p.id} value={p.id}>
@@ -137,7 +160,7 @@ export function RecordJourneyScreen(props: RecordJourneyScreenProps = {}): React
                       )}
                     </>
                   )}
-                  {isReadOnly && j.protocols.length >= 2 && (
+                  {isReadOnly && (
                     <Badge
                       variant="neutral"
                       className="text-xs"
@@ -185,6 +208,23 @@ export function RecordJourneyScreen(props: RecordJourneyScreenProps = {}): React
                     error={diff.diffError}
                     selectedRecordId={j.selectedRecordId}
                     onSelectRecord={(id) => j.setSelectedRecordId(id)}
+                    onExportCsv={
+                      j.activeProjectId && j.activeProtocolId && diff.compareProtocolId
+                        ? () => {
+                            const qs = new URLSearchParams({
+                              view: 'diff',
+                              format: 'csv',
+                              protocolVersionId: j.activeProtocolId,
+                              compareProtocolVersionId: diff.compareProtocolId,
+                              arm: j.filters.arm,
+                            });
+                            void workbenchDownload(
+                              `/api/projects/${j.activeProjectId}/journey?${qs.toString()}`,
+                              'record-journey-protocol-diff.csv'
+                            );
+                          }
+                        : undefined
+                    }
                   />
                 ) : j.filters.scope === 'sources' ? (
                   <JourneySourceRowsTable
@@ -201,6 +241,7 @@ export function RecordJourneyScreen(props: RecordJourneyScreenProps = {}): React
                     filters={j.filters}
                     records={j.records}
                     sourceDbs={j.sourceDbs}
+                    exclusionCodes={j.exclusionCodes}
                     total={j.total}
                     selectedRecordId={j.selectedRecordId}
                     loading={j.loadingList}
@@ -219,6 +260,8 @@ export function RecordJourneyScreen(props: RecordJourneyScreenProps = {}): React
                   loading={j.loadingDetail}
                   detailError={j.detailError}
                   focusStage={j.focusStage}
+                  activeProjectId={j.activeProjectId}
+                  activeProtocolId={j.activeProtocolId}
                   onSelectRecord={(id) => j.setSelectedRecordId(id)}
                 />
               </ResizablePanel>

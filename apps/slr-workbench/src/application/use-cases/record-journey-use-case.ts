@@ -1,21 +1,24 @@
 import type { EnabledStagesConfig } from '@/domain/project/workflow-config';
 import { projectWorkflowConfigKey } from './project-workflow-use-cases';
 import type { AppSettingsRepositoryPort, ProjectRepositoryPort, ReportingRepositoryPort } from '@/application/ports';
+import type { HitlDecisionRepositoryPort } from '@/application/ports/hitl-ports';
+import { computeQaMaxTotalFromProtocol } from '@/domain/protocol/qa-rubric-policy';
+import { collectJourneyExclusionCodes, mapHitlDecisionsToProvenance } from './record-journey-stage4-fields';
 import { loadCodingOfRecordDataset, type CodingDatasetDepsWithLock, type LoadedCodingPaperItem } from './coding-record-dataset';
 import { resolveStage4BlindLockState } from './independent-core-blindness';
 import { resolveStageSourceVersion } from './protocol-lineage-use-cases';
 import { buildRecordJourneyDetailDto } from './record-journey-detail-builder';
 import {
   buildJourneyCacheKey,
+  deriveJourneyRowsFromBatch,
   getCachedJourneyBatch,
   resolveSingleRecordCodingItem,
   setCachedJourneyBatch,
   type JourneyBatchCacheEntry,
 } from './record-journey-cache';
 import { isEdgeDtCodebook } from '@/domain/coding/generic-consistency-dsl';
-import { extractRmnDimensionStatuses } from './record-journey-detail-steps';
+import type { CodebookDef } from '@/domain/coding/validate';
 import { buildJourneyFlowGraph } from '@/domain/journey/flow-builder';
-import { deriveRecordJourneyRow } from '@/domain/journey/record-journey-deriver';
 import type {
   JourneyArm,
   JourneyBucketId,
@@ -37,6 +40,7 @@ export type RecordJourneyUseCaseDeps = CodingDatasetDepsWithLock & {
   readonly reporting: ReportingRepositoryPort;
   readonly journey: JourneyRepositoryPort;
   readonly appSettings?: AppSettingsRepositoryPort;
+  readonly hitlDecisions?: HitlDecisionRepositoryPort;
 };
 
 export interface JourneyRecordsFilter {
@@ -61,39 +65,7 @@ export interface JourneyRecordsPageDto {
   readonly page: number;
   readonly pageSize: number;
   readonly sourceDbs: readonly string[];
-}
-
-function deriveJourneyRowsFromBatch(
-  batch: ReturnType<JourneyRepositoryPort['getJourneySnapshotRecords']>,
-  dataset: ReturnType<typeof loadCodingOfRecordDataset>,
-  enabledStages?: EnabledStagesConfig
-): { readonly rows: JourneyRecordRowDto[]; readonly sourceDbs: string[] } {
-  const lockedIds = dataset.blindLockState.lockedRecordIds;
-  const codingByRec = new Map(dataset.items.map((it) => [it.recordId, it]));
-
-  const sourceDbsSet = new Set<string>();
-  const rows: JourneyRecordRowDto[] = [];
-
-  for (const rec of batch.records) {
-    sourceDbsSet.add(rec.sourceDb);
-    const codingItem = codingByRec.get(rec.recordId);
-    let codingStatus: 'CODED' | 'PENDING' | 'WITHHELD_D38' | 'COMPANION_D23' | 'NA' = 'PENDING';
-    let rCount: number | null = null;
-    if (rec.primaryStudyRecordId) {
-      codingStatus = 'COMPANION_D23';
-    } else if (lockedIds.has(rec.recordId)) {
-      codingStatus = 'WITHHELD_D38';
-    } else if (codingItem) {
-      codingStatus = 'CODED';
-      if (isEdgeDtCodebook(dataset.codebook)) {
-        const dims = extractRmnDimensionStatuses(codingItem.codingRecord.derived);
-        rCount = Object.values(dims).filter((v) => v === 'R').length;
-      }
-    }
-
-    rows.push(deriveRecordJourneyRow({ ...rec, enabledStages, coding: { status: codingStatus, rCount } }));
-  }
-  return { rows, sourceDbs: Array.from(sourceDbsSet).sort() };
+  readonly exclusionCodes?: readonly string[];
 }
 
 function getOrBuildJourneyBatch(
@@ -114,8 +86,10 @@ function getOrBuildJourneyBatch(
     getOrCreateSharedSnapshot(deps, projectId, active?.id, { skipQuoteChecks: true });
   const batch = deps.journey.getJourneySnapshotRecords(projectId, active?.id, sharedSnap);
   const enabledStages = deps.appSettings?.get<{ enabledStages?: EnabledStagesConfig }>(projectWorkflowConfigKey(projectId))?.enabledStages;
+  const qaMaxTotal = computeQaMaxTotalFromProtocol(active?.prompts.stage3.systemPrompt, active?.schemas.stage3) ?? undefined;
   const dataset = loadCodingOfRecordDataset(deps, projectId, protocolVersionId);
-  const derived = deriveJourneyRowsFromBatch(batch, dataset, enabledStages);
+  const derived = deriveJourneyRowsFromBatch(batch, dataset, enabledStages, qaMaxTotal);
+  const exclusionCodes = collectJourneyExclusionCodes(derived.rows, active);
   const searchHaystacks = derived.rows.map((r) =>
     `${r.recordId} ${r.shortId} ${r.title} ${r.authors} ${r.doi ?? ''}`.toLowerCase()
   );
@@ -123,6 +97,7 @@ function getOrBuildJourneyBatch(
     rows: derived.rows,
     searchHaystacks,
     sourceDbs: derived.sourceDbs,
+    exclusionCodes,
     postImportMergedCount: batch.postImportMergedCount,
     lockedRecordIds: dataset.blindLockState.lockedRecordIds,
     flowByArm: new Map(),
@@ -216,6 +191,7 @@ export function listJourneyRecords(
     page,
     pageSize,
     sourceDbs: [...entry.sourceDbs],
+    exclusionCodes: entry.exclusionCodes ? [...entry.exclusionCodes] : [],
   });
 }
 
@@ -281,6 +257,10 @@ export function getRecordJourneyDetail(
 
   const allRecordCodings = deps.coding.listByRecordId(projectId, targetRecordId);
   const supersessionCount = allRecordCodings.filter((c) => c.supersededBy !== null).length;
+  const enabledStages = deps.appSettings?.get<{ enabledStages?: EnabledStagesConfig }>(projectWorkflowConfigKey(projectId))?.enabledStages;
+  const qaMaxTotal = computeQaMaxTotalFromProtocol(active?.prompts.stage3.systemPrompt, active?.schemas.stage3);
+  const isEdgeDt = active ? isEdgeDtCodebook(active.codebook as unknown as CodebookDef) : false;
+  const hitlProvenance = mapHitlDecisionsToProvenance(deps.hitlDecisions?.listByPaper(projectId, targetRecordId) ?? []);
 
   let blindLockState = options.preloaded?.dataset?.blindLockState;
   let codingItem: LoadedCodingPaperItem | undefined = options.preloaded?.dataset?.items.find((it) => it.recordId === targetRecordId);
@@ -289,11 +269,11 @@ export function getRecordJourneyDetail(
     const s4PvId = active ? resolveStageSourceVersion(deps.protocols, projectId, active.id, 'STAGE_4').sourceVersionId : null;
     codingItem = resolveSingleRecordCodingItem({
       raw, targetRecordId, lockedIds: blindLockState.lockedRecordIds,
-      allRecordCodings, stage4ProtocolId: s4PvId ?? active?.id ?? null,
+      allRecordCodings, stage4ProtocolId: s4PvId ?? active?.id ?? null, stage2Enabled: enabledStages?.stage2,
     });
   }
   return ok(buildRecordJourneyDetailDto({
-    raw, codingItem, blindLockState: blindLockState!,
-    activeCodebookSha256: active?.contentSha256 ?? null, supersessionCount,
+    raw, codingItem, blindLockState: blindLockState!, activeCodebookSha256: active?.contentSha256 ?? null,
+    supersessionCount, enabledStages, qaMaxTotal, isEdgeDt, codebook: active?.codebook ?? null, hitlProvenance,
   }));
 }

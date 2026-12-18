@@ -43,7 +43,7 @@ export async function fetchJourneyList(
   signal: AbortSignal
 ): Promise<
   | { scope: 'sources'; items: JourneySourceRowDto[]; total: number }
-  | { scope: 'records'; items: JourneyRecordRowDto[]; total: number; sourceDbs: string[] }
+  | { scope: 'records'; items: JourneyRecordRowDto[]; total: number; sourceDbs: string[]; exclusionCodes?: string[] }
 > {
   const qVal = debouncedQ.trim();
   const qs = filters.scope === 'sources'
@@ -57,8 +57,8 @@ export async function fetchJourneyList(
     const body = (await res.json()) as { items: JourneySourceRowDto[]; total: number };
     return { scope: 'sources', items: body.items, total: body.total };
   }
-  const body = (await res.json()) as { items: JourneyRecordRowDto[]; total: number; sourceDbs: string[] };
-  return { scope: 'records', items: body.items, total: body.total, sourceDbs: body.sourceDbs };
+  const body = (await res.json()) as { items: JourneyRecordRowDto[]; total: number; sourceDbs: string[]; exclusionCodes?: string[] };
+  return { scope: 'records', items: body.items, total: body.total, sourceDbs: body.sourceDbs, exclusionCodes: body.exclusionCodes };
 }
 
 export async function fetchJourneyDetail(

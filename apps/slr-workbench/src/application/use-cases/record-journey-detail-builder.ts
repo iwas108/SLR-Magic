@@ -1,6 +1,9 @@
 import type { JourneyDetailRawData } from '@/application/ports/journey-ports';
+import type { EnabledStagesConfig } from '@/domain/project/workflow-config';
+import type { Codebook } from '@/domain/protocol/codebook-types';
 import {
   computeEffectiveScreeningStatus,
+  isStage1IncludedFinal,
   isStage2IncludedFinal,
 } from '@/domain/screening/effective-status';
 import type { LoadedCodingPaperItem } from './coding-record-dataset';
@@ -10,12 +13,15 @@ import {
   computeRecordJourneySteps,
   extractPayloadQuotes,
   extractRmnDimensionStatuses,
-  parseHumanQaScores,
   toDomainHumanDecisions,
 } from './record-journey-detail-steps';
+import {
+  extractStructuredStage4Fields,
+  mapJourneyQualityProof,
+} from './record-journey-stage4-fields';
 import { extractStage4AnatomySummary } from './twin-anatomy-provenance';
 import type {
-  JourneyStageQualityProof,
+  JourneyHitlProvenanceEntry,
   JourneyStageScreeningProof,
   RecordJourneyDetailDto,
 } from '@/domain/journey/types';
@@ -104,172 +110,86 @@ function mapScreeningProof(
   };
 }
 
-function mapQualityProof(raw: JourneyDetailRawData): JourneyStageQualityProof | null {
-  if (raw.record.primaryStudyRecordId !== null) {
-    return {
-      status: 'COMPANION_D23',
-      primaryStudyRecordId: raw.record.primaryStudyRecordId,
-      qaTotal: null,
-      qaBand: null,
-      actor: 'UNSCREENED',
-      items: [],
-      humanRationale: null,
-    };
-  }
-  const results = raw.stageResults.filter((r) => r.stage === 'STAGE_3');
-  const humans = toDomainHumanDecisions(raw, 'STAGE_3');
-  if (results.length === 0 && humans.length === 0) return null;
-
-  const eff = computeEffectiveScreeningStatus({
-    recordId: raw.record.id,
-    stageResults: results,
-    humanDecisions: humans,
-  });
-  const latestAi = eff.latestStageResult;
-  const latestHuman = eff.latestHumanDecision;
-  const qaBand = eff.effectiveQaBand ?? null;
-  const qaTotal = eff.effectiveQaTotal ?? null;
-  const humanScores = parseHumanQaScores(latestHuman?.qaScoresJson);
-  const payloadObj = (latestAi?.payload ?? {}) as Record<string, unknown>;
-  const rawItems = (payloadObj.items ?? {}) as Record<string, Record<string, unknown>>;
-
-  if (!latestHuman && eff.source === 'AI' && eff.outcomeStatus === 'NOT_ASSESSED') {
-    return {
-      status: 'PENDING',
-      primaryStudyRecordId: null,
-      qaTotal: null,
-      qaBand: null,
-      actor: 'UNSCREENED',
-      items: [],
-      humanRationale: null,
-    };
-  }
-
-  let actor: JourneyStageQualityProof['actor'] = 'AI_ONLY';
-  if (latestHuman) {
-    const aiAssessed = latestAi && latestAi.outcomeStatus !== 'NOT_ASSESSED';
-    const aiTotal = aiAssessed ? latestAi.qaTotal : null;
-    const aiBand = aiAssessed ? latestAi.qaBand : null;
-    const itemDiff = Boolean(
-      aiAssessed &&
-        Object.entries(rawItems).some(([code, val]) => {
-          const hVal = humanScores[code] ?? humanScores[code.replace('-', '')];
-          const aVal = val?.score !== undefined && val?.score !== null ? Number(val.score) : Number.NaN;
-          return hVal !== undefined && Number.isFinite(aVal) && hVal !== aVal;
-        })
-    );
-    const totalDiff = aiTotal !== null && latestHuman.qaTotal !== null && aiTotal !== latestHuman.qaTotal;
-    const bandDiff = aiBand !== null && latestHuman.qaBand !== null && aiBand !== latestHuman.qaBand;
-    actor = totalDiff || bandDiff || itemDiff ? 'HUMAN_OVERRIDDEN' : 'HUMAN_CONFIRMED';
-  }
-
-  const itemKeys = Object.keys(rawItems).length > 0
-    ? Object.keys(rawItems)
-    : Object.keys(humanScores).filter((k) => !k.includes('-'));
-
-  return {
-    status: 'ASSESSED',
-    primaryStudyRecordId: null,
-    qaTotal,
-    qaBand,
-    actor,
-    items: itemKeys.map((code) => {
-      const val = rawItems[code];
-      const quotes = extractPayloadQuotes(val);
-      const firstQuote = quotes[0] ?? null;
-      const humanVal = humanScores[code] ?? humanScores[code.replace('-', '')];
-      return {
-        code,
-        score: humanVal !== undefined ? String(humanVal) : String(val?.score ?? 'NR'),
-        reasoning: String(val?.reasoning ?? ''),
-        quote: firstQuote ? firstQuote.text : null,
-        page: firstQuote ? firstQuote.page : (typeof val?.page === 'number' ? val.page : null),
-      };
-    }),
-    humanRationale: latestHuman?.rationale || null,
-  };
-}
-
 export function buildRecordJourneyDetailDto(params: {
   readonly raw: JourneyDetailRawData;
   readonly codingItem: LoadedCodingPaperItem | undefined;
   readonly blindLockState: Stage4BlindLockState;
   readonly activeCodebookSha256: string | null;
   readonly supersessionCount: number;
+  readonly enabledStages?: EnabledStagesConfig;
+  readonly qaMaxTotal?: number | null;
+  readonly isEdgeDt?: boolean;
+  readonly codebook?: Codebook | null;
+  readonly hitlProvenance?: ReadonlyArray<JourneyHitlProvenanceEntry>;
 }): RecordJourneyDetailDto {
-  const { raw, codingItem, blindLockState, activeCodebookSha256, supersessionCount } = params;
+  const { raw, codingItem, blindLockState, activeCodebookSha256, supersessionCount, enabledStages, qaMaxTotal, isEdgeDt, codebook, hitlProvenance } = params;
   const isLocked = blindLockState.lockedRecordIds.has(raw.record.id);
   const isCompanion = raw.record.primaryStudyRecordId !== null;
   const primarySrc = raw.sources.find((s) => s.status === 'PRIMARY') ?? raw.sources[0];
   const firstArm: 'DATABASES' | 'OTHER_METHODS' =
     primarySrc?.prismaColumn === 'OTHER_METHODS' ? 'OTHER_METHODS' : 'DATABASES';
-
   const retEff = computeDetailEffectiveRetrieval(raw);
-
+  const s1Eff = computeEffectiveScreeningStatus({
+    recordId: raw.record.id,
+    stageResults: raw.stageResults.filter((r) => r.stage === 'STAGE_1'),
+    humanDecisions: toDomainHumanDecisions(raw, 'STAGE_1'),
+  });
   const s2Eff = computeEffectiveScreeningStatus({
     recordId: raw.record.id,
     stageResults: raw.stageResults.filter((r) => r.stage === 'STAGE_2'),
     humanDecisions: toDomainHumanDecisions(raw, 'STAGE_2'),
   });
+  const includedForDownstream = enabledStages?.stage2 === false ? isStage1IncludedFinal(s1Eff) : isStage2IncludedFinal(s2Eff);
 
   let stage4: RecordJourneyDetailDto['stage4'];
   if (isCompanion) {
     stage4 = {
       status: 'COMPANION_D23', primaryStudyRecordId: raw.record.primaryStudyRecordId,
       coderType: null, codebookVersion: null, codebookSha256: null,
-      rCount: null, mCount: null, nCount: null, rmnDimensions: null,
-      validationFlags: [], supersessionCount: 0,
+      rCount: null, mCount: null, nCount: null, rmnDimensions: null, validationFlags: [], supersessionCount: 0,
     };
   } else if (isLocked) {
     stage4 = {
       status: 'WITHHELD_D38', primaryStudyRecordId: null,
       coderType: null, codebookVersion: null, codebookSha256: null,
-      rCount: null, mCount: null, nCount: null, rmnDimensions: null,
-      validationFlags: [], supersessionCount: 0,
+      rCount: null, mCount: null, nCount: null, rmnDimensions: null, validationFlags: [], supersessionCount: 0,
     };
   } else if (codingItem) {
-    const dimStatuses = extractRmnDimensionStatuses(codingItem.codingRecord.derived);
-    const vals = Object.values(dimStatuses);
+    const dimStatuses = isEdgeDt ? extractRmnDimensionStatuses(codingItem.codingRecord.derived) : null;
+    const vals = dimStatuses ? Object.values(dimStatuses) : [];
     stage4 = {
       status: 'CODED',
       primaryStudyRecordId: null,
       coderType: codingItem.coderType,
       codebookVersion: codingItem.codingRecord.codebookVersion,
       codebookSha256: activeCodebookSha256,
-      rCount: vals.filter((v) => v === 'R').length,
-      mCount: vals.filter((v) => v === 'M').length,
-      nCount: vals.filter((v) => v === 'N').length,
+      rCount: dimStatuses ? vals.filter((v) => v === 'R').length : null,
+      mCount: dimStatuses ? vals.filter((v) => v === 'M').length : null,
+      nCount: dimStatuses ? vals.filter((v) => v === 'N').length : null,
       rmnDimensions: dimStatuses,
-      validationFlags: (codingItem.codingRecord.validation?.flags ?? []).map((f) =>
-        f.fieldId ? `${f.fieldId}: ${f.message}` : f.message
-      ),
+      validationFlags: (codingItem.codingRecord.validation?.flags ?? []).map((f) => f.fieldId ? `${f.fieldId}: ${f.message}` : f.message),
       supersessionCount,
       humanNote: typeof codingItem.codingRecord.payload.notes === 'string' ? codingItem.codingRecord.payload.notes : null,
-      ...extractStage4AnatomySummary(codingItem),
+      extractedFields: extractStructuredStage4Fields(codingItem, codebook),
+      ...(isEdgeDt ? extractStage4AnatomySummary(codingItem) : {}),
     };
   } else {
     stage4 = {
-      status: isStage2IncludedFinal(s2Eff) ? 'PENDING' : 'NA',
+      status: enabledStages?.stage4 === false ? 'NA' : includedForDownstream ? 'PENDING' : 'NA',
       primaryStudyRecordId: null, coderType: null, codebookVersion: null, codebookSha256: null,
       rCount: null, mCount: null, nCount: null, rmnDimensions: null, validationFlags: [], supersessionCount: 0,
     };
   }
 
   return {
-    recordId: raw.record.id,
-    shortId: raw.record.id.slice(-8),
-    title: raw.record.title,
-    authors: raw.record.authors,
-    year: raw.record.year,
-    venue: raw.record.venue,
-    doi: raw.record.doi,
-    arm: firstArm,
-    canonicalIntoId: raw.record.canonicalIntoId,
-    primaryStudyRecordId: raw.record.primaryStudyRecordId,
+    recordId: raw.record.id, shortId: raw.record.id.slice(-8), title: raw.record.title,
+    authors: raw.record.authors, year: raw.record.year, venue: raw.record.venue, doi: raw.record.doi,
+    arm: firstArm, canonicalIntoId: raw.record.canonicalIntoId, primaryStudyRecordId: raw.record.primaryStudyRecordId,
     isBenchmark: raw.record.isBenchmark,
-    steps: computeRecordJourneySteps(raw, stage4.status),
+    steps: computeRecordJourneySteps(raw, stage4.status, { enabledStages, qaMaxTotal }),
     stage0Sources: raw.sources,
     snowballLinks: raw.snowballLinks,
+    snowballDescendants: raw.snowballDescendants ?? [],
     dedupe: {
       canonicalTargetId: raw.record.canonicalIntoId,
       mergedChildren: raw.mergedChildren,
@@ -278,20 +198,24 @@ export function buildRecordJourneyDetailDto(params: {
     },
     stage1: mapScreeningProof(raw, 'STAGE_1'),
     retrieval: {
-      effectiveStatus: retEff.status,
-      notRetrievedReason: retEff.notRetrievedReason,
-      files: raw.files,
-      derivatives: raw.derivatives,
-      events: raw.retrievalEvents,
+      effectiveStatus: retEff.status, notRetrievedReason: retEff.notRetrievedReason,
+      files: raw.files, derivatives: raw.derivatives, events: raw.retrievalEvents,
     },
     stage2: mapScreeningProof(raw, 'STAGE_2'),
-    stage3: mapQualityProof(raw),
+    stage3: mapJourneyQualityProof(raw, qaMaxTotal),
     stage4,
-    auditEvents: raw.auditEvents.map((ev) => ({
-      id: ev.id,
-      eventType: ev.eventType,
-      createdAt: ev.createdAt,
-      summary: ev.eventType,
-    })),
+    hitlProvenance: hitlProvenance ?? [],
+    auditEvents: raw.auditEvents.map((ev) => {
+      let payload: Record<string, unknown> | null = null;
+      if (!isLocked && ev.payloadJson) {
+        try {
+          const parsed = JSON.parse(ev.payloadJson) as unknown;
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && Object.keys(parsed).length > 0) {
+            payload = parsed as Record<string, unknown>;
+          }
+        } catch { payload = null; }
+      }
+      return { id: ev.id, eventType: ev.eventType, createdAt: ev.createdAt, summary: ev.eventType, payload };
+    }),
   };
 }

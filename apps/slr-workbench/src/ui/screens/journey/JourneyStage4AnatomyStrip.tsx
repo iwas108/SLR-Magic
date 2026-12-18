@@ -25,7 +25,9 @@ export function JourneyStage4AnatomyStrip({
   recordId,
   stage4,
 }: JourneyStage4AnatomyStripProps): React.ReactElement | null {
-  if (stage4.status !== 'CODED') return null;
+  if (stage4.status !== 'CODED' || (!stage4.rmnDimensions && !stage4.hostTier && !stage4.topology)) {
+    return null;
+  }
 
   const rmn = stage4.rmnDimensions ?? {};
   const hostTierLabel = stage4.hostTier ? labelEnum(stage4.hostTier) : 'Not reported';
